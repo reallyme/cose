@@ -77,7 +77,7 @@
       "kind": "crate",
       "path": "Cargo.lock",
       "name": "allocator-api2",
-      "current": "0.2.21",
+      "current": "0.2.22",
       "latest": "0.4.0",
       "reason": "Current upstream releases require this compatibility line: hashbrown 0.17.2 (^0.2.9). Upgrading requires an upstream dependency migration.",
       "expires": "2026-12-19"
@@ -123,8 +123,8 @@
       "path": "Cargo.lock",
       "name": "constant_time_eq",
       "current": "0.4.2",
-      "latest": "0.6.1",
-      "reason": "Current upstream releases require this compatibility line: blake2b_simd 1.0.5 (^0.4.2); blake2s_simd 1.0.5 (^0.4.2); blake3 1.8.7 (^0.4.2). Upgrading requires an upstream dependency migration.",
+      "latest": "0.6.2",
+      "reason": "The current blake2b_simd 1.0.5 and blake2s_simd 1.0.5 releases require constant_time_eq ^0.4.2. Version 0.6.2 is outside those dependency requirements.",
       "expires": "2026-12-19"
     },
     {
@@ -329,7 +329,7 @@
       "kind": "crate",
       "path": "fuzz/Cargo.lock",
       "name": "allocator-api2",
-      "current": "0.2.21",
+      "current": "0.2.22",
       "latest": "0.4.0",
       "reason": "Current upstream releases require this compatibility line: hashbrown 0.17.2 (^0.2.9). Upgrading requires an upstream dependency migration.",
       "expires": "2026-12-19"
@@ -366,8 +366,8 @@
       "path": "fuzz/Cargo.lock",
       "name": "constant_time_eq",
       "current": "0.4.2",
-      "latest": "0.6.1",
-      "reason": "Current upstream releases require this compatibility line: blake2b_simd 1.0.5 (^0.4.2); blake2s_simd 1.0.5 (^0.4.2); blake3 1.8.7 (^0.4.2). Upgrading requires an upstream dependency migration.",
+      "latest": "0.6.2",
+      "reason": "The current blake2b_simd 1.0.5 and blake2s_simd 1.0.5 releases require constant_time_eq ^0.4.2. Version 0.6.2 is outside those dependency requirements.",
       "expires": "2026-12-19"
     },
     {
@@ -619,14 +619,14 @@
       "name": "syn",
       "current": "2.0.119",
       "latest": "3.0.10",
-      "reason": "Current upstream releases require this compatibility line: curve25519-dalek-derive 0.1.1 (^2.0.27); zerocopy-derive 0.8.64 (^2.0.46). Upgrading requires an upstream dependency migration.",
+      "reason": "Current upstream releases require this compatibility line: curve25519-dalek-derive 0.1.1 (^2.0.27); zerocopy-derive 0.8.66 (^2.0.46). Upgrading requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
       "kind": "crate",
       "path": "tools/vector-goldens/Cargo.lock",
       "name": "allocator-api2",
-      "current": "0.2.21",
+      "current": "0.2.22",
       "latest": "0.4.0",
       "reason": "Current upstream releases require this compatibility line: hashbrown 0.17.2 (^0.2.9). Upgrading requires an upstream dependency migration.",
       "expires": "2026-12-19"
@@ -663,8 +663,8 @@
       "path": "tools/vector-goldens/Cargo.lock",
       "name": "constant_time_eq",
       "current": "0.4.2",
-      "latest": "0.6.1",
-      "reason": "Current upstream releases require this compatibility line: blake2b_simd 1.0.5 (^0.4.2); blake2s_simd 1.0.5 (^0.4.2); blake3 1.8.7 (^0.4.2). Upgrading requires an upstream dependency migration.",
+      "latest": "0.6.2",
+      "reason": "The current blake2b_simd 1.0.5 and blake2s_simd 1.0.5 releases require constant_time_eq ^0.4.2. Version 0.6.2 is outside those dependency requirements.",
       "expires": "2026-12-19"
     },
     {
