@@ -1835,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-cose"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "allocation-counter",
  "ciborium",
@@ -1860,7 +1860,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-cose-proto"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "base64",
  "reallyme-buffa",

@@ -15,4 +15,6 @@ pub struct CoseMac0VerifyRequest<'a> {
     pub allowed_algorithms: &'a [super::CoseMacAlgorithm],
     /// Projection of CoseMac0VerifyRequest.limits.
     pub limits: super::ContainerLimits,
+    /// Projection of CoseMac0VerifyRequest.profile.
+    pub profile: super::ContainerProfile,
 }

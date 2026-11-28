@@ -19,7 +19,7 @@ mod own_bytes;
 mod peer_curve;
 mod peer_key;
 mod policy;
-mod preflight;
+pub(crate) mod preflight;
 mod provider;
 mod read_cbor;
 mod read_headers;

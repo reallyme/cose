@@ -43,8 +43,12 @@ pub(super) struct Headers<'a> {
 pub(super) fn read_headers<'a>(
     protected: &'a [u8],
     unprotected: Item<'a>,
+    profile: super::ContainerProfile,
 ) -> Result<Headers<'a>, ContainerError> {
-    super::validate_preferred_cbor(protected)?;
+    super::preflight::validate_with_width_policy(
+        protected,
+        profile == super::ContainerProfile::Iso2021,
+    )?;
     let protected = Item::from_validated(protected)?;
     let mut labels: [Option<Item<'a>>; MAX_HEADERS * 2] = [None; MAX_HEADERS * 2];
     let mut used: usize = 0;
@@ -82,7 +86,7 @@ pub(super) fn read_headers<'a>(
             let numeric = if label.major == 3 {
                 None
             } else {
-                Some(label.integer()?)
+                label.integer().ok()
             };
             match numeric {
                 Some(1) => {
@@ -91,7 +95,12 @@ pub(super) fn read_headers<'a>(
                     }
                     algorithm = Some(value.integer()?);
                 }
-                Some(2) => return Err(Reason::Critical.into()),
+                Some(2) => {
+                    if placement != X5ChainHeaderPlacement::Protected {
+                        return Err(Reason::Critical.into());
+                    }
+                    validate_critical(value, protected)?;
+                }
                 Some(3) => {
                     let valid = match value.major {
                         0 => true,
@@ -188,5 +197,33 @@ fn append_certificate<'a>(
         .get_mut(output.count)
         .ok_or(Reason::Limit)? = certificate;
     output.count = output.count.checked_add(1).ok_or(Reason::Limit)?;
+    Ok(())
+}
+
+// RFC 9052 section 3.1 requires processing every named protected parameter.
+// This path enforces the actual protected algorithm. Preserving an extension
+// or merely checking its CBOR type does not establish understood semantics.
+fn validate_critical(value: Item<'_>, protected: Item<'_>) -> Result<(), ContainerError> {
+    let count = value.count(4).map_err(|_| Reason::Critical)?;
+    if count == 0 || count > MAX_HEADERS {
+        return Err(Reason::Critical.into());
+    }
+    let mut entries = value.cursor()?;
+    for _ in 0..count {
+        let label = entries.next()?;
+        if label.integer().ok() != Some(1) || count != 1 {
+            return Err(Reason::Critical.into());
+        }
+        let mut map = protected.cursor()?;
+        let mut present = false;
+        for _ in 0..protected.count(5)? {
+            let key = map.next()?;
+            let _value = map.next()?;
+            present |= key.encoded == label.encoded;
+        }
+        if !present {
+            return Err(Reason::Critical.into());
+        }
+    }
     Ok(())
 }

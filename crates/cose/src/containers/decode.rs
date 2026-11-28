@@ -17,8 +17,14 @@ pub(super) struct Envelope<'a> {
     pub signature: &'a [u8],
 }
 
-pub(super) fn decode(encoded: &[u8]) -> Result<Envelope<'_>, ContainerError> {
-    super::validate_preferred_cbor(encoded)?;
+pub(super) fn decode_with_profile(
+    encoded: &[u8],
+    profile: super::ContainerProfile,
+) -> Result<Envelope<'_>, ContainerError> {
+    super::preflight::validate_with_width_policy(
+        encoded,
+        profile == super::ContainerProfile::Iso2021,
+    )?;
     let mut item = Item::from_validated(encoded)?;
     let tagged = item.major == 6;
     if tagged {
@@ -33,7 +39,7 @@ pub(super) fn decode(encoded: &[u8]) -> Result<Envelope<'_>, ContainerError> {
     let mut cursor = item.cursor()?;
     let protected = cursor.next()?.bytes()?;
     let unprotected = cursor.next()?;
-    let headers = read_headers(protected, unprotected)?;
+    let headers = read_headers(protected, unprotected, profile)?;
     let content = cursor.next()?;
     let payload = match (content.major, content.argument) {
         (2, _) => Some(content.bytes()?),

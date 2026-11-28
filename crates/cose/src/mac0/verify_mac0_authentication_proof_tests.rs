@@ -166,6 +166,7 @@ fn mac0_verification_passes_exact_authenticated_bytes_and_gates_metadata() {
         external_aad: &[aad],
         allowed_algorithms: &allowed,
         limits: CoseMac0Limits::default(),
+        profile: crate::containers::ContainerProfile::IsoEdition2Dis,
     };
     let observer = Observer {
         algorithm: registered.algorithm,
@@ -219,7 +220,12 @@ fn select_registration() -> Registration {
 }
 
 #[allow(dead_code, reason = "Kani resolves stubs after Rust linting")]
-fn decode_fixture(encoded: &[u8], max_len: usize) -> Result<DecodedMac0, CoseMac0Error> {
+fn decode_fixture(
+    encoded: &[u8],
+    max_len: usize,
+    profile: crate::containers::ContainerProfile,
+) -> Result<DecodedMac0, CoseMac0Error> {
+    assert_eq!(profile, crate::containers::ContainerProfile::IsoEdition2Dis);
     assert!(encoded == [0x41] && encoded.len() <= max_len);
     let mut fixture = FIXTURE.get().ok_or(CoseMac0ErrorReason::InvalidStructure)?;
     let tag = Zeroizing::new(vec![0x72; fixture.tag_len]);

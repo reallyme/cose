@@ -31,8 +31,12 @@ Select it explicitly; it does not change `Iso2021` acceptance.
 
 Detached content requires the wire payload slot to be null. COSE does not build
 ReaderAuthAll request ordering, transcript wrappers or authorization decisions.
-Issuer payload preflight uses minimum argument widths for CBOR major types
-0–5 in `Iso2021`; the draft profile also requires preferred tag and float widths.
+Envelope, header and issuer-payload preflight use minimum argument widths for
+CBOR major types 0–5 in `Iso2021`; the draft profile also requires preferred tag
+and float widths. Unknown noncritical integer header labels retain the complete
+CBOR integer domain. Protected `crit: [1]` is processed; unsupported critical
+parameters still fail closed. Mac0 selects these same encoding rules explicitly
+through `CoseMac0VerifyRequest.profile`, without changing its authentication inputs.
 Neither check establishes the full MSO or document schema.
 
 `x5chain` is one certificate byte string or an array of at least two.

@@ -301,6 +301,7 @@ fn mac_allowlist_bound_matches_the_native_detached_contract() -> Result<(), Cose
     let at_limit = vec![crate::CoseMacAlgorithm::Hmac256_256; 32];
     let native = crate::cose_verify_mac0_detached(
         crate::CoseMac0VerifyRequest {
+            profile: crate::containers::ContainerProfile::IsoEdition2Dis,
             encoded: &request.encoded,
             detached_payload: &request.detached_payload,
             external_aad: &request.external_aad,
@@ -323,6 +324,7 @@ fn mac_allowlist_bound_matches_the_native_detached_contract() -> Result<(), Cose
     assert_eq!(
         failure(crate::cose_verify_mac0_detached(
             crate::CoseMac0VerifyRequest {
+                profile: crate::containers::ContainerProfile::IsoEdition2Dis,
                 encoded: &request.encoded,
                 detached_payload: &request.detached_payload,
                 external_aad: &request.external_aad,

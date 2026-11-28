@@ -21,8 +21,8 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 use crate::limits::validate_cose_key_bytes;
 #[cfg(feature = "cose-crypto")]
 use crate::limits::{
-    validate_cose_encrypt_bytes, validate_cose_mac0_bytes, validate_cose_sign1_bytes_with_limit,
-    validate_iso_cose_key_bytes, validate_protected_header_bytes,
+    validate_cose_encrypt_bytes, validate_cose_sign1_bytes_with_limit, validate_iso_cose_key_bytes,
+    validate_protected_header_bytes,
 };
 use crate::CoseError;
 
@@ -63,8 +63,8 @@ impl SensitiveCborValue {
     }
 
     #[cfg(feature = "cose-crypto")]
-    pub(crate) fn decode_cose_mac0(bytes: &[u8], max_len: usize) -> Result<Self, CoseError> {
-        validate_cose_mac0_bytes(bytes, max_len)?;
+    pub(crate) fn decode_iso_sign1(bytes: &[u8], max_len: usize) -> Result<Self, CoseError> {
+        crate::limits::validate_iso_sign1(bytes, max_len)?;
         Self::decode_validated(bytes)
     }
 
@@ -77,6 +77,25 @@ impl SensitiveCborValue {
     #[cfg(feature = "cose-crypto")]
     pub(crate) fn decode_protected_header(bytes: &[u8]) -> Result<Self, CoseError> {
         validate_protected_header_bytes(bytes)?;
+        Self::decode_validated(bytes)
+    }
+
+    #[cfg(feature = "cose-crypto")]
+    pub(crate) fn decode_mac0_profile(
+        bytes: &[u8],
+        max_len: usize,
+        profile: crate::containers::ContainerProfile,
+    ) -> Result<Self, CoseError> {
+        crate::limits::validate_mac0_profile(bytes, max_len, profile)?;
+        Self::decode_validated(bytes)
+    }
+
+    #[cfg(feature = "cose-crypto")]
+    pub(crate) fn decode_protected_profile(
+        bytes: &[u8],
+        profile: crate::containers::ContainerProfile,
+    ) -> Result<Self, CoseError> {
+        crate::limits::validate_protected_profile(bytes, profile)?;
         Self::decode_validated(bytes)
     }
 
@@ -210,7 +229,8 @@ pub(crate) fn zeroize_value(value: &mut Value) {
             }
         }
         Value::Tag(_, tagged) => zeroize_value(tagged),
-        Value::Integer(_) | Value::Float(_) | Value::Bool(_) | Value::Null => {}
+        Value::Float(value) => value.zeroize(),
+        Value::Integer(_) | Value::Bool(_) | Value::Null => {}
         // `ciborium::Value` is non-exhaustive. Dependency upgrades must review
         // any new variants here before release; unknown variants cannot be
         // safely assumed to be buffer-free.

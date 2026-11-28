@@ -28,7 +28,7 @@ pub(crate) use profile::{native_limit, portable_limit};
 
 #[cfg(feature = "cose-crypto")]
 pub(crate) use profile::{
-    check_sign1_limit, validate_cose_encrypt_bytes, validate_cose_mac0_bytes,
-    validate_cose_sign1_bytes_with_limit, validate_detached_payload_with_limit,
-    validate_iso_cose_key_bytes, validate_protected_header_bytes,
+    check_sign1_limit, validate_cose_encrypt_bytes, validate_cose_sign1_bytes_with_limit,
+    validate_detached_payload_with_limit, validate_iso_cose_key_bytes, validate_iso_sign1,
+    validate_mac0_profile, validate_protected_header_bytes, validate_protected_profile,
 };

@@ -8556,6 +8556,17 @@ pub struct CoseMac0VerifyRequest {
     )]
     #[serde(default)]
     pub limits: ::buffa::MessageField<CoseByteLimits, ::buffa::Inline<CoseByteLimits>>,
+    /// Explicit received encoding profile; UNSPECIFIED is rejected. ISO2021
+    /// permits tag/float widths while integers and lengths stay shortest encoded.
+    ///
+    /// Field 11: `profile`
+    #[serde(
+        rename = "profile",
+        with = "::buffa::json_helpers::guarded_enum::open",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub profile: ::buffa::EnumValue<CoseContainerProfile>,
 }
 impl ::core::fmt::Debug for CoseMac0VerifyRequest {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -8569,6 +8580,7 @@ impl ::core::fmt::Debug for CoseMac0VerifyRequest {
             .field("key", &::core::format_args!("[REDACTED]"))
             .field("capability", &::core::format_args!("[REDACTED]"))
             .field("limits", &::core::format_args!("[REDACTED]"))
+            .field("profile", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -8679,6 +8691,17 @@ impl CoseMac0VerifyRequest {
         self.limits = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::profile`] to `value`, consuming and returning `self`.
+    pub fn with_profile(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<CoseContainerProfile>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.profile);
+        self.profile = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
@@ -8702,6 +8725,7 @@ impl ::buffa::sensitive::Zeroize for CoseMac0VerifyRequest {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.key);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.capability);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.limits);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.profile);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for CoseMac0VerifyRequest {}
@@ -8776,6 +8800,12 @@ impl ::buffa::Message for CoseMac0VerifyRequest {
             size +=
                 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
         }
+        {
+            let val = self.profile.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(&self, __cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
@@ -8823,6 +8853,12 @@ impl ::buffa::Message for CoseMac0VerifyRequest {
         if let ::core::option::Option::Some(__v) = self.capability.as_option() {
             ::buffa::types::put_len_delimited_header(10u32, u64::from(__cache.consume_next()), buf);
             __v.write_to(__cache, buf);
+        }
+        {
+            let val = self.profile.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(11u32, val, buf);
+            }
         }
     }
     fn merge_field(
@@ -8925,6 +8961,10 @@ impl ::buffa::Message for CoseMac0VerifyRequest {
                     ctx,
                 )?;
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.profile = ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -8942,6 +8982,7 @@ impl ::buffa::Message for CoseMac0VerifyRequest {
         self.key = ::core::default::Default::default();
         self.limits = ::buffa::MessageField::none();
         self.capability = ::buffa::MessageField::none();
+        self.profile = ::buffa::EnumValue::from(0);
     }
 }
 impl<'de> ::serde::Deserialize<'de> for CoseMac0VerifyRequest {
@@ -8987,6 +9028,7 @@ impl<'de> ::serde::Deserialize<'de> for CoseMac0VerifyRequest {
                 let mut __f_key = false;
                 let mut __f_capability = false;
                 let mut __f_limits = false;
+                let mut __f_profile = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) =
                     map.next_key::<::buffa::alloc::string::String>()?
@@ -9218,6 +9260,32 @@ impl<'de> ::serde::Deserialize<'de> for CoseMac0VerifyRequest {
                             >>()?;
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.limits);
                             __r.limits = value;
+                        }
+                        "profile" => {
+                            if __f_profile {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("profile"),
+                                );
+                            }
+                            __f_profile = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<CoseContainerProfile>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<CoseContainerProfile>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.profile);
+                            __r.profile = value;
                         }
                         __unknown => {
                             return ::core::result::Result::Err(

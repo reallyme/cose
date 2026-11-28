@@ -54,6 +54,7 @@ pub(super) fn request<'a>(
         external_aad: aad,
         allowed_algorithms: &[ALGORITHM],
         limits: CoseMac0Limits::default(),
+        profile: crate::containers::ContainerProfile::IsoEdition2Dis,
     }
 }
 

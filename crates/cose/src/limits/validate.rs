@@ -11,6 +11,11 @@ use super::profile::{next_depth, validate_item_depth};
 use crate::{cbor_boundary, CoseError};
 
 #[cfg(feature = "cose-crypto")]
+type HeaderProfile = crate::containers::ContainerProfile;
+#[cfg(not(feature = "cose-crypto"))]
+type HeaderProfile = core::convert::Infallible;
+
+#[cfg(feature = "cose-crypto")]
 const CBOR_ARRAY_MAJOR: u8 = 4;
 #[cfg(feature = "cose-crypto")]
 const CBOR_MAP_MAJOR: u8 = 5;
@@ -39,6 +44,41 @@ pub(super) fn validate_cbor_bytes(
         return Err(CoseError::Cbor);
     }
     Ok(())
+}
+
+#[cfg(feature = "cose-crypto")]
+pub(super) fn validate_cbor_bytes_with_profile(
+    bytes: &[u8],
+    max_len: usize,
+    role: CborItemRole,
+    profile: crate::containers::ContainerProfile,
+) -> Result<(), CoseError> {
+    // An empty protected bstr denotes an empty header map in COSE. Algorithm
+    // requirements belong to semantic validation, preserving the typed failure.
+    if bytes.is_empty() {
+        return if role == CborItemRole::ProtectedHeaderMap {
+            Ok(())
+        } else {
+            Err(CoseError::Cbor)
+        };
+    }
+    if bytes.len() > max_len {
+        return Err(CoseError::ResourceLimitExceeded);
+    }
+    let header = general::read_header_prefix(bytes)
+        .map_err(|error| cbor_boundary::primitive_error(error, bytes))?;
+    validate_role_header(&header, role)?;
+    crate::containers::preflight::validate_with_width_policy(
+        bytes,
+        profile == crate::containers::ContainerProfile::Iso2021,
+    )?;
+    let frame = general::frame_exact(
+        bytes,
+        cbor_boundary::limits()?,
+        general::LengthPolicy::DefiniteOnly,
+    )
+    .map_err(cbor_boundary::error)?;
+    validate_role(&frame, 0, role, Some(profile))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -100,7 +140,7 @@ fn parse_cbor_item(
     };
     let (item, _) = general::validate_prefix(input, profile, limits)
         .map_err(|error| cbor_boundary::primitive_error(error, input))?;
-    validate_role(item.frame(), depth, role)?;
+    validate_role(item.frame(), depth, role, None)?;
     offset
         .checked_add(item.frame().received_bytes().len())
         .ok_or(CoseError::ResourceLimitExceeded)
@@ -109,7 +149,12 @@ fn parse_cbor_item(
 // Generic CBOR has already been validated by codec. This walk checks only the
 // COSE grammar, profile exclusions needed by coset's value model, and embedded
 // protected maps. A byte string remains opaque except in the protected slot.
-fn validate_role(frame: &Frame<'_>, depth: usize, role: CborItemRole) -> Result<(), CoseError> {
+fn validate_role(
+    frame: &Frame<'_>,
+    depth: usize,
+    role: CborItemRole,
+    profile: Option<HeaderProfile>,
+) -> Result<(), CoseError> {
     validate_item_depth(depth)?;
     let header = frame.header();
     validate_role_header(header, role)?;
@@ -125,12 +170,20 @@ fn validate_role(frame: &Frame<'_>, depth: usize, role: CborItemRole) -> Result<
                         && child.header().major_type() == MajorType::Bytes
                     {
                         validate_item_depth(child_depth)?;
-                        validate_protected_header_bytes(
-                            child.as_bytes().map_err(cbor_boundary::error)?,
-                        )?;
+                        let bytes = child.as_bytes().map_err(cbor_boundary::error)?;
+                        if let Some(profile) = profile {
+                            validate_cbor_bytes_with_profile(
+                                bytes,
+                                bytes.len(),
+                                CborItemRole::ProtectedHeaderMap,
+                                profile,
+                            )?;
+                        } else {
+                            validate_protected_header_bytes(bytes)?;
+                        }
                         continue;
                     }
-                    validate_role(&child, child_depth, array_child_role(role, index))?;
+                    validate_role(&child, child_depth, array_child_role(role, index), profile)?;
                 } else {
                     let child_role =
                         if matches!(role, CborItemRole::CoseKeyTop | CborItemRole::CoseKeyValue) {
@@ -138,9 +191,13 @@ fn validate_role(frame: &Frame<'_>, depth: usize, role: CborItemRole) -> Result<
                         } else {
                             CborItemRole::Normal
                         };
-                    validate_role(&child, child_depth, child_role)?;
+                    validate_role(&child, child_depth, child_role, profile)?;
                 }
             }
+        }
+        MajorType::Tag if profile.is_some() && role == CborItemRole::Normal => {
+            // The codec has already validated the complete opaque header value.
+            // Registered parameter semantics are enforced after decoding.
         }
         MajorType::Tag => {
             let role = tag_child_role(role, header.argument().ok_or(CoseError::Cbor)?)?;
@@ -149,8 +206,9 @@ fn validate_role(frame: &Frame<'_>, depth: usize, role: CborItemRole) -> Result<
                 .next()
                 .ok_or(CoseError::Cbor)?
                 .map_err(cbor_boundary::error)?;
-            validate_role(&child, next_depth(depth)?, role)?;
+            validate_role(&child, next_depth(depth)?, role, profile)?;
         }
+        MajorType::Simple if profile.is_some() && header.is_float() => {}
         MajorType::Simple
             if !matches!(frame.simple_value().map_err(cbor_boundary::error)?, 20..=22) =>
         {

@@ -48,6 +48,31 @@ fn codec_receipts_convert_into_a_recursively_wiping_owner() -> Result<(), CoseEr
     Ok(())
 }
 
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn received_float_extensions_join_the_recursive_wiping_owner() -> Result<(), CoseError> {
+    use ciborium::value::Value;
+    let mut owner = SensitiveCborValue::decode_protected_profile(
+        b"\xa1\x18\x64\xd9\x00\x18\x82\xfa\x3f\xc0\0\0\x41s",
+        crate::containers::ContainerProfile::Iso2021,
+    )?;
+    super::zeroize_value(owner.value_mut());
+    assert_eq!(
+        owner.value(),
+        &Value::Map(vec![(
+            100.into(),
+            Value::Tag(
+                24,
+                Box::new(Value::Array(vec![
+                    Value::Float(0.0),
+                    Value::Bytes(Vec::new())
+                ]))
+            )
+        )])
+    );
+    Ok(())
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn invalid_utf8_is_rejected_without_copying_sensitive_prefixes() {

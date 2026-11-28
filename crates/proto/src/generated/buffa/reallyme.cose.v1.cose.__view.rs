@@ -1948,6 +1948,11 @@ pub struct CoseMac0VerifyRequestView<'a> {
         ::buffa::MessageFieldView<super::super::__buffa::view::CoseProviderCapabilityView<'a>>,
     /// Field 9: `limits`
     pub limits: ::buffa::MessageFieldView<super::super::__buffa::view::CoseByteLimitsView<'a>>,
+    /// Explicit received encoding profile; UNSPECIFIED is rejected. ISO2021
+    /// permits tag/float widths while integers and lengths stay shortest encoded.
+    ///
+    /// Field 11: `profile`
+    pub profile: ::buffa::EnumValue<super::super::CoseContainerProfile>,
 }
 impl<'a> ::core::fmt::Debug for CoseMac0VerifyRequestView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1961,6 +1966,7 @@ impl<'a> ::core::fmt::Debug for CoseMac0VerifyRequestView<'a> {
             .field("key", &::core::format_args!("[REDACTED]"))
             .field("capability", &::core::format_args!("[REDACTED]"))
             .field("limits", &::core::format_args!("[REDACTED]"))
+            .field("profile", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -1977,6 +1983,7 @@ impl<'a> ::buffa::sensitive::Zeroize for CoseMac0VerifyRequestView<'a> {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.key_source);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.capability);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.limits);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.profile);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CoseMac0VerifyRequestView<'a> {}
@@ -2094,6 +2101,10 @@ impl<'a> ::buffa::MessageView<'a> for CoseMac0VerifyRequestView<'a> {
                     }
                 }
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                view.profile = ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?);
+            }
             4u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let payload = ::buffa::types::borrow_bytes(&mut cur)?;
@@ -2162,6 +2173,7 @@ impl<'a> ::buffa::MessageView<'a> for CoseMac0VerifyRequestView<'a> {
             >::some(v.to_owned_from_source(__buffa_src)?),
             None => ::buffa::MessageField::none(),
         };
+        __owned.profile = self.profile;
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -2217,6 +2229,12 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseMac0VerifyRequestView<'a> {
             size +=
                 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
         }
+        {
+            let val = self.profile.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -2265,6 +2283,12 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseMac0VerifyRequestView<'a> {
         if let ::core::option::Option::Some(__v) = self.capability.as_option() {
             ::buffa::types::put_len_delimited_header(10u32, u64::from(__cache.consume_next()), buf);
             __v.write_to(__cache, buf);
+        }
+        {
+            let val = self.profile.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(11u32, val, buf);
+            }
         }
     }
 }

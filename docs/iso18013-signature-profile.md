@@ -45,10 +45,16 @@ context.
 ## Input and caller obligations
 
 Headers must have unique labels within and across buckets. `alg` must be
-protected. Critical headers, IV and countersignature headers are rejected.
+protected. A protected `crit: [1]` is accepted because the verifier processes
+the exact algorithm. Empty, duplicate, unprotected or unsupported critical
+parameters fail closed. IV and countersignature headers are rejected.
 Unprotected `kid` is a discovery hint, not authenticated identity. An `x5chain`
 can appear in either bucket; signature success does not establish path trust.
-Other accepted noncritical extensions retain their received encoding.
+Noncritical integer labels use the complete CBOR integer domain, including
+values outside signed 64-bit range. Accepted extensions retain their received
+encoding. ISO 2021 permits received tag and float widths; integers and lengths
+still require their shortest encodings. Protected bytes are authenticated
+verbatim and are never normalized to preferred tag or float representations.
 
 Public COSE_Key import accepts unsorted unique maps and checks the exact curve,
 optional algorithm, verification `key_ops`, public-only material and point

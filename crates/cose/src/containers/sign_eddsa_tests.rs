@@ -95,7 +95,11 @@ fn opaque_pure_eddsa_signer_matches_independent_deterministic_answer() -> Result
     )?;
     assert_eq!(signed.encoded(), field("encoded")?);
     assert_eq!(
-        crate::containers::decode::decode(signed.encoded())?.signature,
+        crate::containers::decode::decode_with_profile(
+            signed.encoded(),
+            crate::containers::ContainerProfile::Rfc9360,
+        )?
+        .signature,
         field("signature")?
     );
     Ok(())

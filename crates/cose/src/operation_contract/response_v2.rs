@@ -58,6 +58,19 @@ pub(crate) fn decode_for_request(
 ) -> Result<CoseOperationResponseV2, CoseOperationResponseV2> {
     let response = decode(bytes)?;
     validate_for_request(request, &response).map_err(from_error)?;
+    if let (
+        Some(cose_operation_request::Operation::Mac0VerifyDetached(input)),
+        Some(CoseOperationOutcomeV2::Result(result)),
+    ) = (request.operation.as_ref(), response.outcome.as_ref())
+    {
+        if let Some(CoseOperationResultBranch::Mac0VerifyDetached(output)) = result.result.as_ref()
+        {
+            let profile = crate::containers::ContainerProfile::try_from(input.profile)
+                .map_err(|_| from_error(malformed_response_error()))?;
+            crate::limits::validate_protected_profile(&output.protected_headers, profile)
+                .map_err(|_| from_error(malformed_response_error()))?;
+        }
+    }
     Ok(response)
 }
 

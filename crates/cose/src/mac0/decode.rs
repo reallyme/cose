@@ -15,10 +15,14 @@ pub(super) struct DecodedMac0 {
     pub(super) tag: Zeroizing<Vec<u8>>,
 }
 
-pub(super) fn decode(bytes: &[u8], max_len: usize) -> Result<DecodedMac0, CoseMac0Error> {
+pub(super) fn decode(
+    bytes: &[u8],
+    max_len: usize,
+    profile: crate::containers::ContainerProfile,
+) -> Result<DecodedMac0, CoseMac0Error> {
     // The shared preflight bounds allocations and recursion and rejects
     // duplicate labels, unexpected tags, and trailing data before decoding.
-    let decoded = SensitiveCborValue::decode_cose_mac0(bytes, max_len)?;
+    let decoded = SensitiveCborValue::decode_mac0_profile(bytes, max_len, profile)?;
     let body = match decoded.value() {
         Value::Tag(17, body) => body.as_ref(),
         value => value,
@@ -43,7 +47,7 @@ pub(super) fn decode(bytes: &[u8], max_len: usize) -> Result<DecodedMac0, CoseMa
     if protected.is_empty() {
         return Err(CoseMac0ErrorReason::MissingProtectedAlgorithm.into());
     }
-    let protected_tree = SensitiveCborValue::decode_protected_header(protected)?;
+    let protected_tree = SensitiveCborValue::decode_protected_profile(protected, profile)?;
     let Value::Map(protected_entries) = protected_tree.value() else {
         return Err(CoseMac0ErrorReason::InvalidStructure.into());
     };

@@ -43,7 +43,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.3.1", features = ["wire"] }
+reallyme-cose = { version = "0.4.0", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -325,6 +325,8 @@ are deliberately not public struct-literal surface. Use
   buffers. The public `CoseKey` owner also wipes private parameters,
   identifiers, base-IV material, and rejected text/byte extension owners.
   Private-key extraction and verified payloads use zeroizing return buffers.
+  See [memory ownership and dependency limits](SECURITY.md#memory-ownership-and-dependency-limits)
+  for the scope of these guarantees and the upstream encoding limitation.
 - COSE_Key public conversion for X25519 key-agreement keys.
 - COSE_Key to Multikey and Multikey to COSE_Key conversion, including the
   ReallyMe ML-KEM-512/768/1024 AKP profiles. ML-KEM uses the registered draft
@@ -371,7 +373,12 @@ independent vectors, and the separate format, trust, and reader responsibilities
 (`4`), 256/256 (`5`), 384/384 (`6`), and 512/512 (`7`). Both untagged
 messages and a single outer tag `17` are accepted. The payload slot must be
 CBOR null. The expected payload, external AAD (including an empty slice),
-exact algorithm allowlist, and protected direct key are explicit inputs.
+exact algorithm allowlist, encoding profile, and protected direct key are explicit inputs.
+`profile` uses the same `ContainerProfile` selector as signed containers:
+`Iso2021` accepts received tag/float widths, while `IsoEdition2Dis` and
+`Rfc9360` require preferred widths. All profiles retain shortest integer and
+length arguments, duplicate rejection and bounded decoding. Generated requests
+must select a profile; `UNSPECIFIED` and unknown values fail closed.
 An empty allowlist rejects every algorithm. This API is available in both
 `native` and `wasm`; its generated operation is `mac0_verify_detached` (`4000`).
 
@@ -391,6 +398,7 @@ fn verify_detached(
     let key = CoseMacKey::new(CoseMacAlgorithm::Hmac256_256, imported_key)?;
     cose_verify_mac0_detached(
         CoseMac0VerifyRequest {
+            profile: reallyme_cose::containers::ContainerProfile::Iso2021,
             encoded,
             detached_payload: expected_payload,
             external_aad,
@@ -769,20 +777,20 @@ repeated-message merge semantics; ProtoJSON rejects duplicate fields. Callers
 that require one canonical request encoding should choose one lane and enforce
 it before admission.
 
-## 0.3.1 Platform Scope
+## 0.4.0 Platform Scope
 
-The `0.3.1` release is intentionally Rust and protobuf only. Its publishable
+The `0.4.0` release is intentionally Rust and protobuf only. Its publishable
 artifacts are `reallyme-cose-proto` and `reallyme-cose`; the `native` and `wasm`
 features are Rust runtime lanes, not platform SDK packages.
 
-The `0.3.1` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
+The `0.4.0` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
 native C/JNI, or TypeScript/WASM npm packages. Those package formats are not
 part of this release's compatibility or support contract.
 
 The protobuf `swift_prefix` option is generation metadata, not a published
 Swift package. Likewise, `wasm32-unknown-unknown` is a Rust compilation target,
 not an npm package. The exact artifact scope is recorded in
-[`docs/platform-scope-0.3.1.json`](https://github.com/reallyme/cose/blob/main/docs/platform-scope-0.3.1.json).
+[`docs/platform-scope-0.4.0.json`](https://github.com/reallyme/cose/blob/main/docs/platform-scope-0.4.0.json).
 
 ## Development Checks
 

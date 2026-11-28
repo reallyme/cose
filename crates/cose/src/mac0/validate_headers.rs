@@ -90,7 +90,7 @@ fn validate_header_placement(
 
 fn validate_label(label: &Value) -> Result<(), CoseMac0Error> {
     match label {
-        Value::Integer(integer) if i64::try_from(*integer).is_ok() => Ok(()),
+        Value::Integer(_) => Ok(()),
         Value::Text(_) => Ok(()),
         _ => Err(CoseMac0ErrorReason::InvalidStructure.into()),
     }

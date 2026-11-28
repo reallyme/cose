@@ -31,7 +31,11 @@ pub(super) fn validate<'a>(
     let mut algorithm = None;
     let mut kid = None;
     for (label, value) in protected {
-        validate_value(label, value)?;
+        if integer_label(label) == Some(CRITICAL_LABEL) {
+            validate_critical_algorithm(value, protected)?;
+        } else {
+            validate_value(label, value)?;
+        }
         match integer_label(label) {
             Some(ALGORITHM_LABEL) => {
                 let Value::Integer(identifier) = value else {
@@ -68,7 +72,7 @@ pub(super) fn validate<'a>(
 
 fn validate_label(label: &Value) -> Result<(), CoseError> {
     match label {
-        Value::Integer(integer) if i64::try_from(*integer).is_ok() => Ok(()),
+        Value::Integer(_) => Ok(()),
         Value::Text(_) => Ok(()),
         _ => Err(CoseError::InvalidFormat),
     }
@@ -103,4 +107,21 @@ fn validate_content_type(value: &Value) -> Result<(), CoseError> {
         Value::Text(text) if crate::limits::valid_media_type(text) => Ok(()),
         _ => Err(CoseError::InvalidFormat),
     }
+}
+
+// Only algorithm selection has processing semantics on this verifier. An
+// opaque extension is not understood merely because its bytes are retained.
+fn validate_critical_algorithm(value: &Value, protected: &[HeaderEntry]) -> Result<(), CoseError> {
+    let Value::Array(labels) = value else {
+        return Err(CoseError::UnsupportedCriticalHeader);
+    };
+    if labels.len() != 1
+        || labels.first().and_then(integer_label) != Some(ALGORITHM_LABEL)
+        || !protected
+            .iter()
+            .any(|(label, _)| integer_label(label) == Some(ALGORITHM_LABEL))
+    {
+        return Err(CoseError::UnsupportedCriticalHeader);
+    }
+    Ok(())
 }

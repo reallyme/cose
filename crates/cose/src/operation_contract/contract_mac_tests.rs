@@ -27,6 +27,7 @@ pub(super) fn input() -> CoseMac0VerifyRequest {
             crate::api::contract::CoseProviderKind::MacVerifier,
         ),
         limits: Default::default(),
+        profile: crate::api::contract::CoseContainerProfile::IsoEdition2Dis.into(),
     }
 }
 
@@ -127,6 +128,7 @@ fn independent_mac_answer_and_native_authenticated_metadata_are_identical() -> R
     .map_err(|_| CoseError::InvalidKeyMaterial)?;
     let native = crate::cose_verify_mac0_detached(
         crate::CoseMac0VerifyRequest {
+            profile: crate::containers::ContainerProfile::IsoEdition2Dis,
             encoded: &input.encoded,
             detached_payload: &input.detached_payload,
             external_aad: &input.external_aad,

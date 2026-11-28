@@ -289,6 +289,9 @@ message CoseMac0VerifyRequest {
   reserved "key_handle";
   CoseProviderCapability capability = 10;
   CoseByteLimits limits = 9;
+  // Explicit received encoding profile; UNSPECIFIED is rejected. ISO2021
+  // permits tag/float widths while integers and lengths stay shortest encoded.
+  CoseContainerProfile profile = 11;
 }
 
 // Rust view: mac0/types.rs#VerifiedDetachedCoseMac0
@@ -2093,7 +2096,7 @@ enum CoseErrorReason {
 
 // Native lifetime and protected-owner projections of the generated messages.
 // Rust projection: {"binding":"containers/agreement_key.rs#AgreementKeyPolicy","message":"CoseAgreementKeyPolicy","fields":[{"name":"allowed_curves","source":"allowed_curves","visibility":"public"},{"name":"optional_parameters","source":"optional_parameters","visibility":"public"},{"name":"ec2_encoding","source":"ec2_encoding","visibility":"public"}],"borrowed":true,"copy":true}
-// Rust projection: {"binding":"mac0/types.rs#CoseMac0VerifyRequest","message":"CoseMac0VerifyRequest","fields":[{"name":"encoded","source":"encoded","visibility":"public"},{"name":"detached_payload","source":"detached_payload","visibility":"public"},{"name":"external_aad","source":"external_aad","visibility":"public"},{"name":"allowed_algorithms","source":"allowed_algorithms","visibility":"public"},{"name":"limits","source":"limits","visibility":"public"}],"borrowed":true,"omit":[{"fields":["key_algorithm","key_source","key","capability"],"reason":"argument"}]}
+// Rust projection: {"binding":"mac0/types.rs#CoseMac0VerifyRequest","message":"CoseMac0VerifyRequest","fields":[{"name":"encoded","source":"encoded","visibility":"public"},{"name":"detached_payload","source":"detached_payload","visibility":"public"},{"name":"external_aad","source":"external_aad","visibility":"public"},{"name":"allowed_algorithms","source":"allowed_algorithms","visibility":"public"},{"name":"limits","source":"limits","visibility":"public"},{"name":"profile","source":"profile","visibility":"public"}],"borrowed":true,"omit":[{"fields":["key_algorithm","key_source","key","capability"],"reason":"argument"}]}
 // Rust projection: {"binding":"mac0/types.rs#VerifiedDetachedCoseMac0","message":"CoseMac0VerifyResult","fields":[{"name":"algorithm","source":"algorithm","visibility":"internal"},{"name":"protected_bytes","source":"protected_headers","visibility":"internal"},{"name":"protected_kid","source":"protected_kid","visibility":"internal"}]}
 // Rust projection: {"binding":"iso18013/types.rs#Iso18013Sign1Request","message":"CoseIsoSign1VerifyRequest","fields":[{"name":"encoded","source":"encoded","visibility":"public"},{"name":"content","visibility":"public","sources":["content","detached_payload"],"view":"Iso18013Sign1Content"},{"name":"allowed_suites","source":"allowed_suites","visibility":"public"},{"name":"limits","source":"limits","visibility":"public"}],"borrowed":true,"omit":[{"fields":["key_suite","public_key","public_key_is_cose","key_source","capability"],"reason":"argument"}]}
 // Rust projection: {"binding":"iso18013/types.rs#VerifiedIso18013Sign1","message":"CoseIsoSign1VerifyResult","fields":[{"name":"suite","source":"suite","visibility":"internal"},{"name":"protected","source":"protected_headers","visibility":"internal"},{"name":"protected_kid","source":"protected_kid","visibility":"internal"},{"name":"payload","source":"attached_payload","visibility":"internal"}]}

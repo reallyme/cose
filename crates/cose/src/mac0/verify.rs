@@ -53,6 +53,7 @@ pub(crate) fn verify_mac0_operation(
     let decoded = decode(
         request.encoded,
         limits.encoded_bytes.min(MAX_COSE_MAC0_BYTES),
+        request.profile,
     )?;
     let algorithm = decoded.metadata.algorithm;
     authorize_tag(

@@ -138,7 +138,10 @@ fn nonexporting_message_and_prehash_signers_independently_verify_exact_finalized
             )?;
             assert_eq!(verified.protected_headers(), protected);
             assert_eq!(verified.payload(), payload);
-            let parsed = crate::containers::decode::decode(signed.encoded())?;
+            let parsed = crate::containers::decode::decode_with_profile(
+                signed.encoded(),
+                crate::containers::ContainerProfile::Rfc9360,
+            )?;
             let signature = p256::ecdsa::Signature::from_slice(parsed.signature)
                 .map_err(|_| Reason::SignatureEncoding)?;
             signer
@@ -346,7 +349,10 @@ fn explicit_aad_unknown_preferred_float_headers_and_tagged_generic_envelopes_aut
         ),
         Reason::Authentication,
     );
-    let parsed = crate::containers::decode::decode(signed.encoded())?;
+    let parsed = crate::containers::decode::decode_with_profile(
+        signed.encoded(),
+        crate::containers::ContainerProfile::Rfc9360,
+    )?;
     let mut altered = protected.clone();
     altered[5] = 0x01;
     let mut changed = vec![0xd2];

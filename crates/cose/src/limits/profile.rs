@@ -20,11 +20,6 @@ pub use crate::generated_contract::values::MAX_COSE_MAC0_BYTES;
 /// Maximum accepted external AAD size for detached COSE_Mac0 verification.
 pub use crate::generated_contract::values::MAX_MAC0_EXTERNAL_AAD_BYTES;
 
-#[cfg(feature = "cose-crypto")]
-pub(crate) fn validate_cose_mac0_bytes(bytes: &[u8], max_len: usize) -> Result<(), CoseError> {
-    validate_cbor_bytes(bytes, max_len, CborItemRole::CoseMac0Top)
-}
-
 /// Maximum accepted encoded COSE_Key size.
 pub use crate::generated_contract::values::MAX_COSE_KEY_BYTES;
 
@@ -114,4 +109,42 @@ pub(crate) fn validate_protected_header_bytes(bytes: &[u8]) -> Result<(), CoseEr
         return Ok(());
     }
     validate_cbor_bytes(bytes, bytes.len(), CborItemRole::ProtectedHeaderMap)
+}
+
+#[cfg(feature = "cose-crypto")]
+pub(crate) fn validate_mac0_profile(
+    bytes: &[u8],
+    max_len: usize,
+    profile: crate::containers::ContainerProfile,
+) -> Result<(), CoseError> {
+    super::validate::validate_cbor_bytes_with_profile(
+        bytes,
+        max_len,
+        CborItemRole::CoseMac0Top,
+        profile,
+    )
+}
+
+#[cfg(feature = "cose-crypto")]
+pub(crate) fn validate_protected_profile(
+    bytes: &[u8],
+    profile: crate::containers::ContainerProfile,
+) -> Result<(), CoseError> {
+    super::validate::validate_cbor_bytes_with_profile(
+        bytes,
+        bytes.len(),
+        CborItemRole::ProtectedHeaderMap,
+        profile,
+    )
+}
+
+#[cfg(feature = "cose-crypto")]
+pub(crate) fn validate_iso_sign1(bytes: &[u8], max_len: usize) -> Result<(), CoseError> {
+    check_sign1_limit(max_len)?;
+    super::validate::validate_cbor_bytes_with_profile(
+        bytes,
+        max_len,
+        CborItemRole::CoseSign1Top,
+        crate::containers::ContainerProfile::Iso2021,
+    )
 }

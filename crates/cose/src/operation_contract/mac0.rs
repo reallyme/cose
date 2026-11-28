@@ -46,6 +46,9 @@ pub(crate) fn verify(
     mut request: CoseMac0VerifyRequest,
     providers: &dyn OperationProviders,
 ) -> CoseWireResult<CoseOperationResult> {
+    // A missing or unknown profile is a contract failure, before importing a
+    // direct key or asking an external capability to resolve protected material.
+    let profile = crate::containers::ContainerProfile::try_from(request.profile)?;
     let key_handle = crate::operation_contract::providers::capability_handle(
         request.capability.as_option(),
         crate::api::contract::CoseProviderKind::MacVerifier,
@@ -105,6 +108,7 @@ pub(crate) fn verify(
             external_aad: &request.external_aad,
             allowed_algorithms: &allowed,
             limits,
+            profile,
         },
         key,
     )

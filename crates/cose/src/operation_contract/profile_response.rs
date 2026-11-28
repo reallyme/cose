@@ -120,7 +120,14 @@ pub(crate) fn mac0(value: &CoseMac0VerifyResult) -> bool {
             .protected_kid
             .as_ref()
             .is_none_or(|kid| kid.len() <= crate::limits::MAX_COSE_MAC0_BYTES)
-        && crate::containers::validate_preferred_cbor_operation(&value.protected_headers).is_ok()
+        // A response decoded without its request has no encoding selector.
+        // Validate the supported superset here; request-bound decoding below
+        // applies the caller's exact profile before accepting the metadata.
+        && crate::limits::validate_protected_profile(
+            &value.protected_headers,
+            crate::containers::ContainerProfile::Iso2021,
+        )
+        .is_ok()
 }
 
 pub(crate) fn iso(value: &CoseIsoSign1VerifyResult) -> bool {

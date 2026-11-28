@@ -11,6 +11,10 @@ mod container;
 mod encrypt_budget;
 #[path = "contract_guarded_tests.rs"]
 mod guarded;
+#[path = "contract_header_profile_tests.rs"]
+mod header_profile;
+#[path = "contract_header_profile_support_tests.rs"]
+mod header_profile_support;
 #[path = "contract_key_tests.rs"]
 mod key;
 #[path = "contract_key_set_tests.rs"]

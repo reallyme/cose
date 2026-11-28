@@ -112,7 +112,7 @@ assertContains(".github/dependabot.yml", "github-actions:");
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.3.1";
+const expectedVersion = "0.4.0";
 const expectedDevelopmentRustToolchain = "1.100.0";
 const expectedBufLinuxX86_64Sha256 =
   "fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b";

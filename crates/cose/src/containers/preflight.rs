@@ -28,7 +28,10 @@ pub(super) fn validate_issuer_mso_payload(
     validate_with_width_policy(encoded, profile == super::ContainerProfile::Iso2021)
 }
 
-fn validate_with_width_policy(encoded: &[u8], legacy_widths: bool) -> Result<(), ContainerError> {
+pub(crate) fn validate_with_width_policy(
+    encoded: &[u8],
+    legacy_widths: bool,
+) -> Result<(), ContainerError> {
     let item = general::validate_exact(
         encoded,
         cbor_boundary::preferred(legacy_widths)?,

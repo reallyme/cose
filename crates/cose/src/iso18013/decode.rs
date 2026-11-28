@@ -20,9 +20,9 @@ pub(super) struct DecodedSign1 {
 }
 
 pub(super) fn decode(encoded: &[u8], limit: usize) -> Result<DecodedSign1, CoseError> {
-    // Shared preflight enforces bounded definite-length CBOR, minimal widths,
+    // Shared preflight enforces bounded definite-length CBOR and the ISO 2021 width rules,
     // duplicate rejection and full consumption before allocating a wipe tree.
-    let tree = SensitiveCborValue::decode_cose_sign1(encoded, limit)?;
+    let tree = SensitiveCborValue::decode_iso_sign1(encoded, limit)?;
     let Value::Array(items) = tree.value() else {
         // ISO role entrypoints require the untagged Sign1 form. The general
         // modern API retains its existing support for an outer tag 18.
@@ -36,7 +36,10 @@ pub(super) fn decode(encoded: &[u8], limit: usize) -> Result<DecodedSign1, CoseE
     if protected.is_empty() {
         return Err(CoseError::UnsupportedAlgorithm);
     }
-    let protected_tree = SensitiveCborValue::decode_protected_header(protected)?;
+    let protected_tree = SensitiveCborValue::decode_protected_profile(
+        protected,
+        crate::containers::ContainerProfile::Iso2021,
+    )?;
     let Value::Map(headers) = protected_tree.value() else {
         return Err(CoseError::InvalidFormat);
     };

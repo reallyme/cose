@@ -51,6 +51,9 @@ pub(crate) fn decode(frame: &Frame<'_>) -> Result<SensitiveCborValue, CoseError>
                 Box::new(owner.take_value()),
             )
         }
+        MajorType::Simple if frame.header().is_float() => {
+            Value::Float(frame.float().map_err(cbor_boundary::error)?.to_f64())
+        }
         MajorType::Simple => match frame.simple_value().map_err(cbor_boundary::error)? {
             20 => Value::Bool(false),
             21 => Value::Bool(true),

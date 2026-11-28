@@ -42,7 +42,7 @@ pub(crate) fn verify_container_operation(
 ) -> Result<VerifiedContainer, ContainerError> {
     super::validate_allowlists::container_suites(request.allowed_suites)?;
     check_limits(&request)?;
-    let envelope = super::decode::decode(request.encoded)?;
+    let envelope = super::decode::decode_with_profile(request.encoded, request.policy.profile)?;
     let payload = match request.content {
         ContainerContent::Attached => envelope.payload.ok_or(Reason::Profile)?,
         ContainerContent::Detached(payload) => {

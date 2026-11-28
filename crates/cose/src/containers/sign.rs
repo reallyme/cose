@@ -95,10 +95,14 @@ pub(crate) fn sign_container_operation(
     request
         .policy
         .check(suite, attached, tagged, request.external_aad)?;
-    super::validate_preferred_cbor(request.unprotected_headers)?;
+    super::preflight::validate_with_width_policy(
+        request.unprotected_headers,
+        request.policy.profile == super::ContainerProfile::Iso2021,
+    )?;
     let headers = super::read_headers::read_headers(
         request.protected_headers,
         Item::from_validated(request.unprotected_headers)?,
+        request.policy.profile,
     )?;
     if headers.algorithm != suite.registration().identifier() {
         return Err(Reason::KeyAlgorithmMismatch.into());
