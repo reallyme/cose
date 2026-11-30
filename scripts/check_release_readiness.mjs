@@ -11,8 +11,8 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
-if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.9" || !releaseReadinessCoreUrl) {
-  console.error("Run the COSE checker through the pinned Release Readiness 0.9.9 runner.");
+if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.10" || !releaseReadinessCoreUrl) {
+  console.error("Run the COSE checker through the pinned Release Readiness 0.9.10 runner.");
   process.exit(1);
 }
 const { createReleaseReadinessContext } = await import(releaseReadinessCoreUrl);
@@ -67,7 +67,7 @@ assertCargoFuzzWorkflowPolicy({
   minimumInstallations: 1,
   requiredInstallSteps: [{ job: "scheduled", name: "Install cargo-fuzz" }],
 });
-assertReallyMeReleasePackagePolicy({ version: "0.9.9" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.10" });
 assertPathsAbsent([
   "scripts/release-readiness/core.mjs",
   "scripts/sanitize_enum_diagnostics.mjs",
@@ -886,6 +886,22 @@ for (const command of [
 ]) {
   assertContains(rustCi.workflow, command);
 }
+for (const [name, command] of [
+  ["Test native COSE stack budgets", "cargo test --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits"],
+  ["Lint release COSE stack tests", "cargo clippy --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits -- -D warnings"],
+  ["Test release COSE with a bounded WASM stack", "wasm-pack test --release --node crates/cose --no-default-features --features wasm --test stack_limits"],
+]) {
+  const step = assertWorkflowRunStep(rustCi.workflow, name, command, "rust");
+  if (step.condition !== null || (step.continueOnError !== null && step.continueOnError !== "false")) {
+    fail(`${name} must run unconditionally and propagate failures`);
+  }
+  if (name === "Test release COSE with a bounded WASM stack") {
+    const source = readText(rustCi.workflow).split(/\r?\n/u).slice(step.index + 1, step.end).join("\n");
+    if (!source.includes("        env:\n          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: -C link-arg=--stack-first -C link-arg=-zstack-size=524288")) {
+      fail("The release WASM stack test must configure its bounded stack on the verification step");
+    }
+  }
+}
 for (const [workflow, checkout] of [
   [".github/workflows/release-readiness.yml", "Checkout release-readiness runner"],
   [".github/workflows/protobuf-ci.yml", "Checkout release-readiness runner"],
@@ -898,7 +914,7 @@ for (const [workflow, checkout] of [
   const inputs = readWorkflowStepInputs(workflow, step, readText(workflow).split(/\r?\n/u));
   if (step.condition !== null ||
       inputs.get("repository") !== "reallyme/release-readiness" ||
-      inputs.get("ref") !== "16aab5287de498e858ff3b85d9e66d7c9f7ebb74" ||
+      inputs.get("ref") !== "f1bfe27f6a732adb9e8dc65252dd4070f34470da" ||
       inputs.get("path") !== ".release-readiness" ||
       inputs.get("persist-credentials") !== "false") {
     fail(`${workflow} must check out the reviewed Release Readiness package without credentials`);
@@ -960,7 +976,7 @@ assertContains(".github/workflows/fuzz-scheduled.yml", "- wire");
 assertContains(".github/workflows/fuzz-scheduled.yml", "FUZZ_MAX_TOTAL_TIME_SECONDS: 900");
 assertContains(".github/workflows/fuzz-scheduled.yml", "path: fuzz/corpus/${{ matrix.target }}");
 assertContains("deny.toml", 'yanked = "deny"');
-assertContains("scripts/run_pinned_release_readiness.mjs", "16aab5287de498e858ff3b85d9e66d7c9f7ebb74");
+assertContains("scripts/run_pinned_release_readiness.mjs", "f1bfe27f6a732adb9e8dc65252dd4070f34470da");
 assertContains(".gitignore", "/.release-readiness/");
 assertContains(".gitignore", "/.local-tools/");
 assertContains(
@@ -992,7 +1008,7 @@ assertCargoMetadataPolicy({
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.4.6",
+          requirement: "^0.4.7",
           source: "registry",
           defaultFeatures: false,
         },
@@ -1055,6 +1071,13 @@ const validationCommands = [
   ["cargo", ["bench", "--locked", "--bench", "operation_performance", "--all-features"]],
   ["cargo", ["nextest", "run", "--locked", "--workspace", "--no-default-features", "--features", "native"]],
   ["cargo", ["nextest", "run", "--release", "--locked", "--workspace", "--all-features"]],
+  ["cargo", ["test", "--release", "--locked", "--package", "reallyme-cose", "--no-default-features", "--features", "native", "--test", "stack_limits"]],
+  ["cargo", ["clippy", "--release", "--locked", "--package", "reallyme-cose", "--no-default-features", "--features", "native", "--test", "stack_limits", "--", "-D", "warnings"]],
+  [
+    "wasm-pack",
+    ["test", "--release", "--node", "crates/cose", "--no-default-features", "--features", "wasm", "--test", "stack_limits"],
+    { env: { ...process.env, CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: "-C link-arg=--stack-first -C link-arg=-zstack-size=524288" } },
+  ],
   [
     "wasm-pack",
     [

@@ -109,6 +109,12 @@ jobs:
       - name: Test release profile
         run: cargo nextest run --release --locked --workspace --all-features
 
+      - name: Test native COSE stack budgets
+        run: cargo test --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits
+
+      - name: Lint release COSE stack tests
+        run: cargo clippy --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits -- -D warnings
+
       - name: Independent vector audit
         run: cargo run --locked --manifest-path tools/vector-audit/Cargo.toml --bin reallyme-cose-vector-audit -- .
 
@@ -169,6 +175,11 @@ jobs:
 
       - name: Test explicit container and ISO contracts in the wasm runtime
         run: wasm-pack test --node crates/cose --no-default-features --features wasm --lib
+
+      - name: Test release COSE with a bounded WASM stack
+        run: wasm-pack test --release --node crates/cose --no-default-features --features wasm --test stack_limits
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: -C link-arg=--stack-first -C link-arg=-zstack-size=524288
 
       - name: Record verified source
         id: verified

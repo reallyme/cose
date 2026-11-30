@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const upstream = "github:reallyme/release-readiness#16aab5287de498e858ff3b85d9e66d7c9f7ebb74";
+const upstream = "github:reallyme/release-readiness#f1bfe27f6a732adb9e8dc65252dd4070f34470da";
 const result = spawnSync("npm", [
   "exec", "--yes", `--package=${upstream}`, "--", "reallyme-release-readiness",
   ...process.argv.slice(2),

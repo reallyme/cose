@@ -28,15 +28,19 @@ clear, replacement and drop. Callers remain responsible for input buffers and
 serialized copies. These owners cannot erase temporary copies made inside a
 cryptographic provider or by the compiler.
 
-The published `reallyme-crypto` dependency graph includes `primefield` 0.14.0.
-Some elliptic-curve encoding routines leave temporary copies unwiped. Those
-copies can contain secret material during private-key or key-agreement
-operations and may remain accessible through a later process-memory disclosure
-or memory dump. Clearing the returned buffer does not clear these copies.
+With `reallyme-crypto` 0.4.7, affected elliptic-curve private-key operations
+supplement owner-based cleanup by clearing bounded retired backend stack
+storage and supported volatile native registers. The underlying `primefield`
+0.14.0 encoders still lack intrinsic cleanup of some temporaries. Coverage
+depends on the validated target, compiler and build profile; clearing the
+returned owner alone does not erase backend copies.
+
+Live caller frames, heap copies, ABI-preserved registers, WASM host registers
+and process aborts remain outside that cleanup guarantee. Residual secret
+copies may be accessible through a later process-memory disclosure or dump.
 Signature verification uses public elliptic-curve keys and does not supply a
 signing private key to those routines.
 
-This release retains that dependency with a known memory-remanence limitation.
 Deployments requiring every intermediate secret copy to be erased must assess
 the selected cryptographic provider against that requirement; COSE does not
 guarantee complete erasure of dependency or compiler temporaries.

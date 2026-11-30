@@ -132,7 +132,7 @@ This example generates its key pair with `reallyme-crypto`, so add that direct
 dependency alongside `reallyme-cose`:
 
 ```toml
-reallyme-crypto = { version = "0.4.6", default-features = false, features = ["native", "dispatch", "ed25519"] }
+reallyme-crypto = { version = "0.4.7", default-features = false, features = ["native", "dispatch", "ed25519"] }
 ```
 
 ```rust
@@ -840,7 +840,7 @@ The [formal verification guide](https://github.com/reallyme/cose/blob/main/docs/
 documents the Kani checks, their input bounds, and how to run them locally.
 
 Release readiness requires crates.io dependencies for the published ReallyMe
-foundational crates: `reallyme-crypto` `^0.4.6` and `reallyme-codec` `^0.4.6`.
+foundational crates: `reallyme-crypto` `^0.4.7` and `reallyme-codec` `^0.4.6`.
 Local `../crypto` or `../codec` path dependencies are not accepted for release.
 
 The package preflight verifies the requested release commit and crate version,
@@ -854,6 +854,19 @@ and allocation limits. The benchmark asserts named peak-allocation ceilings;
 historical measurements for the 0.2.3 dependency set are recorded in
 [`docs/performance-baseline-0.2.3.md`](https://github.com/reallyme/cose/blob/main/docs/performance-baseline-0.2.3.md).
 Rerun the benchmark to measure a changed implementation or host.
+
+Release-mode stack tests request 128 KiB native thread stacks for P-256 and
+256 KiB for P-384/P-521, each with 32 KiB of live caller storage. Separate
+worker processes cover cold backend initialization and keep
+a stack overflow visible as a test failure. The WASM tests use an explicit
+512 KiB stack and check signing, private-key import, exact vector bytes and
+typed rejection paths. Other targets, build profiles and deeper application
+call chains require their own stack-budget validation.
+
+```sh
+cargo test --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits
+CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS='-C link-arg=--stack-first -C link-arg=-zstack-size=524288' wasm-pack test --release --node crates/cose --no-default-features --features wasm --test stack_limits
+```
 
 The wasm lane must be checked against `wasm32-unknown-unknown`. A host-target
 `cargo check --workspace --no-default-features --features wasm` is intentionally
