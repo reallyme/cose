@@ -4,7 +4,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use coset::{CborSerializable, CoseSign1};
-use reallyme_cose::{cose_sign1, cose_sign1_detached, cose_verify1, cose_verify1_detached};
+use reallyme_cose::{
+    cose_key_from_private_bytes, cose_key_from_public_bytes, cose_sign1, cose_sign1_detached,
+    cose_verify1, cose_verify1_detached, Algorithm, CoseError,
+};
+use zeroize::Zeroizing;
 
 use crate::support::{
     gen_ed25519, gen_mldsa44, gen_mldsa65, gen_mldsa87, gen_p256, gen_p384, gen_p521,
@@ -12,6 +16,50 @@ use crate::support::{
 };
 
 type SigningCase = (&'static str, fn() -> TestKey, usize);
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn crypto_slh_dsa_variants_do_not_enable_cose_registrations() {
+    // Crypto provider coverage does not assign a COSE registration or authorize
+    // a key profile. Each unsupported suite must fail before provider execution.
+    let algorithms = [
+        Algorithm::SlhDsaSha2_128s,
+        Algorithm::SlhDsaSha2_128f,
+        Algorithm::SlhDsaSha2_192s,
+        Algorithm::SlhDsaSha2_192f,
+        Algorithm::SlhDsaSha2_256s,
+        Algorithm::SlhDsaSha2_256f,
+        Algorithm::SlhDsaShake128s,
+        Algorithm::SlhDsaShake128f,
+        Algorithm::SlhDsaShake192s,
+        Algorithm::SlhDsaShake192f,
+        Algorithm::SlhDsaShake256s,
+        Algorithm::SlhDsaShake256f,
+    ];
+    let private_key = Zeroizing::new([1_u8; 64]);
+    for algorithm in algorithms {
+        assert_eq!(
+            cose_sign1(algorithm, b"payload", &[], None),
+            Err(CoseError::UnsupportedAlgorithm)
+        );
+        assert_eq!(
+            cose_sign1_detached(algorithm, b"payload", &[], None),
+            Err(CoseError::UnsupportedAlgorithm)
+        );
+        assert!(matches!(
+            cose_key_from_public_bytes(algorithm, &[]),
+            Err(CoseError::UnsupportedAlgorithm)
+        ));
+        assert!(matches!(
+            cose_key_from_private_bytes(algorithm, &[], None),
+            Err(CoseError::MissingPrivateKey)
+        ));
+        assert!(matches!(
+            cose_key_from_private_bytes(algorithm, private_key.as_ref(), None),
+            Err(CoseError::UnsupportedAlgorithm)
+        ));
+    }
+}
 
 #[test]
 fn all_supported_signing_algorithms_roundtrip_attached_and_detached() {

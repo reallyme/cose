@@ -174,4 +174,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "$RELEASE_TAG" \
-            --notes $'- accept ISO 2021 tag/float encodings and full-range integer extension labels while preserving authenticated bytes\n- process protected critical algorithm headers and reject unsupported critical parameters\n- require an explicit Mac0 encoding profile in the protobuf contract and native Rust request; Rust callers must supply the new field\n- retain Rust 1.100, ReallyMe Crypto 0.4.7, Codec 0.4.6, and Buffa 0.1.3\n- document bounded backend-memory cleanup and its remaining limits in SECURITY.md'
+            --notes $'- update ReallyMe Crypto to 0.4.8 with bounded backend-memory cleanup; retain Codec 0.4.6 and Buffa 0.1.3\n- preserve explicit COSE algorithm allowlists and existing encoded outputs\n- add native and WASM stack-budget regression coverage for elliptic-curve private-key operations'

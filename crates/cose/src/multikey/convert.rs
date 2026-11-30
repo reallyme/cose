@@ -86,7 +86,19 @@ fn codec_name_for_algorithm(algorithm: Algorithm) -> Result<&'static str, CoseEr
         Algorithm::MlKem512 => "mlkem-512-pub",
         Algorithm::MlKem768 => "mlkem-768-pub",
         Algorithm::MlKem1024 => "mlkem-1024-pub",
-        Algorithm::SlhDsaSha2_128s | Algorithm::XWing768 => {
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f
+        | Algorithm::XWing768 => {
             return Err(CoseError::UnsupportedAlgorithm);
         }
     };
