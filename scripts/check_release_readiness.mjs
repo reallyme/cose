@@ -11,8 +11,8 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
-if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.10" || !releaseReadinessCoreUrl) {
-  console.error("Run the COSE checker through the pinned Release Readiness 0.9.10 runner.");
+if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.12" || !releaseReadinessCoreUrl) {
+  console.error("Run the COSE checker through the pinned Release Readiness 0.9.12 runner.");
   process.exit(1);
 }
 const { createReleaseReadinessContext } = await import(releaseReadinessCoreUrl);
@@ -67,7 +67,7 @@ assertCargoFuzzWorkflowPolicy({
   minimumInstallations: 1,
   requiredInstallSteps: [{ job: "scheduled", name: "Install cargo-fuzz" }],
 });
-assertReallyMeReleasePackagePolicy({ version: "0.9.10" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.12" });
 assertPathsAbsent([
   "scripts/release-readiness/core.mjs",
   "scripts/sanitize_enum_diagnostics.mjs",
@@ -108,12 +108,12 @@ for (const packageDirectory of ["crates/cose", "crates/proto"]) {
   }
 }
 assertContains(".github/dependabot.yml", "groups:");
-assertContains(".github/dependabot.yml", "github-actions:");
+assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.4.1";
-const expectedDevelopmentRustToolchain = "1.100.0";
+const expectedVersion = "0.5.0";
+const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
   "fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b";
 const generatedFreshnessMode = process.argv.includes("--generated-freshness");
@@ -889,6 +889,7 @@ for (const command of [
 for (const [name, command] of [
   ["Test native COSE stack budgets", "cargo test --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits"],
   ["Lint release COSE stack tests", "cargo clippy --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits -- -D warnings"],
+  ["Test portable encryption vectors in the wasm runtime", "wasm-pack test --node crates/cose --no-default-features --features wasm --test cose"],
   ["Test release COSE with a bounded WASM stack", "wasm-pack test --release --node crates/cose --no-default-features --features wasm --test stack_limits"],
 ]) {
   const step = assertWorkflowRunStep(rustCi.workflow, name, command, "rust");
@@ -914,7 +915,7 @@ for (const [workflow, checkout] of [
   const inputs = readWorkflowStepInputs(workflow, step, readText(workflow).split(/\r?\n/u));
   if (step.condition !== null ||
       inputs.get("repository") !== "reallyme/release-readiness" ||
-      inputs.get("ref") !== "f1bfe27f6a732adb9e8dc65252dd4070f34470da" ||
+      inputs.get("ref") !== "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d" ||
       inputs.get("path") !== ".release-readiness" ||
       inputs.get("persist-credentials") !== "false") {
     fail(`${workflow} must check out the reviewed Release Readiness package without credentials`);
@@ -976,7 +977,7 @@ assertContains(".github/workflows/fuzz-scheduled.yml", "- wire");
 assertContains(".github/workflows/fuzz-scheduled.yml", "FUZZ_MAX_TOTAL_TIME_SECONDS: 900");
 assertContains(".github/workflows/fuzz-scheduled.yml", "path: fuzz/corpus/${{ matrix.target }}");
 assertContains("deny.toml", 'yanked = "deny"');
-assertContains("scripts/run_pinned_release_readiness.mjs", "f1bfe27f6a732adb9e8dc65252dd4070f34470da");
+assertContains("scripts/run_pinned_release_readiness.mjs", "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d");
 assertContains(".gitignore", "/.release-readiness/");
 assertContains(".gitignore", "/.local-tools/");
 assertContains(
@@ -1008,7 +1009,7 @@ assertCargoMetadataPolicy({
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.4.8",
+          requirement: "^0.5.0",
           source: "registry",
           defaultFeatures: false,
         },
@@ -1093,6 +1094,7 @@ const validationCommands = [
   ],
   ["cargo", ["run", "--locked", "--manifest-path", "tools/vector-audit/Cargo.toml", "--bin", "reallyme-cose-vector-audit", "--", "."]],
   ["wasm-pack", ["test", "--node", "crates/cose", "--no-default-features", "--features", "wasm", "--lib"]],
+  ["wasm-pack", ["test", "--node", "crates/cose", "--no-default-features", "--features", "wasm", "--test", "cose"]],
   [
     "cargo",
     ["metadata", "--manifest-path", "fuzz/Cargo.toml", "--locked", "--no-deps", "--format-version", "1"],

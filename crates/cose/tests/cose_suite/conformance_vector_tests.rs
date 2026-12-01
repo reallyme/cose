@@ -422,6 +422,7 @@ fn portable_cose_key_vectors_roundtrip_reallyme_codec() {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn deterministic_ml_kem_cose_encrypt_vectors_decrypt_and_preserve_metadata() {
     let suite: CoseMlKemEncryptSuite = serde_json::from_str(COSE_ML_KEM_ENCRYPT_VECTORS)
