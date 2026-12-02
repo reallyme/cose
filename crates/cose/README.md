@@ -5,7 +5,7 @@ Requires Rust 1.100 or later. Cryptographic operations use `reallyme-crypto`.
 
 ```toml
 # Native Rust
-reallyme-cose = { version = "0.5.0", default-features = false, features = ["native"] }
+reallyme-cose = { version = "0.5.1", default-features = false, features = ["native"] }
 ```
 
 For `wasm32-unknown-unknown`, select `features = ["wasm"]` instead.

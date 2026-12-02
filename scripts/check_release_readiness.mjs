@@ -112,7 +112,7 @@ assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.5.0";
+const expectedVersion = "0.5.1";
 const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
   "fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b";
@@ -247,7 +247,7 @@ assertContains("crates/cose/Cargo.toml", '"dep:serde"');
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
-  'reallyme-codec = { version = "0.4.6", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
+  'reallyme-codec = { version = "0.4.7", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
@@ -1003,13 +1003,13 @@ assertCargoMetadataPolicy({
       dependencies: [
         {
           name: "reallyme-codec",
-          requirement: "^0.4.6",
+          requirement: "^0.4.7",
           source: "registry",
           defaultFeatures: false,
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.5.0",
+          requirement: "^0.5.1",
           source: "registry",
           defaultFeatures: false,
         },

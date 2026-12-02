@@ -43,7 +43,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.5.0", features = ["wire"] }
+reallyme-cose = { version = "0.5.1", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -128,14 +128,14 @@ still fail closed.
 
 ## Quick Start
 
-COSE 0.5.0 re-exports the `Algorithm` type from ReallyMe Crypto 0.5.0.
+COSE 0.5.1 re-exports the `Algorithm` type from ReallyMe Crypto 0.5.1.
 Callers importing Crypto directly must upgrade that dependency alongside COSE.
 
 This example generates its key pair with `reallyme-crypto`, so add that direct
 dependency alongside `reallyme-cose`:
 
 ```toml
-reallyme-crypto = { version = "0.5.0", default-features = false, features = ["native", "dispatch", "ed25519"] }
+reallyme-crypto = { version = "0.5.1", default-features = false, features = ["native", "dispatch", "ed25519"] }
 ```
 
 ```rust
@@ -780,20 +780,20 @@ repeated-message merge semantics; ProtoJSON rejects duplicate fields. Callers
 that require one canonical request encoding should choose one lane and enforce
 it before admission.
 
-## 0.5.0 Platform Scope
+## 0.5.1 Platform Scope
 
-The `0.5.0` release is intentionally Rust and protobuf only. Its publishable
+The `0.5.1` release is intentionally Rust and protobuf only. Its publishable
 artifacts are `reallyme-cose-proto` and `reallyme-cose`; the `native` and `wasm`
 features are Rust runtime lanes, not platform SDK packages.
 
-The `0.5.0` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
+The `0.5.1` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
 native C/JNI, or TypeScript/WASM npm packages. Those package formats are not
 part of this release's compatibility or support contract.
 
 The protobuf `swift_prefix` option is generation metadata, not a published
 Swift package. Likewise, `wasm32-unknown-unknown` is a Rust compilation target,
 not an npm package. The exact artifact scope is recorded in
-[`docs/platform-scope-0.5.0.json`](https://github.com/reallyme/cose/blob/main/docs/platform-scope-0.5.0.json).
+[`docs/platform-scope-0.5.1.json`](https://github.com/reallyme/cose/blob/main/docs/platform-scope-0.5.1.json).
 
 ## Development Checks
 
@@ -843,7 +843,7 @@ The [formal verification guide](https://github.com/reallyme/cose/blob/main/docs/
 documents the Kani checks, their input bounds, and how to run them locally.
 
 Release readiness requires crates.io dependencies for the published ReallyMe
-foundational crates: `reallyme-crypto` `^0.5.0` and `reallyme-codec` `^0.4.6`.
+foundational crates: `reallyme-crypto` `^0.5.1` and `reallyme-codec` `^0.4.7`.
 Local `../crypto` or `../codec` path dependencies are not accepted for release.
 
 The package preflight verifies the requested release commit and crate version,

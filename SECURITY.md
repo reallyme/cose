@@ -28,7 +28,7 @@ clear, replacement and drop. Callers remain responsible for input buffers and
 serialized copies. These owners cannot erase temporary copies made inside a
 cryptographic provider or by the compiler.
 
-With `reallyme-crypto` 0.5.0, affected elliptic-curve private-key operations
+With `reallyme-crypto` 0.5.1, affected elliptic-curve private-key operations
 supplement owner-based cleanup by clearing bounded retired backend stack
 storage and supported volatile native registers. The underlying `primefield`
 0.14.0 encoders still lack intrinsic cleanup of some temporaries. Coverage
