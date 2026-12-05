@@ -10,9 +10,11 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
+const expectedReleaseReadinessVersion = "0.9.17";
+const expectedReleaseReadinessRevision = "a7af720ced150139e99c8655d160c89c25ee6fdc";
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
-if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.12" || !releaseReadinessCoreUrl) {
-  console.error("Run the COSE checker through the pinned Release Readiness 0.9.12 runner.");
+if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== expectedReleaseReadinessVersion || !releaseReadinessCoreUrl) {
+  console.error(`Run the COSE checker through the pinned Release Readiness ${expectedReleaseReadinessVersion} runner.`);
   process.exit(1);
 }
 const { createReleaseReadinessContext } = await import(releaseReadinessCoreUrl);
@@ -27,7 +29,6 @@ const {
   assertNotMatches,
   runCommands,
   assertProtoContract,
-  assertNodeWorkflowJobsPinNode,
   root,
   assertWorkflowRunStep,
   assertWorkflowUsesStepPinnedTo,
@@ -67,7 +68,7 @@ assertCargoFuzzWorkflowPolicy({
   minimumInstallations: 1,
   requiredInstallSteps: [{ job: "scheduled", name: "Install cargo-fuzz" }],
 });
-assertReallyMeReleasePackagePolicy({ version: "0.9.12" });
+assertReallyMeReleasePackagePolicy({ version: expectedReleaseReadinessVersion });
 assertPathsAbsent([
   "scripts/release-readiness/core.mjs",
   "scripts/sanitize_enum_diagnostics.mjs",
@@ -112,10 +113,10 @@ assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.5.1";
+const expectedVersion = "0.5.2";
 const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
-  "fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b";
+  "a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8";
 const generatedFreshnessMode = process.argv.includes("--generated-freshness");
 const policyOnlyMode = process.argv.includes("--policy-only") ||
   (process.argv.length === 2 && process.env.COSE_RELEASE_READINESS_POLICY_ONLY === "1");
@@ -226,7 +227,25 @@ assertContains(
   `The \`${expectedVersion}\` distribution does not include Swift, Android/Kotlin, Kotlin/JVM`,
 );
 
-assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
+// The workflow dispatcher lists Node lockfile names as data. Inspect run
+// steps so only jobs that execute Node tooling require a pinned installation.
+const nodeTool = /\b(?:node|npm|npx|pnpm|yarn|corepack|bun)\b/u;
+for (const workflow of loadTrackedFiles()) {
+  if (!/^\.github\/workflows\/[^/]+\.ya?ml$/u.test(workflow)) continue;
+  const steps = extractWorkflowSteps(workflow, { includeUnnamed: true });
+  const lines = readText(workflow).split(/\r?\n/u);
+  for (const step of steps) {
+    if (step.run === null || !nodeTool.test(step.run)) continue;
+    const setup = steps.findLast((candidate) =>
+      candidate.job === step.job && candidate.index < step.index &&
+      /^actions\/setup-node@/u.test(candidate.uses ?? ""));
+    if (setup === undefined || setup.condition !== null ||
+        (setup.continueOnError !== null && setup.continueOnError !== "false") ||
+        readWorkflowStepInputs(workflow, setup, lines).get("node-version") !== "26") {
+      fail(`${workflow} job ${step.job} must install Node 26 before running Node tooling`);
+    }
+  }
+}
 
 assertContains("Cargo.toml", 'default-members = ["crates/cose"]');
 assertContains("Cargo.toml", 'members = ["crates/cose", "crates/proto"]');
@@ -247,7 +266,7 @@ assertContains("crates/cose/Cargo.toml", '"dep:serde"');
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
-  'reallyme-codec = { version = "0.4.7", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
+  'reallyme-codec = { version = "^0.4.7", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
@@ -257,10 +276,10 @@ assertContains("Cargo.toml", 'rust-version = "1.100"');
 assertContains("rust-toolchain.toml", `channel = "${expectedDevelopmentRustToolchain}"`);
 assertContains(
   "Cargo.toml",
-  `reallyme-cose-proto = { version = "${expectedVersion}", path = "crates/proto", default-features = false }`,
+  `reallyme-cose-proto = { version = "^${expectedVersion}", path = "crates/proto", default-features = false }`,
 );
-assertContains("Cargo.toml", 'serde = { version = "1.0.229", features = ["derive"] }');
-assertContains("Cargo.toml", 'serde_json = "1.0.154"');
+assertContains("Cargo.toml", 'serde = { version = "^1.0.229", features = ["derive"] }');
+assertContains("Cargo.toml", 'serde_json = "^1.0.154"');
 assertContains("Cargo.toml", 'allocation-counter = "0.8.1"');
 assertContains("Cargo.toml", 'criterion = "0.8.2"');
 assertContains("crates/cose/Cargo.toml", 'name = "operation_performance"');
@@ -915,7 +934,7 @@ for (const [workflow, checkout] of [
   const inputs = readWorkflowStepInputs(workflow, step, readText(workflow).split(/\r?\n/u));
   if (step.condition !== null ||
       inputs.get("repository") !== "reallyme/release-readiness" ||
-      inputs.get("ref") !== "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d" ||
+      inputs.get("ref") !== expectedReleaseReadinessRevision ||
       inputs.get("path") !== ".release-readiness" ||
       inputs.get("persist-credentials") !== "false") {
     fail(`${workflow} must check out the reviewed Release Readiness package without credentials`);
@@ -963,6 +982,7 @@ assertContains("scripts/publish_crates_in_order.mjs", "verifyPublishedPackageMat
 assertContains("scripts/publish_crates_in_order.mjs", "const publishedChecksum = createHash(\"sha256\")");
 assertContains(".github/workflows/protobuf-ci.yml", "name: lint, generated freshness");
 assertContains(".github/workflows/protobuf-ci.yml", "runs-on: ubuntu-24.04");
+assertContains(".github/workflows/protobuf-ci.yml", `BUF_LINUX_X86_64_SHA256: ${expectedBufLinuxX86_64Sha256}`);
 assertNotContains(".github/workflows/protobuf-ci.yml", "runs-on: ubuntu-latest");
 assertContains(
   ".github/workflows/protobuf-ci.yml",
@@ -977,7 +997,7 @@ assertContains(".github/workflows/fuzz-scheduled.yml", "- wire");
 assertContains(".github/workflows/fuzz-scheduled.yml", "FUZZ_MAX_TOTAL_TIME_SECONDS: 900");
 assertContains(".github/workflows/fuzz-scheduled.yml", "path: fuzz/corpus/${{ matrix.target }}");
 assertContains("deny.toml", 'yanked = "deny"');
-assertContains("scripts/run_pinned_release_readiness.mjs", "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d");
+assertContains("scripts/run_pinned_release_readiness.mjs", expectedReleaseReadinessRevision);
 assertContains(".gitignore", "/.release-readiness/");
 assertContains(".gitignore", "/.local-tools/");
 assertContains(
@@ -1009,7 +1029,7 @@ assertCargoMetadataPolicy({
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.5.1",
+          requirement: "^0.5.3",
           source: "registry",
           defaultFeatures: false,
         },

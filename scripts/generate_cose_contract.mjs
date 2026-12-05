@@ -25,7 +25,7 @@ function run(command,args,cwd) {
 
 export function checkGeneratorVersions(root) {
   for(const [tool,version] of [
-    ["buf","1.75.0"],
+    ["buf","1.76.0"],
     ["protoc-gen-reallyme-buffa","protoc-gen-reallyme-buffa 0.1.3"],
     ["protoc-gen-reallyme-buffa-packaging","protoc-gen-reallyme-buffa-packaging 0.1.3"],
   ]) {

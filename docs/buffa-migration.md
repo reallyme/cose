@@ -7,7 +7,7 @@ JSON and native enum adapters. Do not edit generated Rust.
 | Tool or dependency | Current pin |
 | --- | --- |
 | Rust | 1.100.0 |
-| Buf | 1.75.0 |
+| Buf | 1.76.0 |
 | Buffa runtime | 0.1.3 |
 | Buffa generator and packaging plugins | 0.1.3 |
 

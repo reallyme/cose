@@ -70,7 +70,7 @@ export function assertGuardedBuffaContract({root,readText,fail,assertWorkflowRun
   }
   for(const workflow of [".github/workflows/protobuf-ci.yml"]) {
     if(!/^\s*BUFFA_VERSION: 0\.1\.3$/mu.test(readText(workflow))) fail("generator CI version differs");
-    if(!/^\s*BUF_VERSION: 1\.75\.0$/mu.test(readText(workflow))) fail("Buf CI version differs");
+    if(!/^\s*BUF_VERSION: 1\.76\.0$/mu.test(readText(workflow))) fail("Buf CI version differs");
     assertWorkflowRunStep(workflow,"Install pinned Buffa generators",`cargo install reallyme-protoc-gen-buffa --version "=$BUFFA_VERSION" --locked
 cargo install reallyme-protoc-gen-buffa-packaging --version "=$BUFFA_VERSION" --locked
 test "$(protoc-gen-reallyme-buffa --version)" = "protoc-gen-reallyme-buffa $BUFFA_VERSION"

@@ -76,28 +76,75 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "Crypto 0.5.1 pins the reviewed SLH-DSA 0.2 implementation. Stable 0.1.0 is API-incompatible.",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
+      "expires": "2026-12-19"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "minicov",
+      "current": "0.3.8",
+      "latest": "0.3.9",
+      "reason": "wasm-bindgen-test 0.3.80 requires exactly 0.3.8 for its WASM coverage build.",
       "expires": "2026-12-19"
     },
     {
       "kind": "crate",
       "path": "fuzz/Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "Crypto 0.5.1 pins the reviewed SLH-DSA 0.2 implementation. Stable 0.1.0 is API-incompatible.",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
+      "expires": "2026-12-19"
+    },
+    {
+      "kind": "crate",
+      "path": "tools/vector-audit/Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
       "expires": "2026-12-19"
     },
     {
       "kind": "crate",
       "path": "tools/vector-goldens/Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "Crypto 0.5.1 pins the reviewed SLH-DSA 0.2 implementation. Stable 0.1.0 is API-incompatible.",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
+      "expires": "2026-12-19"
+    }
+  ],
+  "cargoCaretExceptions": [
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "buffa",
+      "package": "reallyme-buffa",
+      "requirement": "=0.1.3",
+      "reason": "The generated protobuf contract requires the matching Buffa runtime used by the pinned generators.",
+      "expires": "2026-12-19"
+    },
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "ciborium",
+      "package": "ciborium",
+      "requirement": "=0.2.2",
+      "reason": "The pinned CBOR implementation is covered by the protected-header validation and byte-level wire vectors.",
+      "expires": "2026-12-19"
+    },
+    {
+      "path": "fuzz/Cargo.toml",
+      "table": ["dependencies"],
+      "dependency": "buffa",
+      "package": "reallyme-buffa",
+      "requirement": "=0.1.3",
+      "reason": "The fuzz targets use the same Buffa runtime as the generated protobuf contract.",
       "expires": "2026-12-19"
     }
   ]
