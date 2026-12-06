@@ -355,6 +355,51 @@ pub(crate) fn verify_cose_sign1(
     })
 }
 
+pub(crate) struct VerifiedExternalSign1 {
+    pub(crate) verified: VerifiedCoseSign1,
+    pub(crate) certificates: Zeroizing<Vec<Vec<u8>>>,
+    pub(crate) placement: Option<X5ChainHeaderPlacement>,
+}
+
+pub(crate) fn verify_external(
+    encoded: &[u8],
+    detached: Option<&[u8]>,
+    aad: &[u8],
+    policy: &CosePolicy,
+    resolver: impl FnOnce(CoseSignatureAlgorithm, &[u8]) -> CoseSign1KeyResolution,
+) -> Result<VerifiedExternalSign1, CoseFailure> {
+    let mut decoded = decode_cose_sign1_with_x5chain(encoded, policy.max_cose_sign1_bytes())?;
+    if decoded.x5chain_placement == Some(X5ChainHeaderPlacement::Unprotected)
+        && !policy.allow_unprotected_x5chain()
+    {
+        return Err(CoseError::UnprotectedHeaderNotAllowed.into());
+    }
+    let payload = match (decoded.cose.inner().payload.as_deref(), detached) {
+        (Some(payload), None) | (None, Some(payload)) => payload,
+        (None, None) => return Err(CoseError::MissingPayload.into()),
+        (Some(_), Some(_)) => return Err(CoseError::InvalidFormat.into()),
+    };
+    let metadata = verify_cose_signature(
+        decoded.cose.inner(),
+        decoded.tagged,
+        aad,
+        payload,
+        policy,
+        resolver,
+    )?;
+    Ok(VerifiedExternalSign1 {
+        verified: VerifiedCoseSign1 {
+            payload: Zeroizing::new(decoded.cose.inner_mut().payload.take().unwrap_or_default()),
+            alg: metadata.alg,
+            cose_algorithm: metadata.cose_algorithm,
+            kid: metadata.kid,
+            cose_type: metadata.cose_type,
+        },
+        certificates: decoded.x5chain_der,
+        placement: decoded.x5chain_placement,
+    })
+}
+
 pub(crate) fn verify_detached_cose_sign1(
     input: CoseSign1DetachedVerifyInput<'_>,
     public_key_resolver: impl FnOnce(CoseSignatureAlgorithm, &[u8]) -> CoseSign1KeyResolution,

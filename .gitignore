@@ -36,6 +36,14 @@ coverage/
 /.cargo-release/
 /.release-readiness/
 /.local-tools/
+/build/
+packages/kotlin/.gradle/
+packages/kotlin/.kotlin/
+packages/kotlin/build/
+packages/kotlin-android/**/.gradle/
+packages/kotlin-android/**/.kotlin/
+packages/kotlin-android/**/build/
+packages/kotlin-android/**/local.properties
 /release-attestation/
 proptest-regressions/
 

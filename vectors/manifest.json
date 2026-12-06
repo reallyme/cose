@@ -26,8 +26,8 @@
       "id": "cose-sign1-pq",
       "source": "ReallyMe deterministic ML-DSA fixture with independent COSE-layer audit",
       "path": "cose-sign1-pq.json",
-      "case_count": 7,
-      "sha256": "ce057de89c273a6bb86541d5cc790f09837aabf3d75071d7e40e3536644ecee2"
+      "case_count": 15,
+      "sha256": "3e837fb865ff38cdf0a436762c9ec297c9af1cd9c5249671c29da3f0942eb1d6"
     },
     {
       "id": "cose-key-pq",

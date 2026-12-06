@@ -782,11 +782,10 @@ it before admission.
 
 ## 0.5.2 Platform Scope
 
-The `0.5.2` release is intentionally Rust and protobuf only. Its publishable
-artifacts are `reallyme-cose-proto` and `reallyme-cose`; the `native` and `wasm`
-features are Rust runtime lanes, not platform SDK packages.
+The `reallyme-cose-v0.5.2` release published `reallyme-cose-proto` and `reallyme-cose`.
+The `native` and `wasm` features select Rust runtime lanes.
 
-The `0.5.2` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
+The `reallyme-cose-v0.5.2` distribution does not include Swift, Android/Kotlin, Kotlin/JVM,
 native C/JNI, or TypeScript/WASM npm packages. Those package formats are not
 part of this release's compatibility or support contract.
 
@@ -794,6 +793,73 @@ The protobuf `swift_prefix` option is generation metadata, not a published
 Swift package. Likewise, `wasm32-unknown-unknown` is a Rust compilation target,
 not an npm package. The exact artifact scope is recorded in
 [`docs/platform-scope-0.5.2.json`](https://github.com/reallyme/cose/blob/main/docs/platform-scope-0.5.2.json).
+
+## Mobile COSE Sign1
+
+Starting with `0.5.2`, `ReallyMeCose` for SwiftPM, `me.really:cose-android` for
+Android, and `me.really:cose` for the desktop JVM expose Sign1 for
+ES256, ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
+with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
+`testRuntimeOnly("me.really:cose:0.5.2")` to supply JNI without adding desktop
+libraries to the APK. Host tests supply their own `CoseES256Signer`.
+
+Signing supports external AAD and opt-in COSE tag 18. Verification requires
+an untagged envelope by default. ES256 signing emits low-S signatures and
+ES256 verification requires low-S by default. Set `requireUntagged` or
+`requireLowS` to `false` for the corresponding interoperability exception.
+
+The app owns key enrollment and supplies a trusted public key and its key ID.
+For ES256, `deriveKeyID` in Swift and `deriveKeyId` in Kotlin compute SHA-256
+of the canonical public COSE_Key from an uncompressed P-256 point. Secure
+Enclave and Android Keystore signers wrap existing enrolled ES256 keys.
+Android callers select StrongBox or TEE explicitly.
+
+For ML-DSA, use `signMLDSA`, `verifyMLDSA`, and `deriveMLDSAKeyID` in Swift
+or `deriveMLDSAKeyId` in Kotlin. An application-provided `CoseMLDSASigner`,
+such as an adapter to ReallyMe Crypto, signs the complete COSE signing structure
+with pure ML-DSA and an empty context. The caller supplies the exact registration.
+
+Use `prepare` to obtain the complete bytes for an app, hardware, or remote
+signer. The returned object verifies the signature against the supplied public
+key before `finish` emits a COSE_Sign1. Signing options support detached
+payloads, a protected `typ`, and a protected leaf-first DER `x5chain`.
+`verifyWithMetadata` authenticates those headers and accepts an optional
+detached payload and expected type. The caller owns certificate trust policy.
+
+The kits authenticate the `kid` in the protected header. An integration that
+accepts older LivenessKit envelopes with an unprotected `kid` should enable
+the protected-header format on the server before switching the client.
+
+From source, run `bash scripts/build_swift_xcframework.sh --host-only` followed
+by `REALLYME_COSE_SWIFTPM_USE_LOCAL=1 swift test`. Android builds use Gradle
+9.9.3, JDK 21, Android SDK 37, and
+NDK 29. Set `ANDROID_NDK_HOME` to that NDK and run
+`bash scripts/build_android_native.sh` before publishing the
+candidate AAR to the local Maven repository with
+`gradle -p packages/kotlin-android publishReleasePublicationToCandidateRepository`.
+For the desktop JVM, run `bash scripts/build_jvm_native.sh "$PWD/build/jvm/native-resources"`
+then `gradle -p packages/kotlin testPackagedJar -PcoseHostTestOnly=true`.
+The release JAR requires JNI resources for both architectures on both operating systems.
+
+Each mobile preflight binds its candidate to a successful CI run for the
+reviewed source SHA. Swift Package Preflight builds and tests the XCFramework
+archive. Swift Package Release takes the same version and source SHA, binds the
+archive checksum in `Package.swift`, and publishes the matching `v`-prefixed tag
+and GitHub release. The checksum commit uses the reviewed source commit's
+committer identity.
+
+The XCFramework build signs the bundle before archiving. It uses the Apple
+identity selected by `COSE_XCFRAMEWORK_SIGNING_IDENTITY` from the build
+keychain, with ad hoc signing as the default.
+
+Kotlin Android Package Preflight retains the emulator-tested AAR and assembles
+the desktop JAR from JNI libraries tested on macOS and Linux. After preflight
+succeeds, check out its source SHA and run
+`./scripts/maven-central-bundle.local.sh 0.5.2 <source-sha>` with
+`MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script verifies the
+retained artifacts, signs them using the local GPG key, and prints the path to the
+ZIP for manual upload in the Maven Central Portal.
 
 ## Development Checks
 
@@ -835,7 +901,8 @@ CI uses the pinned shared release-readiness runner;
 crate publication additionally requires its package-preflight checks. Locally,
 `node scripts/run_pinned_release_readiness.mjs` executes the shared package from
 the immutable upstream revision pinned in that runner, then runs the repository
-gate. It requires npm and network access to retrieve the pinned package.
+gate. Use the pinned checkout at `.release-readiness` or point
+`REALLYME_RELEASE_READINESS_ROOT` at that checkout.
 Use `--policy-only` to check repository policy without the full build and runtime
 suite. Fuzzing commands and runtime limits are documented in
 [the fuzzing guide](https://github.com/reallyme/cose/blob/main/fuzz/README.md).

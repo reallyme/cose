@@ -96,6 +96,8 @@ pub mod __buffa {
         reg.register_json_any(super::__COSE_SIGN1CREATE_RESULT_JSON_ANY);
         reg.register_json_any(super::__COSE_SIGN1SIGNATURE_STRUCTURE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__COSE_SIGN1SIGNATURE_STRUCTURE_RESULT_JSON_ANY);
+        reg.register_json_any(super::__COSE_SIGN1PREPARE_EXTERNAL_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__COSE_SIGN1FINISH_EXTERNAL_REQUEST_JSON_ANY);
         reg.register_json_any(super::__COSE_TYPE_JSON_ANY);
         reg.register_json_any(super::__COSE_SIGN1VERIFY_REQUEST_JSON_ANY);
         reg.register_json_any(super::__COSE_SIGN1VERIFY_DETACHED_REQUEST_JSON_ANY);
@@ -312,7 +314,11 @@ pub use self::__buffa::view::CoseSign1CreateRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::CoseSign1CreateResultView;
 #[doc(inline)]
+pub use self::__buffa::view::CoseSign1FinishExternalRequestView;
+#[doc(inline)]
 pub use self::__buffa::view::CoseSign1OptionsView;
+#[doc(inline)]
+pub use self::__buffa::view::CoseSign1PrepareExternalRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::CoseSign1SignatureStructureRequestView;
 #[doc(inline)]

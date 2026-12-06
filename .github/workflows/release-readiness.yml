@@ -43,6 +43,9 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
       - name: Run release readiness checks
         run: node .release-readiness/scripts/run-consumer-check.mjs
         env:

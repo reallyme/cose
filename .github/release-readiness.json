@@ -10,6 +10,12 @@
     "proto": {
       "workflow": "protobuf-ci.yml"
     },
+    "swift": {
+      "workflow": "swift-package-ci.yml"
+    },
+    "android": {
+      "workflow": "android-runtime-gate.yml"
+    },
     "fuzz": {
       "workflow": "fuzz.yml",
       "paths": [
@@ -27,14 +33,25 @@
     }
   },
   "release": {
-    "tagPrefix": "reallyme-cose-v",
+    "tagPrefix": "v",
     "crates": {
       "preflight": "crates-package-preflight.yml",
       "publish": "crates-release.yml",
       "artifacts": [
         "reallyme-cose-crates-{version}-{sha}"
-      ],
-      "tagJob": "finalize"
+      ]
+    },
+    "swift": {
+      "preflight": "swift-package-preflight.yml",
+      "publish": "swift-package-release.yml",
+      "artifacts": ["swift-xcframework-{version}-{sha}"],
+      "tagJob": "swift-release"
+    },
+    "maven": {
+      "preflight": "kotlin-android-package-preflight.yml",
+      "publish": "kotlin-android-package-release.yml",
+      "artifacts": ["maven-jvm-{version}-{sha}", "maven-android-{version}-{sha}"],
+      "manifests": ["packages/kotlin/build.gradle.kts", "packages/kotlin-android/build.gradle.kts"]
     }
   }
 }

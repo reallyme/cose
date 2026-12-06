@@ -1,0 +1,4 @@
+module ReallyMeCoseFFI {
+    header "ReallyMeCoseFFI.h"
+    export *
+}

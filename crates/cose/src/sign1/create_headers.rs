@@ -12,10 +12,9 @@ use crate::{
 };
 
 use super::{
-    build_sig_structure::build_sig_structure,
     convert_signature::cose_signature_from_backend,
     cose_type::{CoseType, COSE_TYPE_HEADER_LABEL},
-    sign::{encode_signing_protected, X5ChainHeaderPlacement},
+    sign::X5ChainHeaderPlacement,
     types::CoseSign1SigningSource,
     x5chain::x5chain_header,
 };
@@ -72,18 +71,13 @@ pub(super) fn build_unprotected_header(
 pub(super) fn sign_payload(
     alg: Algorithm,
     signing_source: CoseSign1SigningSource<'_>,
-    protected: &ProtectedHeader,
-    external_aad: &[u8],
-    payload: &[u8],
+    to_sign: &[u8],
 ) -> Result<Vec<u8>, CoseError> {
-    let protected_bytes = encode_signing_protected(protected)?;
-    let to_sign = build_sig_structure(&protected_bytes, external_aad, payload)?;
-
     let mut backend_signature = match signing_source {
         CoseSign1SigningSource::PrivateKey(private_key) => Zeroizing::new(
-            sign(alg, private_key, &to_sign).map_err(signature_error_from_algorithm_error)?,
+            sign(alg, private_key, to_sign).map_err(signature_error_from_algorithm_error)?,
         ),
-        CoseSign1SigningSource::Provider(provider) => provider.sign(&to_sign)?,
+        CoseSign1SigningSource::Provider(provider) => provider.sign(to_sign)?,
     };
     let signature = core::mem::take(&mut *backend_signature);
     cose_signature_from_backend(alg, signature)

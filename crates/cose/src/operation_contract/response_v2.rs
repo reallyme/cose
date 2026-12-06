@@ -117,6 +117,26 @@ fn validate_for_request(
 
 fn validate_result(result: &CoseOperationResult) -> CoseWireResult<()> {
     let valid = match result.result.as_ref() {
+        Some(CoseOperationResultBranch::Sign1PrepareExternal(value)) => {
+            !value.signature_structure.is_empty()
+        }
+        Some(CoseOperationResultBranch::Sign1FinishExternal(value)) => !value.cose_sign1.is_empty(),
+        Some(CoseOperationResultBranch::Sign1VerifyExternal(value)) => {
+            value
+                .verified
+                .as_option()
+                .is_some_and(sign1_metadata_is_valid)
+                && match value.placement.as_known() {
+                    Some(crate::wire::CoseX5ChainHeaderPlacement::Unspecified) => {
+                        value.x5chain.as_option().is_none()
+                    }
+                    Some(_) => value
+                        .x5chain
+                        .as_option()
+                        .is_some_and(|chain| !chain.certificates_der.is_empty()),
+                    None => false,
+                }
+        }
         Some(CoseOperationResultBranch::RsaSign1Verify(value)) => {
             crate::messages::rsa_sign1::valid_result(value)
         }
@@ -317,6 +337,15 @@ fn result_matches_request(request: &CoseOperationRequest, result: &CoseOperation
         ) | (
             Some(cose_operation_request::Operation::SignVerify(_)),
             Some(CoseOperationResultBranch::SignVerify(_))
+        ) | (
+            Some(cose_operation_request::Operation::Sign1PrepareExternal(_)),
+            Some(CoseOperationResultBranch::Sign1PrepareExternal(_))
+        ) | (
+            Some(cose_operation_request::Operation::Sign1FinishExternal(_)),
+            Some(CoseOperationResultBranch::Sign1FinishExternal(_))
+        ) | (
+            Some(cose_operation_request::Operation::Sign1VerifyExternal(_)),
+            Some(CoseOperationResultBranch::Sign1VerifyExternal(_))
         ) | (
             Some(cose_operation_request::Operation::Sign1CreateProfile(_)),
             Some(CoseOperationResultBranch::Sign1CreateProfile(_))

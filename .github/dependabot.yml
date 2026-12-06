@@ -44,3 +44,39 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
+  - package-ecosystem: "gradle"
+    directories:
+      - "/packages/kotlin"
+      - "/packages/kotlin-android"
+      - "/packages/kotlin-android/consumer"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    allow:
+      - dependency-type: all
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: "swift"
+    directories:
+      - "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    allow:
+      - dependency-type: all
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+const { createReleaseReadinessContext } = await import(process.env.RELEASE_READINESS_CORE_URL);
+const context = createReleaseReadinessContext({ scriptUrl: import.meta.url, requireTrackedFiles: true });
+
+function requireCommands(workflow, job, requirements) {
+  const steps = context.extractWorkflowSteps(workflow);
+  for (const [name, command] of requirements) {
+    const step = steps.find((entry) => entry.job === job && entry.name === name);
+    if (step?.condition !== null || (step.continueOnError !== null && step.continueOnError !== "false") ||
+        !step.run?.split("\n").some((line) => line.trim() === command)) {
+      context.fail(`${workflow} must run ${name} in the required ${job} job`);
+    }
+  }
+}
+
+switch (process.argv[2]) {
+  case "swift":
+    requireCommands(".github/workflows/swift-package-ci.yml", "link", [
+      ["Check Swift formatting and lint rules", "swift format lint --strict --recursive Package.swift packages/swift"],
+      ["Test Swift package", "swift test -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete"],
+    ]);
+    requireCommands(".github/workflows/swift-package-preflight.yml", "swift-package", [
+      ["Build SwiftPM binary artifact", "bash scripts/build_swift_xcframework.sh"],
+      ["Verify and exercise the exact SwiftPM archive", "bash scripts/test_swift_release_artifact.sh"],
+    ]);
+    break;
+  case "android":
+    requireCommands(".github/workflows/android-runtime-gate.yml", "runtime", [
+      ["Verify the desktop JVM JAR from an Android host-test classpath", 'bash scripts/build_jvm_native.sh "$PWD/build/jvm/native-resources"'],
+      ["Verify the desktop JVM JAR from an Android host-test classpath", 'gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar -PcoseHostTestOnly=true "-PcoseAndroidAar=$aar"'],
+      ["Check Kotlin formatting and lint rules", "gradle --no-daemon -p packages/kotlin-android ktlintCheck"],
+      ["Build Android native libraries", "bash scripts/build_android_native.sh"],
+      ["Build and seal the exact Android publication", 'gradle --no-daemon -p packages/kotlin-android publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$repository"'],
+      ["Build and seal the exact Android publication", 'node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies maven "$repository"'],
+      ["Verify the minified Android consumer", 'timeout --kill-after=10s 12m bash scripts/test_android_consumer.sh "$version" "$repository"'],
+    ]);
+    requireCommands(".github/workflows/kotlin-android-package-preflight.yml", "jvm-native", [
+      ["Exercise the host JAR", "gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar -PcoseHostTestOnly=true"],
+    ]);
+    requireCommands(".github/workflows/kotlin-android-package-preflight.yml", "jvm-package", [
+      ["Stage and test the complete desktop JAR", 'gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$RUNNER_TEMP/jvm-publication"'],
+    ]);
+    break;
+  default:
+    context.fail("Choose the Swift or Android CI source policy");
+}

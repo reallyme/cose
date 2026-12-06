@@ -88,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: reallyme-cose-v${{ inputs.version }}
+          RELEASE_TAG: v${{ inputs.version }}
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: node .release-readiness/scripts/run-consumer-check.mjs --check-release crates preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
 

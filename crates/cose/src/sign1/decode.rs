@@ -273,7 +273,7 @@ fn parse_header_algorithm(
     }
 }
 
-pub(super) struct SensitiveCoseSign1 {
+pub(crate) struct SensitiveCoseSign1 {
     inner: CoseSign1,
 }
 

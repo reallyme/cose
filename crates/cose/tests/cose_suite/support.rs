@@ -244,11 +244,16 @@ fn encode_result_branch(mut result: reallyme_cose::wire::CoseOperationResult) ->
             message.encode_to_vec()
         }
         Some(cose_operation_result::Result::KeySetCreate(message)) => message.encode_to_vec(),
-        Some(cose_operation_result::Result::Sign1SignatureStructure(message)) => {
+        Some(cose_operation_result::Result::Sign1SignatureStructure(message))
+        | Some(cose_operation_result::Result::Sign1PrepareExternal(message)) => {
             message.encode_to_vec()
         }
         Some(cose_operation_result::Result::Sign1Create(message))
-        | Some(cose_operation_result::Result::Sign1CreateDetached(message)) => {
+        | Some(cose_operation_result::Result::Sign1CreateDetached(message))
+        | Some(cose_operation_result::Result::Sign1FinishExternal(message)) => {
+            message.encode_to_vec()
+        }
+        Some(cose_operation_result::Result::Sign1VerifyExternal(message)) => {
             message.encode_to_vec()
         }
         Some(cose_operation_result::Result::Sign1Verify(message))

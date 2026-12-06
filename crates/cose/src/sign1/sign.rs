@@ -2,6 +2,7 @@
 
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::algorithm::CoseSignatureAlgorithm;
 use crate::sign1::cose_type::CoseTypeExt;
 use coset::{CoseSign1, ProtectedHeader};
 use reallyme_crypto::core::Algorithm;
@@ -12,6 +13,8 @@ use crate::{
     CoseError,
 };
 
+use super::build_sig_structure::build_sig_structure;
+use super::convert_signature::cose_signature_from_backend;
 use super::create_headers::{build_protected_header, build_unprotected_header, sign_payload};
 use super::decode::SensitiveCoseSign1;
 use crate::limits::{validate_cose_sign1_bytes_with_limit, validate_detached_payload_with_limit};
@@ -287,52 +290,79 @@ fn create_cose_sign1_impl(
     input: CoseSign1CreateInput<'_>,
     payload_mode: Sign1PayloadMode,
 ) -> Result<Zeroizing<Vec<u8>>, CoseError> {
-    crate::limits::check_sign1_limit(input.options.max_cose_sign1_bytes())?;
-    validate_detached_payload_with_limit(input.payload, input.options.max_payload_bytes())?;
-    validate_detached_payload_with_limit(
-        input.external_aad,
-        input.options.max_external_aad_bytes(),
-    )?;
-    validate_x5chain(input.options.x5chain_der())?;
-    if let Some(cose_type) = input.options.protected_type() {
-        cose_type.validate()?;
-    }
-    if input.kid.is_some_and(<[u8]>::is_empty) {
-        return Err(CoseError::InvalidFormat);
-    }
-    if input
-        .kid
-        .is_some_and(|kid| kid.len() > input.options.max_cose_sign1_bytes())
-    {
-        return Err(CoseError::ResourceLimitExceeded);
-    }
-    // Keep identifiers under a wipe owner even when a provider rejects signing.
-    let mut cose = SensitiveCoseSign1::new(CoseSign1 {
-        protected: build_protected_header(
-            input.cose_algorithm,
-            input.kid,
-            input.options.protected_type(),
-            input.options.x5chain_der(),
-            input.options.x5chain_header_placement(),
-        )?,
-        unprotected: build_unprotected_header(
-            input.options.x5chain_der(),
-            input.options.x5chain_header_placement(),
-        ),
-        ..Default::default()
-    });
-    cose.inner_mut().signature = sign_payload(
-        input.algorithm,
-        input.signing_source,
-        &cose.inner().protected,
-        input.external_aad,
+    let (mut cose, message) = prepare(
+        input.cose_algorithm,
         input.payload,
+        input.kid,
+        input.external_aad,
+        &input.options,
     )?;
+    cose.inner_mut().signature = sign_payload(input.algorithm, input.signing_source, &message)?;
     cose.inner_mut().payload = match payload_mode {
         Sign1PayloadMode::Attached => Some(input.payload.to_vec()),
         Sign1PayloadMode::Detached => None,
     };
     encode_cose_sign1(core::mem::take(cose.inner_mut()), input.options)
+}
+
+pub(crate) fn prepare(
+    algorithm: CoseSignatureAlgorithm,
+    payload: &[u8],
+    kid: Option<&[u8]>,
+    external_aad: &[u8],
+    options: &CoseSign1EncodeOptions,
+) -> Result<(SensitiveCoseSign1, Zeroizing<Vec<u8>>), CoseError> {
+    crate::limits::check_sign1_limit(options.max_cose_sign1_bytes())?;
+    validate_detached_payload_with_limit(payload, options.max_payload_bytes())?;
+    validate_detached_payload_with_limit(external_aad, options.max_external_aad_bytes())?;
+    validate_x5chain(options.x5chain_der())?;
+    if let Some(cose_type) = options.protected_type() {
+        cose_type.validate()?;
+    }
+    if kid.is_some_and(<[u8]>::is_empty) {
+        return Err(CoseError::InvalidFormat);
+    }
+    if kid.is_some_and(|kid| kid.len() > options.max_cose_sign1_bytes()) {
+        return Err(CoseError::ResourceLimitExceeded);
+    }
+    // Keep identifiers under a wipe owner even when a provider rejects signing.
+    let cose = SensitiveCoseSign1::new(CoseSign1 {
+        protected: build_protected_header(
+            algorithm,
+            kid,
+            options.protected_type(),
+            options.x5chain_der(),
+            options.x5chain_header_placement(),
+        )?,
+        unprotected: build_unprotected_header(
+            options.x5chain_der(),
+            options.x5chain_header_placement(),
+        ),
+        ..Default::default()
+    });
+    let protected = encode_signing_protected(&cose.inner().protected)?;
+    Ok((
+        cose,
+        build_sig_structure(&protected, external_aad, payload)?,
+    ))
+}
+
+pub(crate) fn finish_external(
+    mut cose: SensitiveCoseSign1,
+    algorithm: CoseSignatureAlgorithm,
+    attached_payload: Option<&[u8]>,
+    message: &[u8],
+    public_key: &[u8],
+    signature: &[u8],
+    options: CoseSign1EncodeOptions,
+) -> Result<Zeroizing<Vec<u8>>, CoseError> {
+    let algorithm = algorithm.crypto_algorithm()?;
+    // Own the converted signature before invoking the verifier so error paths wipe it.
+    cose.inner_mut().signature = cose_signature_from_backend(algorithm, signature.to_vec())?;
+    reallyme_crypto::dispatch::verify(algorithm, public_key, message, signature)
+        .map_err(crate::error::signature_error_from_algorithm_error)?;
+    cose.inner_mut().payload = attached_payload.map(<[u8]>::to_vec);
+    encode_cose_sign1(core::mem::take(cose.inner_mut()), options)
 }
 
 fn encode_cose_sign1(

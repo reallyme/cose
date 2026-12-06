@@ -4,10 +4,60 @@
 use super::support::{codec_parity, reason, success};
 use crate::api::contract::{
     __buffa::oneof::{cose_operation_request::Operation, cose_operation_result::Result as Branch},
-    CoseErrorReason, CoseSign1SignatureStructureRequest,
+    CoseContentMode, CoseErrorReason, CoseSign1FinishExternalRequest,
+    CoseSign1PrepareExternalRequest, CoseSign1SignatureStructureRequest, CoseSignatureAlgorithm,
 };
 use crate::sign1::build_sign1_signature_structure;
 use crate::CoseError;
+use buffa::MessageField;
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn split_sign1_contract_checks_the_external_signature() -> Result<(), CoseError> {
+    fn fixture(name: &str) -> Result<Vec<u8>, CoseError> {
+        include_str!("../../../../vectors/mobile-es256.txt")
+            .lines()
+            .filter_map(|line| line.split_once('='))
+            .find_map(|(key, value)| (key == name).then_some(value))
+            .ok_or(CoseError::InvalidFormat)
+            .and_then(|value| hex::decode(value).map_err(|_| CoseError::InvalidFormat))
+    }
+    let mut prepared = CoseSign1PrepareExternalRequest {
+        algorithm: CoseSignatureAlgorithm::Es256.into(),
+        mode: CoseContentMode::Attached.into(),
+        payload: fixture("payload")?.into(),
+        kid: fixture("kid")?.into(),
+        external_aad: Default::default(),
+        options: Default::default(),
+    };
+    let response = codec_parity(Operation::Sign1PrepareExternal(Box::new(prepared.clone())))?;
+    let Branch::Sign1PrepareExternal(result) = &success(response) else {
+        return Err(CoseError::InvalidFormat);
+    };
+    assert_eq!(
+        result.signature_structure.as_slice(),
+        fixture("sig_structure")?
+    );
+    let finish = |prepared| -> Result<_, CoseError> {
+        codec_parity(Operation::Sign1FinishExternal(Box::new(
+            CoseSign1FinishExternalRequest {
+                prepared: MessageField::some(prepared),
+                public_key: fixture("public_key")?.into(),
+                signature: fixture("signature_der")?.into(),
+            },
+        )))
+    };
+    let Branch::Sign1FinishExternal(result) = &success(finish(prepared.clone())?) else {
+        return Err(CoseError::InvalidFormat);
+    };
+    assert_eq!(result.cose_sign1.as_slice(), fixture("envelope")?);
+    prepared.payload = b"altered".to_vec().into();
+    assert_eq!(
+        reason(&finish(prepared)?),
+        CoseErrorReason::Sign1InvalidSignature
+    );
+    Ok(())
+}
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]

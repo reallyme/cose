@@ -1,0 +1,32 @@
+[package]
+name = "reallyme-cose-ffi"
+version = "0.5.2"
+description = "Native bridge for the ReallyMe COSE Swift and Kotlin packages."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+default = ["native"]
+native = ["dep:reallyme-codec", "dep:reallyme-cose", "dep:reallyme-crypto", "reallyme-cose/native"]
+jvm-jni = ["native", "dep:jni"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+buffa.workspace = true
+jni = { workspace = true, optional = true }
+reallyme-codec = { workspace = true, optional = true }
+reallyme-cose = { version = "^0.5.2", path = "../cose", default-features = false, optional = true }
+reallyme-crypto = { workspace = true, features = ["native", "dispatch", "p256", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87"], optional = true }
+zeroize.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+hex = "0.4.3"
+reallyme-crypto = { workspace = true, features = ["native", "dispatch", "p256"] }
+
+[lints]
+workspace = true

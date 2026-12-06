@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 default-members = ["crates/cose"]
-members = ["crates/cose", "crates/proto"]
+members = ["crates/cose", "crates/proto", "crates/ffi"]
 exclude = ["fuzz", "tools/vector-audit", "tools/vector-goldens"]
 
 [workspace.package]
@@ -20,6 +20,7 @@ ciborium = "=0.2.2"
 coset = "^0.4.2"
 criterion = "0.8.2"
 half = { version = "^2.7.1", default-features = false }
+jni = { version = "^0.22.4", default-features = false }
 # Independent ISO provider-contract tests only; production primitives use reallyme-crypto.
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
 p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
@@ -39,6 +40,10 @@ lto = true
 codegen-units = 1
 panic = "abort"
 overflow-checks = true
+
+[profile.release-mobile]
+inherits = "release"
+panic = "unwind"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

@@ -1009,6 +1009,9 @@ message CoseOperationRequest {
     // Rust adapter: sign1/build_sign1_signature_structure.rs#build_sign1_signature_structure
     CoseSign1SignatureStructureRequest sign1_signature_structure = 1018;
     CoseRsaSign1VerifyRequest rsa_sign1_verify = 1019;
+    CoseSign1PrepareExternalRequest sign1_prepare_external = 1022;
+    CoseSign1FinishExternalRequest sign1_finish_external = 1023;
+    CoseSign1VerifyProfileRequest sign1_verify_external = 1024;
     CoseSignCreateRequest sign_create = 1020;
     CoseSignVerifyRequest sign_verify = 1021;
     CoseCounterSignatureCreateRequest counter_signature_create = 1030;
@@ -1116,6 +1119,9 @@ message CoseOperationResult {
     CoseSign1X5ChainResult sign1_verify_x5chain = 1017;
     CoseSign1SignatureStructureResult sign1_signature_structure = 1018;
     CoseRsaSign1VerifyResult rsa_sign1_verify = 1019;
+    CoseSign1SignatureStructureResult sign1_prepare_external = 1022;
+    CoseSign1CreateResult sign1_finish_external = 1023;
+    CoseSign1X5ChainResult sign1_verify_external = 1024;
     CoseMessageCreateResult sign_create = 1020;
     CoseSignVerifyResult sign_verify = 1021;
     CoseMessageCreateResult counter_signature_create = 1030;
@@ -1339,6 +1345,28 @@ message CoseSign1SignatureStructureRequest {
 message CoseSign1SignatureStructureResult {
   // SENSITIVE: complete Signature1 authentication input, including the payload.
   bytes signature_structure = 1;
+}
+
+// Inputs retained by the application across the external signing round trip.
+message CoseSign1PrepareExternalRequest {
+  CoseSignatureAlgorithm algorithm = 1;
+  CoseContentMode mode = 2;
+  // SENSITIVE: exact attached or detached payload.
+  bytes payload = 3;
+  // SENSITIVE: registered key identifier.
+  bytes kid = 4;
+  // SENSITIVE: application-supplied authenticated bytes.
+  bytes external_aad = 5;
+  CoseSign1Options options = 6;
+}
+
+// Reconstructs the prepared bytes and authenticates the signature before encoding.
+message CoseSign1FinishExternalRequest {
+  CoseSign1PrepareExternalRequest prepared = 1;
+  // SENSITIVE: trusted public key bytes for the exact registration.
+  bytes public_key = 2;
+  // SENSITIVE: backend signature, DER for NIST ECDSA and raw for ML-DSA.
+  bytes signature = 3;
 }
 
 // CoseType is the protected RFC 9596 typ header. Exactly one value must be

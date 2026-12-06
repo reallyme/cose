@@ -11930,6 +11930,15 @@ impl<'a> ::buffa::sensitive::Zeroize for CoseOperationRequestView<'a> {
         >();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseRsaSign1VerifyRequestView<'a>>(
         );
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoseSign1PrepareExternalRequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoseSign1FinishExternalRequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoseSign1VerifyProfileRequestView<'a>,
+        >();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseSignCreateRequestView<'a>>();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseSignVerifyRequestView<'a>>();
         __requires_view_wipe_owner::<
@@ -12549,6 +12558,99 @@ impl<'a> ::buffa::MessageView<'a> for CoseOperationRequestView<'a> {
                         super::super::__buffa::view::oneof::cose_operation_request::Operation::RsaSign1Verify(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::CoseRsaSign1VerifyRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1022u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1PrepareExternalRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1023u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1FinishExternalRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1024u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1VerifyProfileRequestView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
                                     __sub_ctx,
                                 )?,
@@ -13758,6 +13860,33 @@ impl<'a> ::buffa::MessageView<'a> for CoseOperationRequestView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::cose_operation_request::Operation::SignCreate(
                             v,
                         ) => {
@@ -14232,6 +14361,36 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseOperationRequestView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::cose_operation_request::Operation::RsaSign1Verify(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -14746,6 +14905,36 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseOperationRequestView<'a> {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         1019u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1PrepareExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1022u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1FinishExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1023u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_request::Operation::Sign1VerifyExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1024u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -15391,6 +15580,11 @@ impl<'a> ::buffa::sensitive::Zeroize for CoseOperationResultView<'a> {
         >();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseRsaSign1VerifyResultView<'a>>(
         );
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoseSign1SignatureStructureResultView<'a>,
+        >();
+        __requires_view_wipe_owner::<super::super::__buffa::view::CoseSign1CreateResultView<'a>>();
+        __requires_view_wipe_owner::<super::super::__buffa::view::CoseSign1X5ChainResultView<'a>>();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseMessageCreateResultView<'a>>(
         );
         __requires_view_wipe_owner::<super::super::__buffa::view::CoseSignVerifyResultView<'a>>();
@@ -15985,6 +16179,99 @@ impl<'a> ::buffa::MessageView<'a> for CoseOperationResultView<'a> {
                         super::super::__buffa::view::oneof::cose_operation_result::Result::RsaSign1Verify(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::CoseRsaSign1VerifyResultView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1022u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                        ref mut existing,
+                    ),
+                ) = view.result
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.result = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1SignatureStructureResultView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1023u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                        ref mut existing,
+                    ),
+                ) = view.result
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.result = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1CreateResultView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            1024u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1VerifyExternal(
+                        ref mut existing,
+                    ),
+                ) = view.result
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.result = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1VerifyExternal(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CoseSign1X5ChainResultView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
                                     __sub_ctx,
                                 )?,
@@ -17162,6 +17449,33 @@ impl<'a> ::buffa::MessageView<'a> for CoseOperationResultView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1VerifyExternal(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::cose_operation_result::Result::Sign1VerifyExternal(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::cose_operation_result::Result::SignCreate(
                             v,
                         ) => {
@@ -17636,6 +17950,36 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseOperationResultView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::cose_operation_result::Result::RsaSign1Verify(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1VerifyExternal(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -18150,6 +18494,36 @@ impl<'a> ::buffa::ViewEncode<'a> for CoseOperationResultView<'a> {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         1019u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1PrepareExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1022u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1FinishExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1023u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::cose_operation_result::Result::Sign1VerifyExternal(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1024u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -20808,6 +21182,471 @@ impl<'a> ::buffa::MessageName for CoseSign1SignatureStructureResultView<'a> {
 ::buffa::impl_default_view_instance!(CoseSign1SignatureStructureResultView);
 ::buffa::impl_view_reborrow!(CoseSign1SignatureStructureResultView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CoseSign1SignatureStructureResultView);
+/// Inputs retained by the application across the external signing round trip.
+#[derive(Clone, Default)]
+pub struct CoseSign1PrepareExternalRequestView<'a> {
+    /// Field 1: `algorithm`
+    pub algorithm: ::buffa::EnumValue<super::super::CoseSignatureAlgorithm>,
+    /// Field 2: `mode`
+    pub mode: ::buffa::EnumValue<super::super::CoseContentMode>,
+    /// SENSITIVE: exact attached or detached payload.
+    ///
+    /// Field 3: `payload`
+    pub payload: &'a [u8],
+    /// SENSITIVE: registered key identifier.
+    ///
+    /// Field 4: `kid`
+    pub kid: &'a [u8],
+    /// SENSITIVE: application-supplied authenticated bytes.
+    ///
+    /// Field 5: `external_aad`
+    pub external_aad: &'a [u8],
+    /// Field 6: `options`
+    pub options: ::buffa::MessageFieldView<super::super::__buffa::view::CoseSign1OptionsView<'a>>,
+}
+impl<'a> ::core::fmt::Debug for CoseSign1PrepareExternalRequestView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CoseSign1PrepareExternalRequestView")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("mode", &::core::format_args!("[REDACTED]"))
+            .field("payload", &::core::format_args!("[REDACTED]"))
+            .field("kid", &::core::format_args!("[REDACTED]"))
+            .field("external_aad", &::core::format_args!("[REDACTED]"))
+            .field("options", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CoseSign1PrepareExternalRequestView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {
+        }
+        __requires_view_wipe_owner::<super::super::__buffa::view::CoseSign1OptionsView<'a>>();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.options);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CoseSign1PrepareExternalRequestView<'a> {}
+impl<'a> ::core::ops::Drop for CoseSign1PrepareExternalRequestView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CoseSign1PrepareExternalRequestView<'a> {
+    type Owned = super::super::CoseSign1PrepareExternalRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                view.algorithm = ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                view.mode = ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?);
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.payload = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kid = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.external_aad = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.options.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.options = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::CoseSign1OptionsView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::CoseSign1PrepareExternalRequest, ::buffa::DecodeError>
+    {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::CoseSign1PrepareExternalRequest, ::buffa::DecodeError>
+    {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned =
+            <super::super::CoseSign1PrepareExternalRequest as ::core::default::Default>::default();
+        __owned.algorithm = self.algorithm;
+        __owned.mode = self.mode;
+        __owned.payload = ::core::convert::Into::into((self.payload).to_vec());
+        __owned.kid = ::core::convert::Into::into((self.kid).to_vec());
+        __owned.external_aad = ::core::convert::Into::into((self.external_aad).to_vec());
+        __owned.options = match self.options.as_option() {
+            Some(v) => ::buffa::MessageField::<
+                super::super::CoseSign1Options,
+                ::buffa::Inline<super::super::CoseSign1Options>,
+            >::some(v.to_owned_from_source(__buffa_src)?),
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CoseSign1PrepareExternalRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        {
+            let val = self.mode.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.payload.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.payload) as u64;
+        }
+        if !self.kid.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.kid) as u64;
+        }
+        if !self.external_aad.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.external_aad) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.options.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size +=
+                1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(&self, __cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        {
+            let val = self.mode.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(2u32, val, buf);
+            }
+        }
+        if !self.payload.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.payload, buf);
+        }
+        if !self.kid.is_empty() {
+            ::buffa::types::put_shared_bytes_field(4u32, &self.kid, buf);
+        }
+        if !self.external_aad.is_empty() {
+            ::buffa::types::put_shared_bytes_field(5u32, &self.external_aad, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.options.as_option() {
+            ::buffa::types::put_len_delimited_header(6u32, u64::from(__cache.consume_next()), buf);
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for CoseSign1PrepareExternalRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(<__S::Error as ::serde::ser::Error>::custom(
+            ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+        ))
+    }
+}
+impl<'a> ::buffa::MessageName for CoseSign1PrepareExternalRequestView<'a> {
+    const PACKAGE: &'static str = "reallyme.cose.v1";
+    const NAME: &'static str = "CoseSign1PrepareExternalRequest";
+    const FULL_NAME: &'static str = "reallyme.cose.v1.CoseSign1PrepareExternalRequest";
+    const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.cose.v1.CoseSign1PrepareExternalRequest";
+}
+::buffa::impl_default_view_instance!(CoseSign1PrepareExternalRequestView);
+::buffa::impl_view_reborrow!(CoseSign1PrepareExternalRequestView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CoseSign1PrepareExternalRequestView);
+/// Reconstructs the prepared bytes and authenticates the signature before encoding.
+#[derive(Clone, Default)]
+pub struct CoseSign1FinishExternalRequestView<'a> {
+    /// Field 1: `prepared`
+    pub prepared: ::buffa::MessageFieldView<
+        super::super::__buffa::view::CoseSign1PrepareExternalRequestView<'a>,
+    >,
+    /// SENSITIVE: trusted public key bytes for the exact registration.
+    ///
+    /// Field 2: `public_key`
+    pub public_key: &'a [u8],
+    /// SENSITIVE: backend signature, DER for NIST ECDSA and raw for ML-DSA.
+    ///
+    /// Field 3: `signature`
+    pub signature: &'a [u8],
+}
+impl<'a> ::core::fmt::Debug for CoseSign1FinishExternalRequestView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CoseSign1FinishExternalRequestView")
+            .field("prepared", &::core::format_args!("[REDACTED]"))
+            .field("public_key", &::core::format_args!("[REDACTED]"))
+            .field("signature", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CoseSign1FinishExternalRequestView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {
+        }
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoseSign1PrepareExternalRequestView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.prepared);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CoseSign1FinishExternalRequestView<'a> {}
+impl<'a> ::core::ops::Drop for CoseSign1FinishExternalRequestView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CoseSign1FinishExternalRequestView<'a> {
+    type Owned = super::super::CoseSign1FinishExternalRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.prepared.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.prepared = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::CoseSign1PrepareExternalRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.public_key = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.signature = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::CoseSign1FinishExternalRequest, ::buffa::DecodeError>
+    {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::CoseSign1FinishExternalRequest, ::buffa::DecodeError>
+    {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned =
+            <super::super::CoseSign1FinishExternalRequest as ::core::default::Default>::default();
+        __owned.prepared = match self.prepared.as_option() {
+            Some(v) => ::buffa::MessageField::<
+                super::super::CoseSign1PrepareExternalRequest,
+                ::buffa::Inline<super::super::CoseSign1PrepareExternalRequest>,
+            >::some(v.to_owned_from_source(__buffa_src)?),
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.public_key = ::core::convert::Into::into((self.public_key).to_vec());
+        __owned.signature = ::core::convert::Into::into((self.signature).to_vec());
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CoseSign1FinishExternalRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.prepared.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size +=
+                1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
+        }
+        if !self.public_key.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key) as u64;
+        }
+        if !self.signature.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.signature) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(&self, __cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.prepared.as_option() {
+            ::buffa::types::put_len_delimited_header(1u32, u64::from(__cache.consume_next()), buf);
+            __v.write_to(__cache, buf);
+        }
+        if !self.public_key.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.public_key, buf);
+        }
+        if !self.signature.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.signature, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for CoseSign1FinishExternalRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(<__S::Error as ::serde::ser::Error>::custom(
+            ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+        ))
+    }
+}
+impl<'a> ::buffa::MessageName for CoseSign1FinishExternalRequestView<'a> {
+    const PACKAGE: &'static str = "reallyme.cose.v1";
+    const NAME: &'static str = "CoseSign1FinishExternalRequest";
+    const FULL_NAME: &'static str = "reallyme.cose.v1.CoseSign1FinishExternalRequest";
+    const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.cose.v1.CoseSign1FinishExternalRequest";
+}
+::buffa::impl_default_view_instance!(CoseSign1FinishExternalRequestView);
+::buffa::impl_view_reborrow!(CoseSign1FinishExternalRequestView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CoseSign1FinishExternalRequestView);
 /// CoseType is the protected RFC 9596 typ header. Exactly one value must be
 /// present when used as an expected verification type.
 #[derive(Clone, Default)]

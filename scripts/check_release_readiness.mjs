@@ -44,6 +44,8 @@ const {
   assertCargoMetadataPolicy,
   assertSpdxHeaders,
   assertRustSourcePolicy,
+  assertSwiftSourcePolicy,
+  assertKotlinSourcePolicy,
 } = createReleaseReadinessContext({
   scriptUrl: import.meta.url,
   requireTrackedFiles: true,
@@ -87,6 +89,35 @@ assertRustSourcePolicy({
   generatedPrefixes: ["crates/proto/src/generated", "crates/cose/src/generated_contract"],
   moduleHardLines: 150,
 });
+// The policy job is Linux-only. Require the platform jobs that actually
+// compile and exercise the SDKs instead of substituting host-only checks.
+assertSwiftSourcePolicy({
+  roots: ["packages/swift"],
+  auditedConcurrencyBridges: [{
+    path: "packages/swift/Sources/SecureEnclaveSigner.swift",
+    digest: "999d072da3abac209c80ff0931bfeeffb130dcc3fcd216e50fab4d7810b508cd",
+    reason: "Security.framework exposes SecKey without Sendable. The private adapter retains the handle and serializes every signing call through its lock.",
+    tokens: ["@unchecked Sendable"],
+  }],
+  configuration: { files: [{
+    path: ".swift-format",
+    required: ['"NeverForceUnwrap": true', '"NeverUseForceTry": true', '"NeverUseImplicitlyUnwrappedOptionals": true'],
+  }] },
+  verification: [{ roles: ["format", "lint", "build", "test"], command: process.execPath,
+    args: ["scripts/check_mobile_ci.mjs", "swift"] }],
+});
+assertKotlinSourcePolicy({
+  roots: ["packages/kotlin-android", "packages/kotlin"],
+  configuration: { files: [{
+    path: "packages/kotlin-android/build.gradle.kts",
+    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("1.8.0")'],
+  }, {
+    path: "packages/kotlin/build.gradle.kts",
+    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("1.8.0")'],
+  }] },
+  verification: [{ roles: ["format", "static-analysis", "compile", "test"], command: process.execPath,
+    args: ["scripts/check_mobile_ci.mjs", "android"] }],
+});
 // Generated sources are covered by their crate's bundled license text.
 assertSpdxHeaders({
   extensions: [".rs", ".mjs", ".js", ".sh", ".py"],
@@ -114,6 +145,7 @@ assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
 const expectedVersion = "0.5.2";
+const historicalPlatformScopeVersion = "0.5.2";
 const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
   "a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8";
@@ -149,7 +181,7 @@ printf '%s\\n' "$install_dir" >> "$GITHUB_PATH"
 const expectedPlatformScope = {
   schema: "reallyme.cose.platform_scope.v1",
   spdxCopyrightText: "2026 ReallyMe Technologies Limited",
-  release: expectedVersion,
+  release: historicalPlatformScopeVersion,
   immediateScope: "rust_and_protobuf",
   publishableCrates: [expectedProtoPackageName, expectedPackageName],
   rustRuntimeLanes: ["native", "wasm"],
@@ -163,41 +195,19 @@ const expectedPlatformScope = {
   protobufSwiftMetadataIsPackagingApproval: false,
   wasmRuntimeIsNpmPackagingApproval: false,
 };
-const platformScopePath = `docs/platform-scope-${expectedVersion}.json`;
+const platformScopePath = `docs/platform-scope-${historicalPlatformScopeVersion}.json`;
 const platformScope = readJson(platformScopePath);
 if (!isDeepStrictEqual(platformScope, expectedPlatformScope)) {
-  fail(`${platformScopePath} must exactly match the approved ${expectedVersion} platform scope`);
+  fail(`${platformScopePath} must exactly match the approved ${historicalPlatformScopeVersion} platform scope`);
 }
 
-const forbiddenPlatformPathPrefixes = [
-  "packages/",
-  "sdk/",
-  "sdks/",
-  "crates/ffi/",
-  "crates/jni/",
-  "crates/reallyme-cose-ffi/",
-  "crates/reallyme-cose-jni/",
-  "crates/cose/src/ffi/",
-  "crates/cose/src/jni/",
-];
-const forbiddenPlatformPaths = new Set(["crates/cose/src/ffi.rs", "crates/cose/src/jni.rs"]);
-const forbiddenPlatformManifestNames = new Set([
-  "Package.swift",
-  "build.gradle",
-  "build.gradle.kts",
-  "settings.gradle",
-  "settings.gradle.kts",
-  "gradlew",
-  "pom.xml",
-]);
+// The versioned scope record describes the already published release.
+// Future mobile packages own their native boundary in a private adapter crate.
+const forbiddenPlatformPaths = /^(?:sdk[s]?\/|crates\/(?:jni|reallyme-cose-ffi|reallyme-cose-jni)\/|crates\/cose\/src\/(?:ffi|jni)(?:\/|\.rs$))/u;
 for (const trackedFile of loadTrackedFiles()) {
-  const manifestName = trackedFile.slice(trackedFile.lastIndexOf("/") + 1);
-  if (
-    forbiddenPlatformPathPrefixes.some((prefix) => trackedFile.startsWith(prefix)) ||
-    forbiddenPlatformPaths.has(trackedFile) ||
-    forbiddenPlatformManifestNames.has(manifestName)
-  ) {
-    fail(`${trackedFile} is outside the approved Rust/protobuf-only ${expectedVersion} scope`);
+  if (forbiddenPlatformPaths.test(trackedFile) ||
+      (trackedFile.startsWith("packages/") && !/^packages\/(?:swift|kotlin(?:-android)?)\//u.test(trackedFile))) {
+    fail(trackedFile + " is outside the approved mobile adapter layout");
   }
 }
 
@@ -221,10 +231,10 @@ assertNotMatches(
   /\bcrate-type\s*=\s*\[[^\]]*"(?:cdylib|staticlib)"/su,
   "a platform-native Rust library artifact",
 );
-assertContains("README.md", `## ${expectedVersion} Platform Scope`);
+assertContains("README.md", `## ${historicalPlatformScopeVersion} Platform Scope`);
 assertContains(
   "README.md",
-  `The \`${expectedVersion}\` distribution does not include Swift, Android/Kotlin, Kotlin/JVM`,
+  `The \`reallyme-cose-v${historicalPlatformScopeVersion}\` distribution does not include Swift, Android/Kotlin, Kotlin/JVM`,
 );
 
 // The workflow dispatcher lists Node lockfile names as data. Inspect run
@@ -248,7 +258,9 @@ for (const workflow of loadTrackedFiles()) {
 }
 
 assertContains("Cargo.toml", 'default-members = ["crates/cose"]');
-assertContains("Cargo.toml", 'members = ["crates/cose", "crates/proto"]');
+assertContains("Cargo.toml", 'members = ["crates/cose", "crates/proto", "crates/ffi"]');
+assertContains("crates/ffi/Cargo.toml", "publish = false");
+assertContains("crates/ffi/Cargo.toml", "workspace = true");
 assertContains("Cargo.toml", 'repository = "https://github.com/reallyme/cose"');
 assertNotMatches("Cargo.toml", /^\[package\]$/mu, "a package at the workspace root");
 assertContains("crates/cose/Cargo.toml", `name = "${expectedPackageName}"`);
@@ -956,8 +968,26 @@ assertWorkflowRunStep(publishWorkflow, "Publish crates in reviewed dependency or
 assertNotContains(preflightWorkflow, "CARGO_REGISTRY_TOKEN");
 assertContains(publishWorkflow, "CARGO_REGISTRY_TOKEN");
 assertNotContains(publishWorkflow, "git push");
-assertContains(publishWorkflow, 'tag="reallyme-cose-v${RELEASE_VERSION}"');
-assertContains(publishWorkflow, "gh release create");
+assertNotContains(publishWorkflow, "gh release create");
+if (readJson(".github/release-readiness.json").release?.tagPrefix !== "v") {
+  fail("The shared release tag must use the SwiftPM SemVer prefix v");
+}
+assertContains(".github/workflows/swift-package-release.yml", 'published_tag="v${RELEASE_VERSION}"');
+assertContains(".github/workflows/swift-package-release.yml", 'git push origin "refs/tags/$published_tag"');
+assertContains(".github/workflows/swift-package-release.yml", 'gh release create "$published_tag"');
+for (const workflow of [
+  ".github/workflows/kotlin-android-package-preflight.yml",
+  ".github/workflows/kotlin-android-package-release.yml",
+]) {
+  assertContains(workflow, "./scripts/maven-central-bundle.local.sh $RELEASE_VERSION $SOURCE_SHA");
+  assertNotContains(workflow, "MAVEN_SIGNING_");
+  assertNotContains(workflow, "CENTRAL_PORTAL_");
+  assertNotContains(workflow, "git push");
+  assertNotContains(workflow, "gh release create");
+}
+assertContains("scripts/maven-central-bundle.local.sh", "scripts/stage-maven-central-bundle.sh");
+assertContains("Package.swift", `let packageVersion = "${expectedVersion}"`);
+runCommands([["node", ["scripts/generate_mobile_errors.mjs", "--check"]]]);
 assertContains("scripts/publish_crates_in_order.mjs", "Publish order");
 assertContains("scripts/publish_crates_in_order.mjs", "workspace publish dependency cycle");
 assertContains("scripts/publish_crates_in_order.mjs", "REQUIRED_PUBLISH_ORDER_EDGES");

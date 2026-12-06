@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="COSE package tests" />
+    <instrumentation android:name=".ConsumerTest" android:targetPackage="me.really.cose.consumer" />
+</manifest>

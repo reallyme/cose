@@ -1,0 +1,426 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#![allow(clippy::unwrap_used)]
+
+use crate::sign1::{self, Bytes, VerifyPolicy, MAX_AAD, MAX_KID};
+use crate::suite::Suite;
+use reallyme_cose::{api::contract::CoseErrorReason as Reason, CoseError};
+use reallyme_crypto::{core::Algorithm, dispatch};
+use std::cell::Cell;
+use zeroize::Zeroizing;
+
+const STRICT: VerifyPolicy = VerifyPolicy {
+    require_untagged: true,
+    require_low_s: true,
+};
+
+fn fixture(name: &str) -> Vec<u8> {
+    let value = include_str!("../../../vectors/mobile-es256.txt")
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find_map(|(key, value)| (key == name).then_some(value))
+        .unwrap();
+    hex::decode(value).unwrap()
+}
+
+#[test]
+fn split_signing_matches_vector_and_rejects_a_signature_from_another_message() {
+    let key = fixture("public_key");
+    let kid = fixture("kid");
+    let payload = fixture("payload");
+    let signature = fixture("high_s_signature_der");
+    let packet = |message: &[u8], extra: &[u8]| {
+        let mut frame = Zeroizing::new(Vec::new());
+        for field in [
+            message,
+            &[],
+            key.as_slice(),
+            kid.as_slice(),
+            &[],
+            &[],
+            extra,
+        ] {
+            frame.extend(u32::try_from(field.len()).unwrap().to_be_bytes());
+            frame.extend_from_slice(field);
+        }
+        frame
+    };
+    let message = crate::external::run(0, Suite::ES256, 0, &packet(&payload, &[])).unwrap();
+    assert_eq!(*message, fixture("sig_structure"));
+    let envelope = crate::external::run(1, Suite::ES256, 0, &packet(&payload, &signature)).unwrap();
+    assert_eq!(*envelope, fixture("envelope"));
+    assert_eq!(
+        crate::external::run(1, Suite::ES256, 0, &packet(b"substituted", &signature)).unwrap_err(),
+        CoseError::InvalidSignature,
+    );
+    let signed = sign1::sign(
+        Suite::ES256,
+        Bytes {
+            content: b"substituted",
+            aad: &[],
+            public_key: &key,
+            kid: &kid,
+        },
+        false,
+        |_| Ok(Zeroizing::new(signature)),
+    );
+    assert_eq!(signed.unwrap_err(), CoseError::InvalidSignature);
+}
+
+#[test]
+fn fixed_signature_matches_the_existing_es256_vector_byte_for_byte() {
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let payload = fixture("payload");
+    let reference = fixture("envelope");
+    let calls = Cell::new(0);
+    for tag in [false, true] {
+        let received = sign1::sign(
+            Suite::ES256,
+            Bytes {
+                content: &payload,
+                aad: &[],
+                public_key: &public_key,
+                kid: &kid,
+            },
+            tag,
+            |message| {
+                calls.set(calls.get() + 1);
+                assert_eq!(message, fixture("sig_structure"));
+                Ok(Zeroizing::new(fixture("signature_der")))
+            },
+        )
+        .unwrap();
+        if tag {
+            assert_eq!(received.first(), Some(&0xd2));
+            assert_eq!(received[1..], reference);
+        } else {
+            assert_eq!(*received, reference);
+        }
+        assert_eq!(
+            *sign1::verify(
+                Suite::ES256,
+                Bytes {
+                    content: &received,
+                    aad: &[],
+                    public_key: &public_key,
+                    kid: &kid
+                },
+                VerifyPolicy {
+                    require_untagged: !tag,
+                    ..STRICT
+                }
+            )
+            .unwrap(),
+            payload
+        );
+    }
+    assert_eq!(calls.get(), 2);
+}
+
+#[test]
+fn rejects_tampered_envelopes_wrong_aad_wrong_kid_and_legacy_headers() {
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let envelope = fixture("envelope");
+    let verify = |content, aad, kid| {
+        sign1::verify(
+            Suite::ES256,
+            Bytes {
+                content,
+                aad,
+                public_key: &public_key,
+                kid,
+            },
+            STRICT,
+        )
+    };
+    assert_eq!(
+        verify(&envelope, b"other", &kid).unwrap_err(),
+        CoseError::InvalidSignature
+    );
+    assert_eq!(
+        verify(&envelope, &[], b"other").unwrap_err().reason(),
+        Reason::Sign1KidKeyMismatch
+    );
+    let mut tampered = envelope.clone();
+    tampered[50] ^= 1;
+    assert_eq!(
+        verify(&tampered, &[], &kid).unwrap_err(),
+        CoseError::InvalidSignature
+    );
+
+    // This is the prior Liveness layout: protected alg, unprotected kid.
+    let legacy = hex::decode("8443a10126a104410140584000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000").unwrap();
+    assert_eq!(
+        verify(&legacy, &[], &kid).unwrap_err(),
+        CoseError::UnprotectedHeaderNotAllowed
+    );
+}
+
+#[test]
+fn verification_enforces_tag_and_low_s_independently() {
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let high_s = fixture("high_s_envelope");
+    let mut tagged = vec![0xd2];
+    tagged.extend_from_slice(&high_s);
+    let verify = |content, policy| {
+        sign1::verify(
+            Suite::ES256,
+            Bytes {
+                content,
+                aad: &[],
+                public_key: &public_key,
+                kid: &kid,
+            },
+            policy,
+        )
+    };
+    assert_eq!(
+        verify(&high_s, STRICT).unwrap_err(),
+        CoseError::InvalidSignature
+    );
+    assert_eq!(
+        verify(&tagged, STRICT).unwrap_err(),
+        CoseError::InvalidFormat
+    );
+    assert_eq!(
+        verify(
+            &tagged,
+            VerifyPolicy {
+                require_untagged: false,
+                ..STRICT
+            }
+        )
+        .unwrap_err(),
+        CoseError::InvalidSignature
+    );
+    assert_eq!(
+        *verify(
+            &high_s,
+            VerifyPolicy {
+                require_low_s: false,
+                ..STRICT
+            }
+        )
+        .unwrap(),
+        fixture("payload")
+    );
+    assert_eq!(
+        *verify(
+            &tagged,
+            VerifyPolicy {
+                require_untagged: false,
+                require_low_s: false
+            }
+        )
+        .unwrap(),
+        fixture("payload")
+    );
+}
+
+#[test]
+fn high_s_callback_produces_the_same_wire_bytes_as_low_s() {
+    let payload = fixture("payload");
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let high = fixture("high_s_signature_der");
+    assert_eq!(
+        *sign1::normalize_der(&high).unwrap(),
+        fixture("signature_der")
+    );
+    assert_eq!(
+        sign1::normalize_der(&[0x30, 0x00]).unwrap_err(),
+        CoseError::InvalidSignatureEncoding
+    );
+    let sealed = sign1::sign(
+        Suite::ES256,
+        Bytes {
+            content: &payload,
+            aad: &[],
+            public_key: &public_key,
+            kid: &kid,
+        },
+        false,
+        |_| Ok(Zeroizing::new(high)),
+    )
+    .unwrap();
+    assert_eq!(*sealed, fixture("envelope"));
+}
+
+#[test]
+fn signer_output_and_key_are_verified_before_emitting_an_envelope() {
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let payload = fixture("payload");
+    let make = || Bytes {
+        content: &payload,
+        aad: &[],
+        public_key: &public_key,
+        kid: &kid,
+    };
+    let result = sign1::sign(Suite::ES256, make(), false, |_| {
+        Err(CoseError::ProviderUnavailable)
+    });
+    assert_eq!(result.unwrap_err(), CoseError::ProviderUnavailable);
+    let result = sign1::sign(Suite::ES256, make(), false, |_| {
+        Ok(Zeroizing::new(vec![0; 73]))
+    });
+    assert_eq!(result.unwrap_err(), CoseError::InvalidSignatureEncoding);
+    let (_, private) = dispatch::generate_keypair(Algorithm::P256).unwrap();
+    let result = sign1::sign(Suite::ES256, make(), false, |message| {
+        Ok(Zeroizing::new(
+            dispatch::sign(Algorithm::P256, &private, message).unwrap(),
+        ))
+    });
+    assert_eq!(result.unwrap_err(), CoseError::InvalidSignature);
+}
+
+#[test]
+fn payload_kid_and_aad_limits_are_checked_before_calling_the_signer() {
+    let public_key = fixture("public_key");
+    let kid = [5; MAX_KID + 1];
+    let payload = vec![0; sign1::max_payload(Suite::ES256).unwrap() + 1];
+    let aad = vec![0; MAX_AAD + 1];
+    for bytes in [
+        Bytes {
+            content: &payload,
+            aad: &[],
+            public_key: &public_key,
+            kid: &kid[..1],
+        },
+        Bytes {
+            content: &[],
+            aad: &aad,
+            public_key: &public_key,
+            kid: &kid[..1],
+        },
+        Bytes {
+            content: &[],
+            aad: &[],
+            public_key: &public_key,
+            kid: &kid,
+        },
+    ] {
+        let called = Cell::new(false);
+        let result = sign1::sign(Suite::ES256, bytes, false, |_| {
+            called.set(true);
+            Err(CoseError::ProviderUnavailable)
+        });
+        assert_eq!(result.unwrap_err(), CoseError::ResourceLimitExceeded);
+        assert!(!called.get());
+    }
+}
+
+#[test]
+fn largest_mobile_payload_and_aad_round_trip_under_the_envelope_limit() {
+    let public_key = fixture("public_key");
+    let private = Zeroizing::new([7; 32]);
+    let payload = Zeroizing::new(vec![3; sign1::max_payload(Suite::ES256).unwrap()]);
+    let aad = Zeroizing::new(vec![4; MAX_AAD]);
+    let kid = [5; MAX_KID];
+    let sealed = sign1::sign(
+        Suite::ES256,
+        Bytes {
+            content: &payload,
+            aad: &aad,
+            public_key: &public_key,
+            kid: &kid,
+        },
+        true,
+        |message| {
+            Ok(Zeroizing::new(
+                dispatch::sign(Algorithm::P256, &*private, message).unwrap(),
+            ))
+        },
+    )
+    .unwrap();
+    assert!(sealed.len() <= sign1::sign_capacity(Suite::ES256, payload.len()).unwrap());
+    let verified = sign1::verify(
+        Suite::ES256,
+        Bytes {
+            content: &sealed,
+            aad: &aad,
+            public_key: &public_key,
+            kid: &kid,
+        },
+        VerifyPolicy {
+            require_untagged: false,
+            ..STRICT
+        },
+    )
+    .unwrap();
+    assert_eq!(*verified, *payload);
+}
+
+#[test]
+fn es256_kid_matches_a_canonical_public_cose_key() {
+    let public_key = fixture("public_key");
+    assert_eq!(
+        *Suite::ES256.derive_kid(&public_key).unwrap(),
+        fixture("derived_kid")
+    );
+    let mut not_on_curve = [0; 65];
+    not_on_curve[0] = 4;
+    assert_eq!(
+        Suite::ES256.derive_kid(&not_on_curve).unwrap_err(),
+        CoseError::InvalidKeyMaterial
+    );
+    assert_eq!(
+        Suite::ES256.derive_kid(&public_key[..64]).unwrap_err(),
+        CoseError::InvalidKeyMaterial
+    );
+}
+
+#[test]
+fn all_ml_dsa_suites_sign_verify_and_derive_key_ids() {
+    use buffa::Enumeration;
+    use reallyme_cose::api::contract::CoseSignatureAlgorithm as Registration;
+
+    let payload = b"mobile ML-DSA payload";
+    let aad = b"enrolled purpose";
+    for (registration, primitive) in [
+        (Registration::MlDsa44, Algorithm::MlDsa44),
+        (Registration::MlDsa65, Algorithm::MlDsa65),
+        (Registration::MlDsa87, Algorithm::MlDsa87),
+    ] {
+        let suite = Suite::from_wire(registration.to_i32()).unwrap();
+        let (public, secret) = dispatch::generate_keypair(primitive).unwrap();
+        let kid = suite.derive_kid(&public).unwrap();
+        assert_eq!(kid.len(), 32);
+        let make = |content, aad| Bytes {
+            content,
+            aad,
+            public_key: &public,
+            kid: &kid,
+        };
+        let sealed = sign1::sign(suite, make(payload, aad), false, |message| {
+            Ok(Zeroizing::new(
+                dispatch::sign(primitive, &secret, message).unwrap(),
+            ))
+        })
+        .unwrap();
+        assert_eq!(
+            *sign1::verify(suite, make(&sealed, aad), STRICT).unwrap(),
+            payload
+        );
+        assert_eq!(
+            sign1::verify(suite, make(&sealed, b"wrong"), STRICT).unwrap_err(),
+            CoseError::InvalidSignature
+        );
+        let truncated = sign1::sign(suite, make(payload, aad), false, |_| {
+            Ok(Zeroizing::new(vec![0; suite.wire_signature_bytes - 1]))
+        });
+        assert_eq!(truncated.unwrap_err(), CoseError::InvalidSignatureEncoding);
+        assert_eq!(
+            suite.derive_kid(&public[..public.len() - 1]).unwrap_err(),
+            CoseError::InvalidKeyMaterial
+        );
+        assert_eq!(
+            sign1::sign_capacity(suite, sign1::max_payload(suite).unwrap()).unwrap(),
+            crate::sign1::MAX_ENVELOPE
+        );
+    }
+}

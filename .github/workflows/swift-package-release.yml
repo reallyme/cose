@@ -1,0 +1,314 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Swift Package Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without leading v
+        required: true
+        type: string
+        default: 0.5.2
+      source_sha:
+        description: Copy the full source SHA from the successful Swift Package Preflight summary
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-package-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  verify-release-sha:
+    name: Verify reviewed release SHA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      release_sha: ${{ steps.source.outputs.sha }}
+      preflight_run_id: ${{ steps.candidate.outputs.preflight_run_id }}
+      package_artifact_ids: ${{ steps.candidate.outputs.package_artifact_ids }}
+    steps:
+      - name: Validate source selection
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Dispatch from main with a full source commit SHA."
+            exit 1
+          fi
+          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            # Validate ancestry before checking out or executing candidate code.
+            on_main="$(gh api --hostname github.com \
+              "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA?per_page=1" \
+              --jq '(.status == "ahead" or .status == "identical") and .behind_by == 0')"
+            if [[ "$on_main" != true ]]; then
+              echo "::error::Selected source SHA is outside the dispatch commit's main history."
+              exit 1
+            fi
+          fi
+          printf 'sha=%s\n' "$SOURCE_SHA" >>"$GITHUB_OUTPUT"
+
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.100.1
+
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
+      - name: Reject private files in release source history
+        run: python3 scripts/check_repository_privacy.py --index --history
+
+      - name: Verify release candidate
+        id: candidate
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-release swift publish "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: v${{ inputs.version }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+
+  swift-verify:
+    name: SwiftPM artifact verification
+    needs: verify-release-sha
+    runs-on: macos-26
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.verify-release-sha.outputs.release_sha }}
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Download verified package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ needs.verify-release-sha.outputs.preflight_run_id }}
+          artifact-ids: ${{ needs.verify-release-sha.outputs.package_artifact_ids }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: build/swift
+
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Select Xcode 26.4 for Swift verification
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.4.app
+          swift --version
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH:  |
+            build/swift/ReallyMeCoseFFI.xcframework.zip
+            build/swift/ReallyMeCoseFFI.xcframework.checksum
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Bind manifest to attested Swift artifact
+        run: |
+          checksum="$(cat build/swift/ReallyMeCoseFFI.xcframework.checksum)"
+          node scripts/prepare_swift_binary_manifest.mjs "${RELEASE_VERSION}" "${checksum}"
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+
+      - name: Verify SwiftPM manifest and downloaded artifact
+        run: |
+          node scripts/verify_swift_release_artifact.mjs build/swift/ReallyMeCoseFFI.xcframework.zip build/swift/ReallyMeCoseFFI.xcframework.checksum Package.swift "${RELEASE_VERSION}"
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+
+  swift-release:
+    name: SwiftPM release tag
+    needs: [verify-release-sha, swift-verify]
+    runs-on: macos-26
+    environment: github-release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-release-sha.outputs.release_sha }}
+          fetch-depth: 0
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Download verified Swift artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ needs.verify-release-sha.outputs.preflight_run_id }}
+          artifact-ids: ${{ needs.verify-release-sha.outputs.package_artifact_ids }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: build/swift
+
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Select Xcode 26.4 for Swift release
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.4.app
+          swift --version
+
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH:  |
+            build/swift/ReallyMeCoseFFI.xcframework.zip
+            build/swift/ReallyMeCoseFFI.xcframework.checksum
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Bind release manifest to verified Swift artifact
+        run: |
+          checksum="$(cat build/swift/ReallyMeCoseFFI.xcframework.checksum)"
+          node scripts/prepare_swift_binary_manifest.mjs "${RELEASE_VERSION}" "${checksum}"
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+
+      - name: Verify published Swift dependencies
+        shell: bash
+        working-directory: .
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies swift Package.swift
+
+      - name: Create immutable GitHub release with Swift artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --verify HEAD)" = "${RELEASE_SHA}"
+          node scripts/verify_swift_release_artifact.mjs build/swift/ReallyMeCoseFFI.xcframework.zip build/swift/ReallyMeCoseFFI.xcframework.checksum Package.swift "${RELEASE_VERSION}"
+          if ! git diff --quiet HEAD -- . ':(exclude)Package.swift'; then
+            echo "::error::Swift release preparation modified files other than Package.swift"
+            exit 1
+          fi
+          tag_target="${RELEASE_SHA}"
+          if ! git diff --quiet HEAD -- Package.swift; then
+            release_committer_name="$(git show -s --format=%cn "${RELEASE_SHA}")"
+            release_committer_email="$(git show -s --format=%ce "${RELEASE_SHA}")"
+            if [ -z "$release_committer_name" ] || [ -z "$release_committer_email" ]; then
+              echo "::error::Reviewed source commit has no committer identity"
+              exit 1
+            fi
+            git add Package.swift
+            release_commit_date="$(git show -s --format=%cI "${RELEASE_SHA}")"
+            GIT_AUTHOR_NAME="$release_committer_name" GIT_AUTHOR_EMAIL="$release_committer_email" \
+              GIT_COMMITTER_NAME="$release_committer_name" GIT_COMMITTER_EMAIL="$release_committer_email" \
+              GIT_AUTHOR_DATE="${release_commit_date}" GIT_COMMITTER_DATE="${release_commit_date}" \
+              git commit -m "Bind Swift artifact for v${RELEASE_VERSION}"
+            tag_target="$(git rev-parse HEAD)"
+          fi
+          # Verify the manifest recorded in the commit that will receive the tag.
+          manifest_dir="$(mktemp -d "${RUNNER_TEMP}/cose-tag-manifest.XXXXXXXX")"
+          trap 'rm -rf -- "$manifest_dir"' EXIT
+          git show "${tag_target}:Package.swift" >"$manifest_dir/Package.swift"
+          node scripts/verify_swift_release_artifact.mjs build/swift/ReallyMeCoseFFI.xcframework.zip build/swift/ReallyMeCoseFFI.xcframework.checksum "$manifest_dir/Package.swift" "${RELEASE_VERSION}"
+          published_tag="v${RELEASE_VERSION}"
+          existing_tag_target="$(git ls-remote --refs origin "refs/tags/$published_tag" | cut -f1)"
+          if [ -n "${existing_tag_target}" ] && [ "${existing_tag_target}" != "${tag_target}" ]; then
+            echo "::error::Git tag v${RELEASE_VERSION} already targets a different commit"
+            exit 1
+          fi
+          release_exists=false
+          if gh release view "$published_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            release_exists=true
+          fi
+          if [ -z "${existing_tag_target}" ]; then
+            if [ "$release_exists" = true ]; then
+              echo "::error::The GitHub release exists without its verified tag"
+              exit 1
+            fi
+            git tag "$published_tag" "$tag_target"
+            git push origin "refs/tags/$published_tag"
+          fi
+          test "$(git ls-remote --refs origin "refs/tags/$published_tag" | cut -f1)" = "$tag_target"
+          if [ "$release_exists" = false ]; then
+            gh release create "$published_tag" \
+              build/swift/ReallyMeCoseFFI.xcframework.zip \
+              build/swift/ReallyMeCoseFFI.xcframework.checksum \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "ReallyMe COSE v${RELEASE_VERSION}" \
+              --notes "ReallyMe COSE package release v${RELEASE_VERSION}."
+          fi
+          checksum="$(cat build/swift/ReallyMeCoseFFI.xcframework.checksum)"
+          sidecar_checksum="$(shasum -a 256 build/swift/ReallyMeCoseFFI.xcframework.checksum | cut -d' ' -f1)"
+          # GitHub can expose uploaded assets before their digests are available.
+          # A rerun verifies the same release and never replaces its assets.
+          for delay in 0 2 4 8 16; do
+            sleep "$delay"
+            if gh api --hostname github.com "repos/$GITHUB_REPOSITORY/releases/tags/$published_tag" |
+              jq -e --arg tag "$published_tag" --arg archive "sha256:$checksum" --arg sidecar "sha256:$sidecar_checksum" '
+                .tag_name == $tag and .draft == false and .prerelease == false and
+                any(.assets[]; .name == "ReallyMeCoseFFI.xcframework.zip" and .state == "uploaded" and .digest == $archive) and
+                any(.assets[]; .name == "ReallyMeCoseFFI.xcframework.checksum" and .state == "uploaded" and .digest == $sidecar)
+              ' >/dev/null; then
+              test "$(git ls-remote --refs origin "refs/tags/$published_tag" | cut -f1)" = "$tag_target"
+              exit 0
+            fi
+          done
+          echo "::error::GitHub release assets do not match the verified Swift package"
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.verify-release-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ inputs.version }}

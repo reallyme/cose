@@ -165,17 +165,15 @@ fn add_ml_dsa<P: MlDsaParams>(
         cose_sign1_hex: hex::encode(&sign1),
         expected_error: None,
     });
-    if algorithm == Algorithm::MlDsa44 {
-        add_ml_dsa_negative_cases(
-            name,
-            &kid_hex,
-            &public_key_hex,
-            &private_key_seed_hex,
-            &payload,
-            &sign1,
-            sign1_cases,
-        )?;
-    }
+    add_ml_dsa_negative_cases(
+        name,
+        &kid_hex,
+        &public_key_hex,
+        &private_key_seed_hex,
+        &payload,
+        &sign1,
+        sign1_cases,
+    )?;
     key_cases.push(key_case(algorithm, name, seed_bytes, &public)?);
     Ok(())
 }

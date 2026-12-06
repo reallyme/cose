@@ -42,6 +42,15 @@ fn dispatch_operation(
     };
 
     match &mut operation {
+        cose_operation_request::Operation::Sign1PrepareExternal(request) => {
+            super::sign1::external::prepare(core::mem::take(&mut **request))
+        }
+        cose_operation_request::Operation::Sign1FinishExternal(request) => {
+            super::sign1::external::finish(core::mem::take(&mut **request))
+        }
+        cose_operation_request::Operation::Sign1VerifyExternal(request) => {
+            super::sign1::external::verify(core::mem::take(&mut **request))
+        }
         cose_operation_request::Operation::RsaSign1Verify(request) => {
             super::rsa_sign1::verify(core::mem::take(&mut **request))
         }

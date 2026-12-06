@@ -377,6 +377,15 @@ pub mod cose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::RsaSign1Verify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Sign1PrepareExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1FinishExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1VerifyExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignCreate(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::SignVerify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::CounterSignatureCreate(value) => {
@@ -540,6 +549,21 @@ pub mod cose_operation_request {
         RsaSign1Verify(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::CoseRsaSign1VerifyRequestView<'a>,
+            >,
+        ),
+        Sign1PrepareExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1PrepareExternalRequestView<'a>,
+            >,
+        ),
+        Sign1FinishExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1FinishExternalRequestView<'a>,
+            >,
+        ),
+        Sign1VerifyExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1VerifyProfileRequestView<'a>,
             >,
         ),
         SignCreate(
@@ -801,6 +825,15 @@ pub mod cose_operation_result {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::RsaSign1Verify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Sign1PrepareExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1FinishExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1VerifyExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignCreate(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::SignVerify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::CounterSignatureCreate(value) => {
@@ -964,6 +997,23 @@ pub mod cose_operation_result {
         RsaSign1Verify(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::CoseRsaSign1VerifyResultView<'a>,
+            >,
+        ),
+        Sign1PrepareExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1SignatureStructureResultView<
+                    'a,
+                >,
+            >,
+        ),
+        Sign1FinishExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1CreateResultView<'a>,
+            >,
+        ),
+        Sign1VerifyExternal(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CoseSign1X5ChainResultView<'a>,
             >,
         ),
         SignCreate(

@@ -662,6 +662,15 @@ pub mod cose_operation_request {
             ::buffa::alloc::boxed::Box<super::super::super::CoseSign1SignatureStructureRequest>,
         ),
         RsaSign1Verify(::buffa::alloc::boxed::Box<super::super::super::CoseRsaSign1VerifyRequest>),
+        Sign1PrepareExternal(
+            ::buffa::alloc::boxed::Box<super::super::super::CoseSign1PrepareExternalRequest>,
+        ),
+        Sign1FinishExternal(
+            ::buffa::alloc::boxed::Box<super::super::super::CoseSign1FinishExternalRequest>,
+        ),
+        Sign1VerifyExternal(
+            ::buffa::alloc::boxed::Box<super::super::super::CoseSign1VerifyProfileRequest>,
+        ),
         SignCreate(::buffa::alloc::boxed::Box<super::super::super::CoseSignCreateRequest>),
         SignVerify(::buffa::alloc::boxed::Box<super::super::super::CoseSignVerifyRequest>),
         CounterSignatureCreate(
@@ -767,6 +776,15 @@ pub mod cose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::RsaSign1Verify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Sign1PrepareExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1FinishExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1VerifyExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignCreate(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::SignVerify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::CounterSignatureCreate(value) => {
@@ -961,6 +979,30 @@ pub mod cose_operation_request {
         for ::core::option::Option<Operation>
     {
         fn from(v: super::super::super::CoseRsaSign1VerifyRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CoseSign1PrepareExternalRequest> for Operation {
+        fn from(v: super::super::super::CoseSign1PrepareExternalRequest) -> Self {
+            Self::Sign1PrepareExternal(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CoseSign1PrepareExternalRequest>
+        for ::core::option::Option<Operation>
+    {
+        fn from(v: super::super::super::CoseSign1PrepareExternalRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CoseSign1FinishExternalRequest> for Operation {
+        fn from(v: super::super::super::CoseSign1FinishExternalRequest) -> Self {
+            Self::Sign1FinishExternal(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CoseSign1FinishExternalRequest>
+        for ::core::option::Option<Operation>
+    {
+        fn from(v: super::super::super::CoseSign1FinishExternalRequest) -> Self {
             Self::Some(Operation::from(v))
         }
     }
@@ -1299,6 +1341,15 @@ pub mod cose_operation_request {
                 Self::RsaSign1Verify(v) => {
                     map.serialize_entry("rsaSign1Verify", &**v)?;
                 }
+                Self::Sign1PrepareExternal(v) => {
+                    map.serialize_entry("sign1PrepareExternal", &**v)?;
+                }
+                Self::Sign1FinishExternal(v) => {
+                    map.serialize_entry("sign1FinishExternal", &**v)?;
+                }
+                Self::Sign1VerifyExternal(v) => {
+                    map.serialize_entry("sign1VerifyExternal", &**v)?;
+                }
                 Self::SignCreate(v) => {
                     map.serialize_entry("signCreate", &**v)?;
                 }
@@ -1498,6 +1549,13 @@ pub mod cose_operation_result {
             ::buffa::alloc::boxed::Box<super::super::super::CoseSign1SignatureStructureResult>,
         ),
         RsaSign1Verify(::buffa::alloc::boxed::Box<super::super::super::CoseRsaSign1VerifyResult>),
+        Sign1PrepareExternal(
+            ::buffa::alloc::boxed::Box<super::super::super::CoseSign1SignatureStructureResult>,
+        ),
+        Sign1FinishExternal(::buffa::alloc::boxed::Box<super::super::super::CoseSign1CreateResult>),
+        Sign1VerifyExternal(
+            ::buffa::alloc::boxed::Box<super::super::super::CoseSign1X5ChainResult>,
+        ),
         SignCreate(::buffa::alloc::boxed::Box<super::super::super::CoseMessageCreateResult>),
         SignVerify(::buffa::alloc::boxed::Box<super::super::super::CoseSignVerifyResult>),
         CounterSignatureCreate(
@@ -1589,6 +1647,15 @@ pub mod cose_operation_result {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::RsaSign1Verify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Sign1PrepareExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1FinishExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Sign1VerifyExternal(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignCreate(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::SignVerify(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::CounterSignatureCreate(value) => {
@@ -1699,30 +1766,6 @@ pub mod cose_operation_result {
         for ::core::option::Option<Result>
     {
         fn from(v: super::super::super::CoseSuiteInfoResult) -> Self {
-            Self::Some(Result::from(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::CoseSign1X5ChainResult> for Result {
-        fn from(v: super::super::super::CoseSign1X5ChainResult) -> Self {
-            Self::Sign1VerifyX5chain(::buffa::alloc::boxed::Box::new(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::CoseSign1X5ChainResult>
-        for ::core::option::Option<Result>
-    {
-        fn from(v: super::super::super::CoseSign1X5ChainResult) -> Self {
-            Self::Some(Result::from(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::CoseSign1SignatureStructureResult> for Result {
-        fn from(v: super::super::super::CoseSign1SignatureStructureResult) -> Self {
-            Self::Sign1SignatureStructure(::buffa::alloc::boxed::Box::new(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::CoseSign1SignatureStructureResult>
-        for ::core::option::Option<Result>
-    {
-        fn from(v: super::super::super::CoseSign1SignatureStructureResult) -> Self {
             Self::Some(Result::from(v))
         }
     }
@@ -1926,6 +1969,15 @@ pub mod cose_operation_result {
                 }
                 Self::RsaSign1Verify(v) => {
                     map.serialize_entry("rsaSign1Verify", &**v)?;
+                }
+                Self::Sign1PrepareExternal(v) => {
+                    map.serialize_entry("sign1PrepareExternal", &**v)?;
+                }
+                Self::Sign1FinishExternal(v) => {
+                    map.serialize_entry("sign1FinishExternal", &**v)?;
+                }
+                Self::Sign1VerifyExternal(v) => {
+                    map.serialize_entry("sign1VerifyExternal", &**v)?;
                 }
                 Self::SignCreate(v) => {
                     map.serialize_entry("signCreate", &**v)?;
