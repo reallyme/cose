@@ -14,9 +14,10 @@ wasm-opt = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[dependencies]
-js-sys = { workspace = true }
+# A host workspace check must not enable the browser crypto backend.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
 buffa = { workspace = true }
+js-sys = { workspace = true }
 reallyme-cose = { version = "^0.5.3", path = "../cose", default-features = false, features = ["wasm", "wire"] }
 wasm-bindgen = { workspace = true }
 zeroize = { workspace = true }

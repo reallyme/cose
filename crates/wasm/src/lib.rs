@@ -4,6 +4,7 @@
 //! WebAssembly transport for the generated ReallyMe COSE operation contract.
 
 #![forbid(unsafe_code)]
+#![cfg(target_arch = "wasm32")]
 
 mod operation;
 
