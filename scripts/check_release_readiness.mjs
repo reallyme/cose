@@ -1089,7 +1089,7 @@ assertCargoMetadataPolicy({
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.5.4",
+          requirement: "^0.5.5",
           source: "registry",
           defaultFeatures: false,
         },
