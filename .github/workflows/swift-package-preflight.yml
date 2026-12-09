@@ -85,7 +85,7 @@ jobs:
         run: node .release-readiness/scripts/run-consumer-check.mjs --release-packages
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -148,7 +148,7 @@ jobs:
 
       - name: Check Swift Build toolchain
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.4.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
           swift --version
 

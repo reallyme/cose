@@ -56,8 +56,8 @@ jobs:
         run: |
           cargo install --locked --version '=4.1.2' cargo-ndk
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" "platforms;android-37.0" "ndk;29.0.14206865" "emulator" "system-images;android-36;google_apis;x86_64"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >>"$GITHUB_ENV"
+          "$sdkmanager" "platforms;android-37.0" "ndk;30.0.16248370" "emulator" "system-images;android-36;google_apis;x86_64"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >>"$GITHUB_ENV"
           archive="$RUNNER_TEMP/gradle-9.9.3-bin.zip"
           curl --fail --silent --show-error --location --retry 3 --max-time 300 \
             https://services.gradle.org/distributions/gradle-9.9.3-bin.zip --output "$archive"

@@ -138,9 +138,9 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Select Xcode 26.4 for Swift verification
+      - name: Select Xcode 26.6 for Swift verification
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.4.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           swift --version
 
       - name: Verify publication privacy
@@ -203,9 +203,9 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Select Xcode 26.4 for Swift release
+      - name: Select Xcode 26.6 for Swift release
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.4.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           swift --version
 
       - name: Authenticate release-readiness package
