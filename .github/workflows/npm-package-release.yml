@@ -1,0 +1,138 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: npm Package Release
+run-name: Publish npm ${{ inputs.version }} ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version from the successful package preflight
+        required: true
+        type: string
+      source_sha:
+        description: Full source SHA from this ecosystem's successful package preflight
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-package-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+
+jobs:
+  verify-release-sha:
+    name: Verify release source and evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      release_sha: ${{ inputs.source_sha }}
+      preflight_run_id: ${{ steps.candidate.outputs.preflight_run_id }}
+      package_artifact_ids: ${{ steps.candidate.outputs.package_artifact_ids }}
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Enforce repository privacy
+        run: python3 scripts/check_repository_privacy.py --index --history
+
+      - name: Install release Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '26'
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
+      - name: Verify release candidate
+        id: candidate
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: v${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-release npm publish "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+
+  publish:
+    name: publish verified npm package
+    needs: verify-release-sha
+    runs-on: ubuntu-24.04
+    environment: npm-release
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-release-sha.outputs.release_sha }}
+          persist-credentials: false
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '26'
+          registry-url: https://registry.npmjs.org
+      - name: Download verified package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: ${{ needs.verify-release-sha.outputs.preflight_run_id }}
+          artifact-ids: ${{ needs.verify-release-sha.outputs.package_artifact_ids }}
+          github-token: ${{ github.token }}
+          path: build/npm
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: build/npm/
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+      - name: Promote exact verified npm tarball
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "::error::NPM_TOKEN is required"
+            exit 1
+          fi
+          cd build/npm
+          sha256sum --check "reallyme-cose-${RELEASE_VERSION}.tgz.sha256"
+          npm publish "reallyme-cose-${RELEASE_VERSION}.tgz" --ignore-scripts --provenance --access public

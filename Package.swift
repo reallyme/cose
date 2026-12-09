@@ -4,8 +4,8 @@
 
 import PackageDescription
 
-let packageVersion = "0.5.2"
-let ffiArtifactChecksum = "a396d13abd4f669de61d2ab907e7425ec59558d86c3eae009a2b882f53ec21f8"
+let packageVersion = "0.5.3"
+let ffiArtifactChecksum = "52d4e0ccdcbd85b0e3dcfd4884feea5499be838c63c6897ad702569982234b66"
 let ffiArtifactLocalPathOverride = ""
 let localBuildPath =
     Context.environment["REALLYME_COSE_SWIFTPM_USE_LOCAL"] == "1" ? "build/swift/ReallyMeCoseFFI.xcframework" : ""

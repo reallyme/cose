@@ -1,0 +1,65 @@
+{
+  "name": "@reallyme/cose",
+  "version": "0.5.3",
+  "description": "COSE for TypeScript through the ReallyMe Rust/WebAssembly protobuf contract.",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reallyme/cose.git",
+    "directory": "packages/ts"
+  },
+  "homepage": "https://github.com/reallyme/cose#readme",
+  "bugs": {
+    "url": "https://github.com/reallyme/cose/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./proto": {
+      "types": "./dist/generated/reallyme/cose/v1/cose_pb.d.ts",
+      "default": "./dist/generated/reallyme/cose/v1/cose_pb.js"
+    },
+    "./wasm/reallyme_cose_wasm.js": {
+      "types": "./dist/wasm/reallyme_cose_wasm.d.ts",
+      "default": "./dist/wasm/reallyme_cose_wasm.js"
+    },
+    "./wasm/reallyme_cose_wasm_bg.wasm": {
+      "default": "./dist/wasm/reallyme_cose_wasm_bg.wasm"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/clean-dist.mjs && npm run build:wasm && tsc",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "generate": "node scripts/generate-proto.mjs",
+    "generate:check": "node scripts/generate-proto.mjs --check",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "pack:test": "node scripts/test-package.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

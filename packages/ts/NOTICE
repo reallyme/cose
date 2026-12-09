@@ -1,0 +1,24 @@
+SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+
+
+ReallyMe COSE
+Copyright © 2026 ReallyMe Technologies Limited. All rights reserved.
+
+This software is developed by ReallyMe Technologies Limited and licensed under either the MIT
+License or the Apache License, Version 2.0, at your option. See LICENSE.
+
+ReallyMe COSE uses reallyme-crypto, reallyme-codec, and other third-party
+Rust dependencies. Those dependencies retain their own license terms;
+consult their package manifests and license files. Cargo.lock records the
+resolved dependency versions, and deny.toml defines the dependency policy.
+
+The repository uses ReallyMe Release Readiness from an immutable revision of
+reallyme/release-readiness through scripts/run_pinned_release_readiness.mjs.
+That upstream tooling is licensed under MIT OR Apache-2.0 and is not included
+in either published crate.
+
+The protobuf crate includes unmodified Buffa option descriptors under proto/buffa.
+Those descriptors are licensed under Apache-2.0; their license is bundled there.
+
+This NOTICE file is informational and does not modify the license terms in
+LICENSE or any third-party dependency license.

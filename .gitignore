@@ -54,3 +54,5 @@ npm-debug.log*
 # Python repository tooling
 __pycache__/
 *.pyc
+
+/packages/ts/dist/

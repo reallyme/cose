@@ -79,6 +79,9 @@ jobs:
           path: .release-readiness
           persist-credentials: false
 
+      - name: Install pinned TypeScript protobuf generator
+        run: npm ci --prefix packages/ts --ignore-scripts
+
       - name: Check release readiness generated freshness
         run: node .release-readiness/scripts/run-consumer-check.mjs --generated-freshness
 

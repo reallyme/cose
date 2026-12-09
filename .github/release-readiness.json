@@ -30,6 +30,9 @@
         "crates/"
       ],
       "mode": "manual"
+    },
+    "wasm": {
+      "workflow": "npm-package-ci.yml"
     }
   },
   "release": {
@@ -44,14 +47,32 @@
     "swift": {
       "preflight": "swift-package-preflight.yml",
       "publish": "swift-package-release.yml",
-      "artifacts": ["swift-xcframework-{version}-{sha}"],
+      "artifacts": [
+        "swift-xcframework-{version}-{sha}"
+      ],
       "tagJob": "swift-release"
     },
     "maven": {
       "preflight": "kotlin-android-package-preflight.yml",
       "publish": "kotlin-android-package-release.yml",
-      "artifacts": ["maven-jvm-{version}-{sha}", "maven-android-{version}-{sha}"],
-      "manifests": ["packages/kotlin/build.gradle.kts", "packages/kotlin-android/build.gradle.kts"]
+      "artifacts": [
+        "maven-jvm-{version}-{sha}",
+        "maven-android-{version}-{sha}"
+      ],
+      "manifests": [
+        "packages/kotlin/build.gradle.kts",
+        "packages/kotlin-android/build.gradle.kts"
+      ]
+    },
+    "npm": {
+      "preflight": "npm-package-preflight.yml",
+      "publish": "npm-package-release.yml",
+      "artifacts": [
+        "reallyme-cose-npm-{version}-{sha}"
+      ],
+      "manifests": [
+        "packages/ts/package.json"
+      ]
     }
   }
 }

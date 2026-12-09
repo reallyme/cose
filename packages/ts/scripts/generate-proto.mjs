@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const output = resolve(root, "packages/ts/src/generated");
+const plugin = resolve(root, "packages/ts/node_modules/.bin/protoc-gen-es");
+const checking = process.argv.includes("--check");
+const stage = mkdtempSync(join(tmpdir(), "cose-typescript-proto-"));
+const files = (directory) =>
+  readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath.slice(directory.length), entry.name))
+    .sort();
+
+try {
+  if (execFileSync("buf", ["--version"], { encoding: "utf8" }).trim() !== "1.76.0" ||
+      execFileSync(plugin, ["--version"], { encoding: "utf8" }).trim() !== "protoc-gen-es v2.17.0") {
+    process.stderr.write("COSE protobuf generation requires Buf 1.76.0 and protoc-gen-es 2.17.0.\n");
+    process.exitCode = 1;
+  } else {
+    const template = {
+      version: "v2",
+      plugins: [{ local: plugin, out: stage, opt: ["target=ts", "import_extension=js"], include_imports: true }],
+    };
+    execFileSync("buf", [
+      "generate", "--path", "crates/proto/proto/reallyme", "--template", JSON.stringify(template),
+    ], { cwd: root, stdio: "inherit" });
+    const actual = files(stage);
+    for (const file of actual) {
+      const path = join(stage, file);
+      // Preserve generator output with a single terminal newline.
+      writeFileSync(path, readFileSync(path, "utf8").trimEnd() + "\n");
+    }
+    if (checking) {
+      if (JSON.stringify(actual) !== JSON.stringify(files(output)) ||
+          actual.some((path) => !readFileSync(join(stage, path)).equals(readFileSync(join(output, path))))) {
+        process.stderr.write("Regenerate the COSE TypeScript protobuf bindings.\n");
+        process.exitCode = 1;
+      }
+    } else {
+      rmSync(output, { recursive: true, force: true });
+      cpSync(stage, output, { recursive: true });
+    }
+  }
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}

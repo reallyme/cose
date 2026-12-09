@@ -1,0 +1,236 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: npm Package Preflight
+
+run-name: Preflight npm ${{ inputs.version }} ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without a leading v
+        required: true
+        type: string
+        default: 0.5.3
+      source_sha:
+        description: Full source commit SHA on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-package-preflight-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  WASM_BINDGEN_CLI_VERSION: 0.2.130
+  WASM_PACK_VERSION: 0.15.1
+
+jobs:
+  verify:
+    outputs:
+      release_sha: ${{ inputs.source_sha }}
+    name: Verify release source and evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Validate source selection
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
+      - name: Reject private files in release source history
+        run: python3 scripts/check_repository_privacy.py --index --history
+
+      - name: Enforce package release policy
+        run: node .release-readiness/scripts/run-consumer-check.mjs --release-packages
+
+      - name: Install dependency maintenance tools
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+
+      - name: Install cargo-outdated
+        run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked
+
+      - name: Verify release candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: v${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-release npm preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-readiness-ci.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Record verified CI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-readiness-ci-${{ github.run_attempt }}-${{ steps.candidate.outputs.ci_run_id }}
+          path: ${{ runner.temp }}/release-readiness-ci.json
+          if-no-files-found: error
+          retention-days: 30
+
+  npm-package:
+    name: npm package preflight
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '26'
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: wasm-pack@${{ env.WASM_PACK_VERSION }}
+      - name: Install wasm-bindgen-cli
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
+      - name: Install TypeScript dependencies
+        run: npm ci --prefix packages/ts --ignore-scripts
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+      - name: Test the TypeScript package and WASM
+        run: npm --prefix packages/ts test
+      - name: Build immutable npm tarball
+        working-directory: packages/ts
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p ../../build/npm
+          npm pack --ignore-scripts --pack-destination ../../build/npm
+          artifact="../../build/npm/reallyme-cose-${RELEASE_VERSION}.tgz"
+          if [ ! -f "${artifact}" ]; then
+            echo "::error::npm did not create the expected tarball"
+            exit 1
+          fi
+          cd ../../build/npm
+          sha256sum "reallyme-cose-${RELEASE_VERSION}.tgz" > "reallyme-cose-${RELEASE_VERSION}.tgz.sha256"
+      - name: Test the exact tarball as a consumer
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: npm --prefix packages/ts run pack:test -- "$PWD/build/npm/reallyme-cose-${RELEASE_VERSION}.tgz"
+
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: |
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz.sha256
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies npm "$PUBLICATION_PATH"
+
+      - name: Verify publication privacy
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: |
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz.sha256
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Upload immutable npm tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reallyme-cose-npm-${{ inputs.version }}-${{ needs.verify.outputs.release_sha }}
+          path: |
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz
+            build/npm/reallyme-cose-${{ inputs.version }}.tgz.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Show release form inputs
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          VERSION_PATTERN: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          SHA_PATTERN: '^[0-9a-f]{40}$'
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || "$GITHUB_REF" != refs/heads/main ||
+                "$SOURCE_SHA" != "$GITHUB_SHA" || ! "$SOURCE_SHA" =~ $SHA_PATTERN ||
+                ! "$RELEASE_VERSION" =~ $VERSION_PATTERN ||
+                ! "$GITHUB_REPOSITORY" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ ]]; then
+            echo "::warning::Cannot show release inputs without a matching preflight dispatch on main." >&2
+            exit 0
+          fi
+          if [[ -z "$GITHUB_STEP_SUMMARY" ]]; then
+            echo "::warning::GitHub Actions did not provide a job summary file." >&2
+            exit 0
+          fi
+          if ! printf '%s\n' '## Release form inputs' '' \
+              'After this preflight succeeds, run this command to dispatch publish with both inputs set.' '' \
+              '```sh' "gh workflow run npm-package-release.yml --repo github.com/$GITHUB_REPOSITORY --ref main -f version=$RELEASE_VERSION -f source_sha=$SOURCE_SHA" '```' '' \
+              'Copy these values into the release form for this ecosystem once the preflight run succeeds.' '' \
+              '**Version**' '```text' "$RELEASE_VERSION" '```' '' \
+              '**Source SHA**' '```text' "$SOURCE_SHA" '```' >>"$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Could not write release inputs to the GitHub Actions summary." >&2
+          fi

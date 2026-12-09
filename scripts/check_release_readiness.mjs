@@ -44,6 +44,7 @@ const {
   assertCargoMetadataPolicy,
   assertSpdxHeaders,
   assertRustSourcePolicy,
+  assertTypeScriptSourcePolicy,
   assertSwiftSourcePolicy,
   assertKotlinSourcePolicy,
 } = createReleaseReadinessContext({
@@ -118,7 +119,20 @@ assertKotlinSourcePolicy({
   verification: [{ roles: ["format", "static-analysis", "compile", "test"], command: process.execPath,
     args: ["scripts/check_mobile_ci.mjs", "android"] }],
 });
-// Generated sources are covered by their crate's bundled license text.
+const npmCi = ".github/workflows/npm-package-ci.yml";
+assertWorkflowRunStep(npmCi, "Check TypeScript", "npm --prefix packages/ts run typecheck");
+assertWorkflowRunStep(npmCi, "Test the TypeScript package and WASM", "npm --prefix packages/ts test");
+assertTypeScriptSourcePolicy({
+  roots: ["packages/ts/src"],
+  generatedPrefixes: ["packages/ts/src/generated"],
+  tsconfigPaths: ["packages/ts/tsconfig.json"],
+  staticAnalysis: { files: [{
+    path: "packages/ts/tsconfig.json",
+    required: ['"noImplicitReturns": true', '"noUnusedLocals": true', '"noUnusedParameters": true'],
+  }] },
+  verification: [{ roles: ["typecheck", "lint", "test"], command: process.execPath, args: ["--version"] }],
+});
+// Generated sources are covered by their package's bundled license text.
 assertSpdxHeaders({
   extensions: [".rs", ".mjs", ".js", ".sh", ".py"],
   names: [],
@@ -144,7 +158,7 @@ assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.5.2";
+const expectedVersion = "0.5.3";
 const historicalPlatformScopeVersion = "0.5.2";
 const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
@@ -206,8 +220,8 @@ if (!isDeepStrictEqual(platformScope, expectedPlatformScope)) {
 const forbiddenPlatformPaths = /^(?:sdk[s]?\/|crates\/(?:jni|reallyme-cose-ffi|reallyme-cose-jni)\/|crates\/cose\/src\/(?:ffi|jni)(?:\/|\.rs$))/u;
 for (const trackedFile of loadTrackedFiles()) {
   if (forbiddenPlatformPaths.test(trackedFile) ||
-      (trackedFile.startsWith("packages/") && !/^packages\/(?:swift|kotlin(?:-android)?)\//u.test(trackedFile))) {
-    fail(trackedFile + " is outside the approved mobile adapter layout");
+      (trackedFile.startsWith("packages/") && !/^packages\/(?:swift|kotlin(?:-android)?|ts)\//u.test(trackedFile))) {
+    fail(trackedFile + " is outside the approved package layout");
   }
 }
 
@@ -258,8 +272,10 @@ for (const workflow of loadTrackedFiles()) {
 }
 
 assertContains("Cargo.toml", 'default-members = ["crates/cose"]');
-assertContains("Cargo.toml", 'members = ["crates/cose", "crates/proto", "crates/ffi"]');
+assertContains("Cargo.toml", 'members = ["crates/cose", "crates/proto", "crates/ffi", "crates/wasm"]');
 assertContains("crates/ffi/Cargo.toml", "publish = false");
+assertContains("crates/wasm/Cargo.toml", "publish = false");
+assertContains("crates/wasm/Cargo.toml", "workspace = true");
 assertContains("crates/ffi/Cargo.toml", "workspace = true");
 assertContains("Cargo.toml", 'repository = "https://github.com/reallyme/cose"');
 assertNotMatches("Cargo.toml", /^\[package\]$/mu, "a package at the workspace root");
@@ -278,7 +294,7 @@ assertContains("crates/cose/Cargo.toml", '"dep:serde"');
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
-  'reallyme-codec = { version = "^0.4.7", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
+  'reallyme-codec = { version = "^0.4.8", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
@@ -290,8 +306,8 @@ assertContains(
   "Cargo.toml",
   `reallyme-cose-proto = { version = "^${expectedVersion}", path = "crates/proto", default-features = false }`,
 );
-assertContains("Cargo.toml", 'serde = { version = "^1.0.229", features = ["derive"] }');
-assertContains("Cargo.toml", 'serde_json = "^1.0.154"');
+assertContains("Cargo.toml", 'serde = { version = "^1.0.230", features = ["derive"] }');
+assertContains("Cargo.toml", 'serde_json = "^1.0.157"');
 assertContains("Cargo.toml", 'allocation-counter = "0.8.1"');
 assertContains("Cargo.toml", 'criterion = "0.8.2"');
 assertContains("crates/cose/Cargo.toml", 'name = "operation_performance"');
@@ -987,6 +1003,20 @@ for (const workflow of [
 }
 assertContains("scripts/maven-central-bundle.local.sh", "scripts/stage-maven-central-bundle.sh");
 assertContains("Package.swift", `let packageVersion = "${expectedVersion}"`);
+assertContains("crates/wasm/Cargo.toml", `version = "${expectedVersion}"`);
+const npmPackage = readJson("packages/ts/package.json");
+const npmLock = readJson("packages/ts/package-lock.json");
+if (npmPackage.name !== "@reallyme/cose" || npmPackage.version !== expectedVersion ||
+    npmLock.packages?.[""]?.name !== npmPackage.name ||
+    npmLock.packages?.[""]?.version !== expectedVersion) {
+  fail("npm package and lockfile must match the COSE release version");
+}
+assertContains(".github/workflows/npm-package-release.yml", "digest-mismatch: error");
+assertContains(".github/workflows/npm-package-release.yml", "sha256sum --check");
+assertNotContains(".github/workflows/npm-package-preflight.yml", "npm publish");
+if (generatedFreshnessMode) {
+  runCommands([["npm", ["--prefix", "packages/ts", "run", "generate:check"]]]);
+}
 runCommands([["node", ["scripts/generate_mobile_errors.mjs", "--check"]]]);
 assertContains("scripts/publish_crates_in_order.mjs", "Publish order");
 assertContains("scripts/publish_crates_in_order.mjs", "workspace publish dependency cycle");
@@ -1053,13 +1083,13 @@ assertCargoMetadataPolicy({
       dependencies: [
         {
           name: "reallyme-codec",
-          requirement: "^0.4.7",
+          requirement: "^0.4.8",
           source: "registry",
           defaultFeatures: false,
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.5.3",
+          requirement: "^0.5.4",
           source: "registry",
           defaultFeatures: false,
         },

@@ -1,6 +1,6 @@
 [package]
 name = "reallyme-cose-ffi"
-version = "0.5.2"
+version = "0.5.3"
 description = "Native bridge for the ReallyMe COSE Swift and Kotlin packages."
 edition.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,7 @@ jvm-jni = ["native", "dep:jni"]
 buffa.workspace = true
 jni = { workspace = true, optional = true }
 reallyme-codec = { workspace = true, optional = true }
-reallyme-cose = { version = "^0.5.2", path = "../cose", default-features = false, optional = true }
+reallyme-cose = { version = "^0.5.3", path = "../cose", default-features = false, optional = true }
 reallyme-crypto = { workspace = true, features = ["native", "dispatch", "p256", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87"], optional = true }
 zeroize.workspace = true
 

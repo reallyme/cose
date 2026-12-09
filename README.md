@@ -43,7 +43,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.5.2", features = ["wire"] }
+reallyme-cose = { version = "0.5.3", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -135,7 +135,7 @@ This example generates its key pair with `reallyme-crypto`, so add that direct
 dependency alongside `reallyme-cose`:
 
 ```toml
-reallyme-crypto = { version = "0.5.3", default-features = false, features = ["native", "dispatch", "ed25519"] }
+reallyme-crypto = { version = "0.5.4", default-features = false, features = ["native", "dispatch", "ed25519"] }
 ```
 
 ```rust
@@ -796,12 +796,12 @@ not an npm package. The exact artifact scope is recorded in
 
 ## Mobile COSE Sign1
 
-Starting with `0.5.2`, `ReallyMeCose` for SwiftPM, `me.really:cose-android` for
+`ReallyMeCose` for SwiftPM, `me.really:cose-android` for
 Android, and `me.really:cose` for the desktop JVM expose Sign1 for
 ES256, ML-DSA-44, ML-DSA-65, and ML-DSA-87.
 Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
 with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
-`testRuntimeOnly("me.really:cose:0.5.2")` to supply JNI without adding desktop
+`testRuntimeOnly("me.really:cose:0.5.3")` to supply JNI without adding desktop
 libraries to the APK. Host tests supply their own `CoseES256Signer`.
 
 Signing supports external AAD and opt-in COSE tag 18. Verification requires
@@ -856,10 +856,21 @@ keychain, with ad hoc signing as the default.
 Kotlin Android Package Preflight retains the emulator-tested AAR and assembles
 the desktop JAR from JNI libraries tested on macOS and Linux. After preflight
 succeeds, check out its source SHA and run
-`./scripts/maven-central-bundle.local.sh 0.5.2 <source-sha>` with
+`./scripts/maven-central-bundle.local.sh 0.5.3 <source-sha>` with
 `MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script verifies the
 retained artifacts, signs them using the local GPG key, and prints the path to the
 ZIP for manual upload in the Maven Central Portal.
+
+### TypeScript and WebAssembly
+
+`@reallyme/cose` exposes the generated COSE operation contract and a bundled
+WASM provider for Node.js and browsers. The same Rust operation implementation
+handles the binary protobuf and strict ProtoJSON input lanes. Install with
+`npm install @reallyme/cose` and see the [package usage](packages/ts/README.md)
+for initialization and external COSE_Sign1 signing.
+
+npm Package Preflight builds the provider, tests the packed tarball, and
+retains that tarball with its digest for npm Package Release.
 
 ## Development Checks
 
@@ -910,7 +921,7 @@ The [formal verification guide](https://github.com/reallyme/cose/blob/main/docs/
 documents the Kani checks, their input bounds, and how to run them locally.
 
 Release readiness requires crates.io dependencies for the published ReallyMe
-foundational crates: `reallyme-crypto` `^0.5.3` and `reallyme-codec` `^0.4.7`.
+foundational crates: `reallyme-crypto` `^0.5.4` and `reallyme-codec` `^0.4.8`.
 Local `../crypto` or `../codec` path dependencies are not accepted for release.
 
 The package preflight verifies the requested release commit and crate version,
