@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-plugins { id("com.android.application") version "9.5.3" }
+plugins {
+    id("com.android.application") version "9.5.3"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+}
 
 dependencyLocking {
     lockMode = LockMode.STRICT
@@ -9,9 +12,25 @@ dependencyLocking {
     ignoredDependencies.add("me.really:cose-android")
 }
 
-val releaseDependencyClasspaths =
-    setOf("releaseCompileClasspath", "releaseLintChecksClasspath", "releaseRuntimeClasspath")
-configurations.matching { it.name in releaseDependencyClasspaths }.configureEach {
+ktlint {
+    version.set("2.0.0")
+    // This packaged instrumentation app keeps its test code apart from SDK sources.
+    kotlinScriptAdditionalPaths {
+        include(fileTree("src/runtimeTest/kotlin") { include("**/*.kt") })
+    }
+}
+
+val lockedConfigurations =
+    setOf(
+        "ktlint",
+        "ktlintBaselineReporter",
+        "ktlintReporter",
+        "ktlintRuleset",
+        "releaseCompileClasspath",
+        "releaseLintChecksClasspath",
+        "releaseRuntimeClasspath",
+    )
+configurations.matching { it.name in lockedConfigurations }.configureEach {
     resolutionStrategy.activateDependencyLocking()
 }
 

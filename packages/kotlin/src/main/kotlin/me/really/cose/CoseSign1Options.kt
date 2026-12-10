@@ -7,13 +7,9 @@ import java.nio.ByteBuffer
 
 /** A protected RFC 9596 typ. */
 public sealed interface CoseSign1Type {
-    public data class MediaType(
-        public val value: String,
-    ) : CoseSign1Type
+    public data class MediaType(public val value: String) : CoseSign1Type
 
-    public data class ContentFormat(
-        public val value: ULong,
-    ) : CoseSign1Type
+    public data class ContentFormat(public val value: ULong) : CoseSign1Type
 }
 
 /** The certificate chain is leaf-first DER and goes in the protected header. */
@@ -77,9 +73,7 @@ public class CosePreparedSign1 internal constructor(
     }
 }
 
-internal enum class Sign1Phase(
-    val selector: Int,
-) {
+internal enum class Sign1Phase(val selector: Int) {
     PREPARE(0),
     FINISH(1),
     VERIFY(2),
@@ -121,14 +115,13 @@ internal fun encodeSign1Fields(fields: List<ByteArray>): ByteArray {
 internal fun CoseSign1Type?.encodeSign1Type(): Pair<Int, ByteArray> =
     when (this) {
         is CoseSign1Type.MediaType -> HAS_TYPE to value.encodeToByteArray()
-        is CoseSign1Type.ContentFormat -> (HAS_TYPE or NUMERIC_TYPE) to ByteBuffer.allocate(Long.SIZE_BYTES).putLong(value.toLong()).array()
+        is CoseSign1Type.ContentFormat ->
+            (HAS_TYPE or NUMERIC_TYPE) to
+                ByteBuffer.allocate(Long.SIZE_BYTES).putLong(value.toLong()).array()
         null -> 0 to ByteArray(0)
     }
 
-internal fun decodeSign1Result(
-    encoded: ByteArray,
-    detached: Boolean,
-): CoseVerifiedSign1 {
+internal fun decodeSign1Result(encoded: ByteArray, detached: Boolean): CoseVerifiedSign1 {
     val source = ByteBuffer.wrap(encoded)
     if (!source.hasRemaining()) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
     val placement = source.get().toInt()

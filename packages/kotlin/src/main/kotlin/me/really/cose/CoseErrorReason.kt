@@ -7,9 +7,7 @@ package me.really.cose
 
 /** A stable protobuf reason code. Unknown code values survive transport. */
 @JvmInline
-public value class CoseErrorReason(
-    public val number: Int,
-) {
+public value class CoseErrorReason(public val number: Int) {
     public companion object {
         public val UNSPECIFIED: CoseErrorReason = CoseErrorReason(0)
         public val COMMON_CBOR: CoseErrorReason = CoseErrorReason(100)
@@ -72,9 +70,7 @@ public value class CoseErrorReason(
 }
 
 /** Exact COSE registrations supported by the mobile Sign1 facade. */
-public enum class CoseSign1Algorithm(
-    internal val selector: Int,
-) {
+public enum class CoseSign1Algorithm(internal val selector: Int) {
     ES256(201),
     ML_DSA_44(1000),
     ML_DSA_65(1010),

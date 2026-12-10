@@ -21,7 +21,7 @@ if [[ $# == 3 ]]; then
 fi
 mkdir -p build/android/fixture
 cp vectors/{mobile-es256.txt,cose-sign1-pq.json} build/android/fixture/
-gradle --no-daemon -p packages/kotlin-android/consumer assembleRelease \
+packages/kotlin-android/consumer/gradlew --no-daemon -p packages/kotlin-android/consumer ktlintCheck assembleRelease \
   "-PcoseVersion=$1" "-PcoseMavenRepository=$2" "-PcoseFixtureDir=$PWD/build/android/fixture"
 adb="${ANDROID_HOME:?}/platform-tools/adb"
 serial=$("$adb" get-serialno)

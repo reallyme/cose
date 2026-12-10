@@ -10,8 +10,8 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
-const expectedReleaseReadinessVersion = "0.9.17";
-const expectedReleaseReadinessRevision = "a7af720ced150139e99c8655d160c89c25ee6fdc";
+const expectedReleaseReadinessVersion = "0.9.18";
+const expectedReleaseReadinessRevision = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== expectedReleaseReadinessVersion || !releaseReadinessCoreUrl) {
   console.error(`Run the COSE checker through the pinned Release Readiness ${expectedReleaseReadinessVersion} runner.`);
@@ -108,6 +108,13 @@ assertSwiftSourcePolicy({
     args: ["scripts/check_mobile_ci.mjs", "swift"] }],
 });
 assertKotlinSourcePolicy({
+  houseStyle: {
+    gradleBuildFiles: [
+      "packages/kotlin/build.gradle.kts",
+      "packages/kotlin-android/build.gradle.kts",
+      "packages/kotlin-android/consumer/build.gradle.kts",
+    ],
+  },
   roots: ["packages/kotlin-android", "packages/kotlin"],
   configuration: { files: [{
     path: "packages/kotlin-android/build.gradle.kts",

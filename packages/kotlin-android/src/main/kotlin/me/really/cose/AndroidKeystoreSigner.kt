@@ -48,10 +48,7 @@ public class AndroidKeystoreSigner private constructor(
 
     public companion object {
         @Throws(CoseException::class)
-        public fun load(
-            alias: String,
-            protection: Protection,
-        ): AndroidKeystoreSigner =
+        public fun load(alias: String, protection: Protection): AndroidKeystoreSigner =
             keystore {
                 val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
                 val entry = store.getEntry(alias, null) as? KeyStore.PrivateKeyEntry ?: unavailable()

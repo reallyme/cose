@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -135,7 +135,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -241,7 +241,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -250,15 +250,14 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Validate Gradle wrappers
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
       - name: Install Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Install Gradle
-        shell: bash
-        run: bash scripts/install_release_gradle.sh
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -270,7 +269,7 @@ jobs:
         run: bash scripts/build_jvm_native.sh "$PWD/build/jvm/native-resources"
 
       - name: Exercise the host JAR
-        run: gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar -PcoseHostTestOnly=true
+        run: packages/kotlin/gradlew --no-daemon -p packages/kotlin check -PcoseHostTestOnly=true
 
       - name: Verify publication privacy
         shell: bash
@@ -303,7 +302,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -312,15 +311,14 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Validate Gradle wrappers
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
       - name: Install Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Install Gradle
-        shell: bash
-        run: bash scripts/install_release_gradle.sh
 
       - name: Download tested JVM resources
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -339,7 +337,7 @@ jobs:
       - name: Stage and test the complete desktop JAR
         shell: bash
         run: |
-          gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$RUNNER_TEMP/jvm-publication"
+          packages/kotlin/gradlew --no-daemon -p packages/kotlin check publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$RUNNER_TEMP/jvm-publication"
 
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins

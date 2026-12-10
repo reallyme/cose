@@ -29,18 +29,18 @@ switch (process.argv[2]) {
   case "android":
     requireCommands(".github/workflows/android-runtime-gate.yml", "runtime", [
       ["Verify the desktop JVM JAR from an Android host-test classpath", 'bash scripts/build_jvm_native.sh "$PWD/build/jvm/native-resources"'],
-      ["Verify the desktop JVM JAR from an Android host-test classpath", 'gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar -PcoseHostTestOnly=true "-PcoseAndroidAar=$aar"'],
-      ["Check Kotlin formatting and lint rules", "gradle --no-daemon -p packages/kotlin-android ktlintCheck"],
+      ["Verify the desktop JVM JAR from an Android host-test classpath", 'packages/kotlin/gradlew --no-daemon -p packages/kotlin check -PcoseHostTestOnly=true "-PcoseAndroidAar=$aar"'],
+      ["Check Kotlin formatting and lint rules", "packages/kotlin-android/gradlew --no-daemon -p packages/kotlin-android ktlintCheck"],
       ["Build Android native libraries", "bash scripts/build_android_native.sh"],
-      ["Build and seal the exact Android publication", 'gradle --no-daemon -p packages/kotlin-android publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$repository"'],
+      ["Build and seal the exact Android publication", 'packages/kotlin-android/gradlew --no-daemon -p packages/kotlin-android publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$repository"'],
       ["Build and seal the exact Android publication", 'node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies maven "$repository"'],
       ["Verify the minified Android consumer", 'timeout --kill-after=10s 12m bash scripts/test_android_consumer.sh "$version" "$repository"'],
     ]);
     requireCommands(".github/workflows/kotlin-android-package-preflight.yml", "jvm-native", [
-      ["Exercise the host JAR", "gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar -PcoseHostTestOnly=true"],
+      ["Exercise the host JAR", "packages/kotlin/gradlew --no-daemon -p packages/kotlin check -PcoseHostTestOnly=true"],
     ]);
     requireCommands(".github/workflows/kotlin-android-package-preflight.yml", "jvm-package", [
-      ["Stage and test the complete desktop JAR", 'gradle --no-daemon -p packages/kotlin ktlintCheck testPackagedJar publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$RUNNER_TEMP/jvm-publication"'],
+      ["Stage and test the complete desktop JAR", 'packages/kotlin/gradlew --no-daemon -p packages/kotlin check publishReleasePublicationToCandidateRepository "-PcoseMavenRepository=$RUNNER_TEMP/jvm-publication"'],
     ]);
     break;
   default:

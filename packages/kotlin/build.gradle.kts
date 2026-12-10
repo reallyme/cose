@@ -11,6 +11,10 @@ plugins {
     `maven-publish`
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 group = "me.really"
 version = "0.5.3"
 
@@ -37,9 +41,17 @@ tasks.named<Jar>("sourcesJar") {
     exclude("me/really/cose/native/**")
 }
 
-ktlint { version.set("2.0.0") }
+val packagedJarTest = sourceSets.create("packagedJarTest")
+configurations.named(packagedJarTest.implementationConfigurationName) {
+    extendsFrom(configurations.implementation.get())
+}
+configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
+    extendsFrom(configurations.runtimeOnly.get())
+}
 
 dependencies {
+    // The harness compiles against the API and runs against the packaged JAR.
+    add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
     implementation("me.really:crypto") { version { strictly("[0.5.5,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
@@ -110,14 +122,18 @@ val testPackagedJar =
     tasks.register<JavaExec>("testPackagedJar") {
         group = "verification"
         description = "Exercises the packaged JAR through a standalone JVM consumer."
-        dependsOn(tasks.jar, tasks.testClasses)
+        dependsOn(tasks.jar, packagedJarTest.classesTaskName)
         mainClass.set("me.really.cose.JvmConsumerKt")
         if (androidAar.isPresent) {
             dependsOn(extractAndroidClasses)
             // Android's classes precede test runtime dependencies in host tests.
             classpath(hostAndroidClasses.map { it.file("classes.jar") })
         }
-        classpath(tasks.jar.flatMap { it.archiveFile }, sourceSets.test.get().output, configurations.testRuntimeClasspath)
+        classpath(
+            tasks.jar.flatMap { it.archiveFile },
+            packagedJarTest.output,
+            configurations.named(packagedJarTest.runtimeClasspathConfigurationName),
+        )
         javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
         args(file("../../vectors/mobile-es256.txt").absolutePath, file("../../vectors/cose-sign1-pq.json").absolutePath)
     }

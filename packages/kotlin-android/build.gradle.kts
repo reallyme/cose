@@ -7,6 +7,10 @@ plugins {
     `maven-publish`
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 group = "me.really"
 version = "0.5.3"
 
@@ -50,8 +54,6 @@ kotlin {
     explicitApi()
     compilerOptions { allWarningsAsErrors.set(true) }
 }
-
-ktlint { version.set("2.0.0") }
 
 dependencies {
     implementation("me.really:crypto-android") { version { strictly("[0.5.5,0.6.0)") } }

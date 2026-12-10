@@ -50,10 +50,7 @@ public class AndroidCryptoSigner private constructor(
         /** Binds the enrolled uncompressed point to the Crypto SDK's signing handle. */
         @JvmStatic
         @Throws(CoseException::class)
-        public fun fromHandle(
-            privateKeyHandle: ByteArray,
-            publicKeyX963: ByteArray,
-        ): AndroidCryptoSigner {
+        public fun fromHandle(privateKeyHandle: ByteArray, publicKeyX963: ByteArray): AndroidCryptoSigner {
             if (privateKeyHandle.isEmpty() || privateKeyHandle.size > HANDLE_LIMIT) {
                 throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
             }

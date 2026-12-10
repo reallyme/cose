@@ -54,11 +54,13 @@ internal fun main(args: Array<String>) {
         }
     expect(CoseErrorReason.INVALID_SIGNATURE_ENCODING) { CoseSign1.sign(payload, kid, invalidSigner) }
 
-    val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    val pair =
+        KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     val point = (pair.public as ECPublicKey).w
     val jcaSigner =
         object : CoseES256Signer {
-            override val publicKeyX963 = byteArrayOf(4) + coordinate(point.affineX.toByteArray()) + coordinate(point.affineY.toByteArray())
+            override val publicKeyX963 =
+                byteArrayOf(4) + coordinate(point.affineX.toByteArray()) + coordinate(point.affineY.toByteArray())
 
             override fun sign(message: ByteArray): ByteArray =
                 Signature.getInstance("SHA256withECDSA").run {
@@ -77,11 +79,16 @@ internal fun main(args: Array<String>) {
     }
     val type = CoseSign1Type.ContentFormat(61u)
     val chain = listOf(byteArrayOf(0x30, 0, 1), byteArrayOf(0x30, 0, 2))
-    val detached = CoseSign1.sign(payload, kid, jcaSigner, CoseSign1Options(detached = true, type = type, x5chain = chain))
+    val detached =
+        CoseSign1.sign(payload, kid, jcaSigner, CoseSign1Options(detached = true, type = type, x5chain = chain))
     val verified =
-        CoseSign1.verifyWithMetadata(detached, jcaSigner.publicKeyX963, kid, detachedPayload = payload, expectedType = type)
+        CoseSign1
+            .verifyWithMetadata(detached, jcaSigner.publicKeyX963, kid, detachedPayload = payload, expectedType = type)
     check(verified.payload == null && verified.type == type)
-    check(verified.x5chain.size == chain.size && verified.x5chain.zip(chain).all { (actual, expected) -> actual.contentEquals(expected) })
+    check(
+        verified.x5chain.size == chain.size &&
+            verified.x5chain.zip(chain).all { (actual, expected) -> actual.contentEquals(expected) },
+    )
     val secret = coordinate((pair.private as ECPrivateKey).s.toByteArray())
     try {
         val signed = CoseSign1.signWithCrypto(payload, kid, jcaSigner.publicKeyX963, secret)
@@ -102,10 +109,7 @@ private fun withMLDSAVectors(fixture: String) {
         Triple(65, CoseMLDSAAlgorithm.ML_DSA_65, 3309),
         Triple(87, CoseMLDSAAlgorithm.ML_DSA_87, 4627),
     )) {
-        fun field(
-            name: String,
-            suffix: String = "attached",
-        ): ByteArray {
+        fun field(name: String, suffix: String = "attached"): ByteArray {
             val record = fixture.substringAfter("\"cose-sign1-ml-dsa-$number-$suffix\"", "").substringBefore('}')
             val match = checkNotNull(Regex("\"$name\"\\s*:\\s*\"([0-9a-f]+)\"").find(record))
             return hex.parseHex(match.groupValues[1])
@@ -121,7 +125,8 @@ private fun withMLDSAVectors(fixture: String) {
             object : CoseMLDSASigner {
                 override val publicKey = key
 
-                override fun sign(message: ByteArray): ByteArray = envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
+                override fun sign(message: ByteArray): ByteArray =
+                    envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
             }
         check(CoseSign1.signMLDSA(payload, kid, algorithm, signer).contentEquals(envelope))
         val registration = CoseSign1Algorithm.valueOf(algorithm.name)
@@ -167,10 +172,7 @@ private fun coordinate(bytes: ByteArray): ByteArray {
     return result
 }
 
-private fun expect(
-    reason: CoseErrorReason,
-    call: () -> Unit,
-) {
+private fun expect(reason: CoseErrorReason, call: () -> Unit) {
     try {
         call()
         error("Expected a typed COSE error")
