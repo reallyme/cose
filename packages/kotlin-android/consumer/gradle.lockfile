@@ -2,6 +2,17 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.google.code.gson:gson:2.15.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+com.google.errorprone:error_prone_annotations:2.53.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+com.google.protobuf:protobuf-javalite:4.37.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+com.google.protobuf:protobuf-kotlin-lite:4.37.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.25.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+fr.acinq.secp256k1:secp256k1-kmp-jni-common:0.25.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+fr.acinq.secp256k1:secp256k1-kmp-jvm:0.25.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+fr.acinq.secp256k1:secp256k1-kmp:0.25.0=releaseLintChecksClasspath,releaseRuntimeClasspath
+me.really:codec-android:0.4.8=releaseLintChecksClasspath,releaseRuntimeClasspath
+me.really:crypto-android:0.5.5=releaseLintChecksClasspath,releaseRuntimeClasspath
+org.bouncycastle:bcprov-jdk18on:1.87=releaseLintChecksClasspath,releaseRuntimeClasspath
 org.jetbrains.kotlin:kotlin-stdlib:2.4.21=releaseCompileClasspath,releaseLintChecksClasspath,releaseRuntimeClasspath
 org.jetbrains:annotations:26.1.0=releaseCompileClasspath,releaseLintChecksClasspath,releaseRuntimeClasspath
 empty=

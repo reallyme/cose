@@ -7,13 +7,18 @@ import PackageDescription
 let package = Package(
     name: "CoseConsumer",
     platforms: [.iOS(.v16), .macOS(.v13)],
-    dependencies: [.package(name: "ReallyMeCose", path: "..")],
+    dependencies: [
+        .package(name: "ReallyMeCose", path: ".."),
+        .package(url: "https://github.com/reallyme/CSecp256k1", .upToNextMinor(from: "0.1.0")),
+    ],
     targets: [
         .executableTarget(
             name: "CoseConsumer",
-            dependencies: [.product(name: "ReallyMeCose", package: "ReallyMeCose"), "CSecp256k1"],
+            dependencies: [
+                .product(name: "ReallyMeCose", package: "ReallyMeCose"),
+                .product(name: "CSecp256k1", package: "CSecp256k1"),
+            ],
             path: "Sources"
-        ),
-        .binaryTarget(name: "CSecp256k1", path: "CSecp256k1.xcframework"),
+        )
     ]
 )

@@ -12,10 +12,10 @@ import {
 
 export { CoseErrorReason };
 
-/** Transport failures use the same stable reason codes as the protobuf contract. */
+/** SDK failures use the stable reason codes defined by the protobuf contract. */
 export class CoseBoundaryError extends Error {
   constructor(public readonly reason: CoseErrorReason) {
-    super("COSE WebAssembly request failed");
+    super("COSE request failed");
     this.name = "CoseBoundaryError";
   }
 }

@@ -24,13 +24,29 @@ if localArtifactPath.isEmpty {
 
 let package = Package(
     name: "ReallyMeCose",
-    platforms: [.iOS(.v15), .macOS(.v12)],
+    platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "ReallyMeCose", targets: ["ReallyMeCose"])],
+    dependencies: [
+        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.5")),
+        .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.4.8")),
+    ],
     targets: [
         nativeArtifact,
-        .target(name: "ReallyMeCose", dependencies: ["ReallyMeCoseFFI"], path: "packages/swift/Sources"),
+        .target(
+            name: "ReallyMeCose",
+            dependencies: [
+                "ReallyMeCoseFFI",
+                .product(name: "ReallyMeCrypto", package: "crypto"),
+            ],
+            path: "packages/swift/Sources"),
         .testTarget(
-            name: "ReallyMeCoseTests", dependencies: ["ReallyMeCose"], path: "packages/swift/Tests",
+            name: "ReallyMeCoseTests",
+            dependencies: [
+                "ReallyMeCose",
+                .product(name: "ReallyMeCrypto", package: "crypto"),
+                .product(name: "ReallyMeCodec", package: "codec"),
+            ],
+            path: "packages/swift/Tests",
             exclude: ["Fixtures"]),
     ]
 )

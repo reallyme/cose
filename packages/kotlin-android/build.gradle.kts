@@ -54,6 +54,7 @@ kotlin {
 ktlint { version.set("1.8.0") }
 
 dependencies {
+    implementation("me.really:crypto-android") { version { strictly("[0.5.5,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")

@@ -3,9 +3,11 @@
 
 import CryptoKit
 import Foundation
+import ReallyMeCodec
+import ReallyMeCose
+import ReallyMeCrypto
 import Security
 import Testing
-import ReallyMeCose
 
 private struct FixtureSigner: CoseES256Signer {
     let publicKeyX963: Data
@@ -88,6 +90,42 @@ private func vectorURL(_ name: String) -> URL {
     #expect(throws: CoseError.invalidSignature) {
         try CoseSign1.verify(field("tampered_envelope", in: fixture), publicKeyX963: key, expectedKeyID: kid)
     }
+}
+
+@Test func platformCryptoSignsEveryMobileSuite() throws {
+    let crypto = ReallyMeCrypto()
+    let codec = try ReallyMeCodec()
+    let payload = Data("platform signer".utf8)
+    let suites: [(CoseSign1Algorithm, ReallyMeSignatureAlgorithm)] = [
+        (.es256, .ecdsaP256Sha256), (.mlDsa44, .mlDsa44), (.mlDsa65, .mlDsa65), (.mlDsa87, .mlDsa87),
+    ]
+    for (algorithm, cryptoAlgorithm) in suites {
+        var pair = try crypto.generateKeyPair(cryptoAlgorithm)
+        let providerKey = Data(pair.publicKey)
+        var secret = Data(pair.secretKey)
+        pair = ReallyMeSignatureKeyPair(publicKey: [], secretKey: [])
+        defer { secret.resetBytes(in: secret.startIndex..<secret.endIndex) }
+        let publicKey =
+            algorithm == .es256
+            ? try P256.Signing.PublicKey(compressedRepresentation: providerKey).x963Representation : providerKey
+        let kid = try CoseSign1.deriveKeyID(algorithm: algorithm, publicKey: publicKey)
+        let envelope = try CoseSign1.signWithCrypto(
+            payload: payload, publicKey: publicKey, keyID: kid, secretKey: secret, algorithm: algorithm)
+        let restored = Data(try codec.base64urlDecode(codec.base64urlEncode(Array(envelope))))
+        #expect(restored == envelope)
+        let verified = try CoseSign1.verifyWithMetadata(
+            restored, publicKey: publicKey, expectedKeyID: kid, algorithm: algorithm)
+        #expect(verified.payload == payload)
+        #expect(throws: CoseError.invalidParameter) {
+            try CoseSign1.signWithCrypto(
+                payload: payload, publicKey: publicKey, keyID: kid, secretKey: Data(), algorithm: algorithm)
+        }
+    }
+}
+
+@Test func rejectsAnInvalidCryptoSecureEnclaveHandle() {
+    #expect(throws: CoseError.invalidParameter) { try SecureEnclaveSigner(cryptoKeyHandle: Data()) }
+    #expect(throws: CoseError.providerUnavailable) { try SecureEnclaveSigner(cryptoKeyHandle: Data([0])) }
 }
 
 @Test func mlDsaSign1AndKeyIDsMatchRustVectors() throws {
@@ -183,6 +221,25 @@ func signsWithSecureEnclave() throws {
         #expect(!halfOrder.lexicographicallyPrecedes(s))
         #expect(key.isValidSignature(signature, for: message))
     }
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["COSE_TEST_SECURE_ENCLAVE"] == "1"))
+func signsWithACryptoSecureEnclaveHandle() throws {
+    try #require(SecureEnclave.isAvailable)
+    let tag = Array("reallyme.cose.test.\(UUID())".utf8)
+    let pair = try ReallyMeP256SecureEnclaveEcdsa.generateKeyPair(tag: tag, accessControl: .privateKeyUsage)
+    defer {
+        do {
+            try ReallyMeP256SecureEnclaveEcdsa.deleteKey(privateKeyHandle: pair.privateKeyHandle)
+        } catch {
+            Issue.record("Could not delete the test signing key")
+        }
+    }
+    let signer = try SecureEnclaveSigner(cryptoKeyHandle: Data(pair.privateKeyHandle))
+    let kid = try CoseSign1.deriveKeyID(publicKeyX963: signer.publicKeyX963)
+    let payload = Data("Crypto Secure Enclave Sign1".utf8)
+    let envelope = try CoseSign1.sign(payload: payload, keyID: kid, using: signer)
+    #expect(try CoseSign1.verify(envelope, publicKeyX963: signer.publicKeyX963, expectedKeyID: kid) == payload)
 }
 
 @Test func securityAdapterRejectsSoftwareKeys() throws {

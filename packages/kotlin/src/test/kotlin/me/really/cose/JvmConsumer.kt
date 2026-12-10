@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
 import java.security.Signature
+import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.util.HexFormat
@@ -81,8 +82,17 @@ internal fun main(args: Array<String>) {
         CoseSign1.verifyWithMetadata(detached, jcaSigner.publicKeyX963, kid, detachedPayload = payload, expectedType = type)
     check(verified.payload == null && verified.type == type)
     check(verified.x5chain.size == chain.size && verified.x5chain.zip(chain).all { (actual, expected) -> actual.contentEquals(expected) })
+    val secret = coordinate((pair.private as ECPrivateKey).s.toByteArray())
+    try {
+        val signed = CoseSign1.signWithCrypto(payload, kid, jcaSigner.publicKeyX963, secret)
+        check(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid).contentEquals(payload))
+        expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.signWithCrypto(payload, kid, key, secret) }
+        expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { CoseSign1.signWithCrypto(payload, kid, key, ByteArray(0)) }
+    } finally {
+        secret.fill(0)
+    }
     withMLDSAVectors(Files.readString(Path.of(args[1])))
-    println("COSE key-ID vectors, ML-DSA suites, and 200 JCA signing and verification cases passed")
+    println("COSE key-ID vectors, Crypto SDK signing, ML-DSA suites, and 200 JCA cases passed")
 }
 
 private fun withMLDSAVectors(fixture: String) {
@@ -115,6 +125,13 @@ private fun withMLDSAVectors(fixture: String) {
             }
         check(CoseSign1.signMLDSA(payload, kid, algorithm, signer).contentEquals(envelope))
         val registration = CoseSign1Algorithm.valueOf(algorithm.name)
+        val seed = field("private_key_seed_hex")
+        try {
+            val platformEnvelope = CoseSign1.signWithCrypto(payload, kid, key, seed, registration)
+            check(CoseSign1.verifyMLDSA(platformEnvelope, key, kid, algorithm).contentEquals(payload))
+        } finally {
+            seed.fill(0)
+        }
         val signature = envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
         val wrongSigner =
             object : CoseMLDSASigner {
