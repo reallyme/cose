@@ -6,6 +6,8 @@
 
 [![Rust CI](https://github.com/reallyme/cose/actions/workflows/rust-ci.yml/badge.svg)](https://github.com/reallyme/cose/actions/workflows/rust-ci.yml)
 [![reallyme-cose](https://img.shields.io/crates/v/reallyme-cose?label=reallyme-cose&color=2563eb)](https://crates.io/crates/reallyme-cose)
+[![Maven Central](https://img.shields.io/maven-central/v/me.really/cose?label=maven)](https://central.sonatype.com/artifact/me.really/cose)
+[![npm](https://img.shields.io/npm/v/@reallyme/cose?label=npm&color=2563eb)](https://www.npmjs.com/package/@reallyme/cose)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](https://github.com/reallyme/cose/blob/main/SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE)
 
@@ -864,11 +866,13 @@ keychain, with ad hoc signing as the default.
 
 Kotlin Android Package Preflight retains the emulator-tested AAR and assembles
 the desktop JAR from JNI libraries tested on macOS and Linux. After preflight
-succeeds, check out its source SHA and run `./scripts/maven-central-bundle.local.sh`
-with `MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script uses the
-version and commit of that checkout. You can also pass `VERSION SOURCE_SHA`
-explicitly. The script verifies the retained artifacts, signs them using the local
-GPG key, and prints the path to the ZIP for manual upload in the Maven Central Portal.
+succeeds, run `./scripts/maven-central-bundle.local.sh` with
+`MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script selects the
+latest successful Maven preflight on `main` for the version in the JVM Gradle
+manifest or `MAVEN_RELEASE_VERSION`. To select a specific candidate, pass
+`VERSION SOURCE_SHA`. Verification uses a temporary checkout of that source
+commit, so local edits are safe. The script signs the verified artifacts using
+the local GPG key and prints the ZIP path for manual upload in the Maven Central Portal.
 
 ### TypeScript and WebAssembly
 

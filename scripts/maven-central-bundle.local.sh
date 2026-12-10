@@ -12,16 +12,25 @@ fail() {
   exit 1
 }
 
-if [[ "$#" -eq 0 ]]; then
-  script_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-  current_version="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' "$script_root/packages/kotlin/build.gradle.kts")"
-  set -- "${MAVEN_RELEASE_VERSION:-$current_version}" "$(git -C "$script_root" rev-parse --verify HEAD)"
-fi
-[[ "$#" -eq 2 ]] || fail "usage: ./scripts/maven-central-bundle.local.sh VERSION SOURCE_SHA"
-readonly version="$1" source_sha="$2"
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+readonly repo_root
+readonly release_repo=github.com/reallyme/cose
+readonly preflight_workflow=kotlin-android-package-preflight.yml
+
+case "$#" in
+  0)
+    current_version="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' "$repo_root/packages/kotlin/build.gradle.kts")"
+    version="${MAVEN_RELEASE_VERSION:-$current_version}"
+    ;;
+  2)
+    version="$1"
+    [[ "$2" =~ ^[a-f0-9]{40}$ ]] || fail "select a full source SHA from Maven preflight"
+    ;;
+  *) fail "usage: ./scripts/maven-central-bundle.local.sh [VERSION SOURCE_SHA]" ;;
+esac
+readonly version
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
   fail "select a stable release version"
-[[ "$source_sha" =~ ^[a-f0-9]{40}$ ]] || fail "select a full source SHA from Maven preflight"
 
 # Keep the passphrase out of child environments. Only GPG receives it on stdin.
 export -n signing_key signing_passphrase
@@ -31,19 +40,23 @@ unset MAVEN_SIGNING_KEY_ID MAVEN_SIGNING_KEY MAVEN_SIGNING_PASSWORD
   fail "set MAVEN_SIGNING_KEY_ID to a GPG long key ID or fingerprint"
 [[ -n "$signing_passphrase" ]] || fail "load MAVEN_SIGNING_PASSWORD before signing"
 
-for tool in git gpg node zip; do
+for tool in gh git gpg jar node zip; do
   command -v "$tool" >/dev/null || fail "$tool is required"
 done
 
-repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-readonly adapter=scripts/stage-maven-central-bundle.sh
-cd -- "$repo_root"
-if [[ "$(git rev-parse --verify HEAD)" != "$source_sha" ]] || ! git diff --quiet --no-ext-diff HEAD --; then
-  fail "check out the selected source SHA with unchanged tracked files"
+preflight_args=(--repo "$release_repo" --workflow "$preflight_workflow"
+  --branch main --event workflow_dispatch --status success --limit 100)
+if [[ "$#" -eq 2 ]]; then
+  preflight_args+=(--commit "$2")
 fi
-if ! git ls-files --error-unmatch -- "$adapter" >/dev/null 2>&1 ||
-   [[ ! -f "$adapter" || ! -x "$adapter" || -L "$adapter" ]]; then
-  fail "provide the tracked, executable $adapter"
+source_sha="$(gh run list "${preflight_args[@]}" --json displayTitle,headSha \
+  --jq "map(select(.displayTitle == (\"Preflight maven $version \" + .headSha))) | .[0].headSha // empty")" ||
+  fail "could not look up Maven preflights on GitHub"
+[[ -n "$source_sha" ]] || fail "no matching successful Maven preflight found for $version on main"
+readonly source_sha
+[[ "$source_sha" =~ ^[a-f0-9]{40}$ ]] || fail "select a full source SHA from Maven preflight"
+if [[ "$#" -eq 2 && "$source_sha" != "$2" ]]; then
+  fail "GitHub returned a different Maven preflight source"
 fi
 
 output_dir="${MAVEN_CENTRAL_OUTPUT_DIR:-"${MAVEN_CENTRAL_WORK_DIR:-"$repo_root/build/maven-central-upload"}/out"}"
@@ -57,11 +70,23 @@ output_dir="$(cd -- "$output_dir" && pwd -P)"
 # Only this invocation's staging may be removed.
 scratch="$(mktemp -d "$output_dir/.maven-bundle.XXXXXXXX")"
 trap 'rm -rf -- "$scratch"' EXIT
-readonly repository="$scratch/repository" payload="$scratch/files"
+readonly repository="$scratch/repository" payload="$scratch/files" source="$scratch/source"
 mkdir -- "$repository"
 
-# The repository adapter verifies the selected preflight and stages the
-# unsigned Maven files for this version and SHA.
+# Preflight artifacts belong to the reviewed commit. Use its tracked verifier
+# and policy files from a private checkout so local development edits cannot
+# affect which artifacts get signed.
+git clone --quiet --no-checkout --no-tags --single-branch --branch main -- "https://$release_repo.git" "$source" ||
+  fail "could not fetch the COSE main branch from GitHub"
+git -C "$source" merge-base --is-ancestor "$source_sha" HEAD ||
+  fail "the selected Maven preflight source is not on COSE main"
+git -C "$source" checkout --quiet --detach "$source_sha" ||
+  fail "could not check out the Maven preflight source"
+readonly adapter="$source/scripts/stage-maven-central-bundle.sh"
+if ! git -C "$source" ls-files --error-unmatch -- scripts/stage-maven-central-bundle.sh >/dev/null 2>&1 ||
+   [[ ! -f "$adapter" || ! -x "$adapter" || -L "$adapter" ]]; then
+  fail "the selected Maven preflight source has no executable staging adapter"
+fi
 bash -e -o pipefail "$adapter" "$version" "$source_sha" "$repository" >&2
 [[ -d "$repository" && ! -L "$repository" ]] || fail "the adapter must preserve the staging directory"
 special="$(find "$repository" -mindepth 1 ! -type f ! -type d -print -quit)"

@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { downloadPublication } from "./stage_maven_central_bundle.mjs";
 import { MavenPublicationError, publicationLayout, stageMavenPublications } from "./stage_maven_publications.mjs";
 
@@ -94,4 +95,75 @@ exec cat "$COSE_TEST_ARTIFACT_ZIP"
 
   assert.throws(() => publicationLayout(`v${version}`, sha), MavenPublicationError);
   assert.throws(() => publicationLayout(version, sha.slice(1)), MavenPublicationError);
+});
+
+test("the local bundle selects a preflight and stages it from a clean checkout", (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), "cose-maven-bundle-test-"));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const origin = join(scratch, "origin");
+  const caller = join(scratch, "caller");
+  const output = join(scratch, "out");
+  const bin = join(scratch, "bin");
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  git(scratch, "init", "--quiet", "--bare", "--initial-branch=main", origin);
+  git(origin, "fetch", "--quiet", "--depth=1", "--no-tags", root, "HEAD:refs/heads/main");
+  git(scratch, "clone", "--quiet", "--no-local", origin, caller);
+  const candidate = git(caller, "rev-parse", "HEAD");
+  const script = join(caller, "scripts/maven-central-bundle.local.sh");
+  writeFileSync(script, readFileSync(new URL("./maven-central-bundle.local.sh", import.meta.url)));
+  writeFileSync(join(caller, "packages/kotlin/build.gradle.kts"), `version = "${version}"\n`);
+  const dirty = git(caller, "status", "--porcelain");
+  assert.match(dirty, /packages\/kotlin\/build\.gradle\.kts/u);
+
+  mkdirSync(bin);
+  writeFileSync(join(bin, "gh"), `#!/bin/sh
+set -e
+test "$1 $2" = "run list"
+test "$3 $4" = "--repo github.com/reallyme/cose"
+test "$5 $6" = "--workflow kotlin-android-package-preflight.yml"
+test -z "$MAVEN_SIGNING_PASSWORD$MAVEN_SIGNING_KEY_ID"
+printf '%s\n' "$COSE_TEST_PREFLIGHT_SOURCE"
+`, { mode: 0o700 });
+  writeFileSync(join(bin, "bash"), `#!/bin/sh
+set -eu
+test "$1 $2 $3" = "-e -o pipefail"
+test -x "$4"
+source=$(cd "$(dirname "$4")/.." && pwd -P)
+test "$source" != "$COSE_TEST_CALLER"
+test "$(git -C "$source" rev-parse HEAD)" = "$6"
+test -z "$(git -C "$source" status --porcelain)"
+test "$5" = "${version}"
+test -d "$7"
+printf '%s\n' "Verified the staging checkout" >&2
+exit 73
+`, { mode: 0o700 });
+  writeFileSync(join(bin, "gpg"), "#!/bin/sh\nexit 99\n", { mode: 0o700 });
+  const run = (args, selected = candidate) => spawnSync("/bin/bash", [script, ...args], {
+    cwd: caller,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: [bin, process.env.PATH].filter(Boolean).join(delimiter),
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: `url.${origin}.insteadOf`,
+      GIT_CONFIG_VALUE_0: "https://github.com/reallyme/cose.git",
+      COSE_TEST_PREFLIGHT_SOURCE: selected,
+      COSE_TEST_CALLER: caller,
+      MAVEN_RELEASE_VERSION: "",
+      MAVEN_SIGNING_KEY_ID: "A".repeat(16),
+      MAVEN_SIGNING_PASSWORD: "bundle test fixture",
+      MAVEN_CENTRAL_OUTPUT_DIR: output,
+    },
+  });
+  for (const args of [[], [version, candidate]]) {
+    const result = run(args);
+    assert.equal(result.status, 73, result.stderr);
+    assert.match(result.stderr, /Verified the staging checkout/u);
+    assert.deepEqual(readdirSync(output), []);
+  }
+  assert.match(run([], "").stderr, /no matching successful Maven preflight found/u);
+  const otherSha = candidate === sha ? "b".repeat(40) : sha;
+  assert.match(run([version, otherSha]).stderr, /returned a different Maven preflight source/u);
+  assert.equal(git(caller, "status", "--porcelain"), dirty);
 });
