@@ -48,9 +48,7 @@ package me.really.cose
 
 /** A stable protobuf reason code. Unknown code values survive transport. */
 @JvmInline
-public value class CoseErrorReason(
-    public val number: Int,
-) {
+public value class CoseErrorReason(public val number: Int) {
     public companion object {
 ${entries.map(({ name, number }) => `        public val ${name}: CoseErrorReason = CoseErrorReason(${number})`).join("\n")}
 
@@ -59,9 +57,7 @@ ${Object.entries(aliases).map(([name, source]) => `        public val ${name}: C
 }
 
 /** Exact COSE registrations supported by the mobile Sign1 facade. */
-public enum class CoseSign1Algorithm(
-    internal val selector: Int,
-) {
+public enum class CoseSign1Algorithm(internal val selector: Int) {
 ${algorithms.map(({ name, number }) => `    ${name}(${number}),`).join("\n")}
 }
 `;
