@@ -3,7 +3,7 @@
 
 plugins {
     id("com.android.library") version "9.5.3"
-    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
     `maven-publish`
 }
 
@@ -51,7 +51,7 @@ kotlin {
     compilerOptions { allWarningsAsErrors.set(true) }
 }
 
-ktlint { version.set("1.8.0") }
+ktlint { version.set("2.0.0") }
 
 dependencies {
     implementation("me.really:crypto-android") { version { strictly("[0.5.5,0.6.0)") } }

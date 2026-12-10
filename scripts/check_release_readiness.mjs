@@ -111,10 +111,10 @@ assertKotlinSourcePolicy({
   roots: ["packages/kotlin-android", "packages/kotlin"],
   configuration: { files: [{
     path: "packages/kotlin-android/build.gradle.kts",
-    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("1.8.0")'],
+    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("2.0.0")'],
   }, {
     path: "packages/kotlin/build.gradle.kts",
-    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("1.8.0")'],
+    required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("2.0.0")'],
   }] },
   verification: [{ roles: ["format", "static-analysis", "compile", "test"], command: process.execPath,
     args: ["scripts/check_mobile_ci.mjs", "android"] }],

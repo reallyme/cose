@@ -13,14 +13,14 @@ val dependencyVersions =
         "org.jdom:jdom2" to "2.0.6.1",
         "com.google.auto.value:auto-value-annotations" to "1.11.1",
         "com.google.crypto.tink:tink" to "1.24.0",
-        "com.google.dagger:dagger" to "2.60.1",
+        "com.google.dagger:dagger" to "2.61",
         "com.google.guava:failureaccess" to "1.0.3",
         "com.google.j2objc:j2objc-annotations" to "3.1",
-        "com.google.protobuf:protobuf-java" to "4.36.2",
-        "com.google.protobuf:protobuf-java-util" to "4.36.2",
+        "com.google.protobuf:protobuf-java" to "4.37.0",
+        "com.google.protobuf:protobuf-java-util" to "4.37.0",
         "com.squareup:javawriter" to "2.5.1",
         "net.sf.jopt-simple:jopt-simple" to "5.0.4",
-        "org.checkerframework:checker-qual" to "4.4.0",
+        "org.checkerframework:checker-qual" to "4.5.0",
         "org.jetbrains:annotations" to "26.1.0",
         "org.jetbrains.kotlin:kotlin-stdlib-jdk7" to "2.4.21",
         "org.jetbrains.kotlin:kotlin-stdlib-jdk8" to "2.4.21",
@@ -39,18 +39,27 @@ val dependencyVersions =
         "org.glassfish.jaxb:txw2" to "2.3.9",
         "com.sun.istack:istack-commons-runtime" to "3.0.12",
         "jakarta.xml.bind:jakarta.xml.bind-api" to "2.3.3",
+        "com.fasterxml:aalto-xml" to "1.4.0",
         "com.github.ajalt.clikt:clikt" to "5.2.1",
         "com.github.ajalt.clikt:clikt-jvm" to "5.2.1",
+        "com.github.ajalt.colormath:colormath" to "3.7.1",
+        "com.github.ajalt.colormath:colormath-jvm" to "3.7.1",
+        "com.google.code.findbugs:jsr305" to "3.0.2",
         "com.google.code.gson:gson" to "2.15.0",
         "com.google.errorprone:error_prone_annotations" to "2.53.0",
         "com.google.jimfs:jimfs" to "1.3.2",
         "commons-codec:commons-codec" to "1.23.0",
         "commons-io:commons-io" to "2.22.0",
         "commons-logging:commons-logging" to "1.4.0",
+        "io.opentelemetry:opentelemetry-api" to "1.68.0",
+        "io.opentelemetry:opentelemetry-context" to "1.68.0",
         "net.java.dev.jna:jna" to "5.19.1",
         "net.java.dev.jna:jna-platform" to "5.19.1",
         "org.apache.commons:commons-compress" to "1.28.0",
         "org.apache.httpcomponents:httpmime" to "4.5.14",
+        "org.codehaus.woodstox:stax2-api" to "4.3.2",
+        "org.fusesource.jansi:jansi" to "2.4.3",
+        "org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm" to "0.5.2",
         "org.ow2.asm:asm" to "9.11.1",
         "org.ow2.asm:asm-analysis" to "9.11.1",
         "org.ow2.asm:asm-commons" to "9.11.1",
@@ -71,6 +80,10 @@ gradle.beforeProject {
         }
     val useReviewedDependencies =
         Action<org.gradle.api.artifacts.Configuration> {
+            resolutionStrategy.dependencySubstitution {
+                // The maintained fork supplies the same Java API and fixes security defects in the archived artifact.
+                substitute(module("org.lz4:lz4-java")).using(module("at.yawk.lz4:lz4-java:1.15.0"))
+            }
             resolutionStrategy.eachDependency {
                 val selected =
                     if (requested.group == "org.bouncycastle" && requested.name.contains("jdk18on")) {

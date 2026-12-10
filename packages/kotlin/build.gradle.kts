@@ -6,7 +6,7 @@ import java.util.HexFormat
 
 plugins {
     kotlin("jvm") version "2.5.0"
-    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
     `java-library`
     `maven-publish`
 }
@@ -37,7 +37,7 @@ tasks.named<Jar>("sourcesJar") {
     exclude("me/really/cose/native/**")
 }
 
-ktlint { version.set("1.8.0") }
+ktlint { version.set("2.0.0") }
 
 dependencies {
     implementation("me.really:crypto") { version { strictly("[0.5.5,0.6.0)") } }
