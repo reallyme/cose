@@ -8,9 +8,7 @@ import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeRustNativeProvider
 import me.really.crypto.ReallyMeSignatureAlgorithm
 
-public class CoseException(
-    public val reason: CoseErrorReason,
-) : java.security.GeneralSecurityException() {
+public class CoseException(public val reason: CoseErrorReason) : java.security.GeneralSecurityException() {
     public val reasonNumber: Int get() = reason.number
 }
 
@@ -24,9 +22,7 @@ public interface CoseES256Signer {
 }
 
 /** Exact COSE registrations for pure ML-DSA as defined in the protobuf contract. */
-public enum class CoseMLDSAAlgorithm(
-    internal val selector: Int,
-) {
+public enum class CoseMLDSAAlgorithm(internal val selector: Int) {
     ML_DSA_44(1000),
     ML_DSA_65(1010),
     ML_DSA_87(1020),
@@ -98,17 +94,13 @@ public object CoseSign1 {
 
     /** Computes SHA-256 of the canonical public ML-DSA COSE_Key for the selected registration. */
     @Throws(CoseException::class)
-    public fun deriveMLDSAKeyId(
-        algorithm: CoseMLDSAAlgorithm,
-        publicKey: ByteArray,
-    ): ByteArray = deriveKeyId(algorithm.selector, publicKey)
+    public fun deriveMLDSAKeyId(algorithm: CoseMLDSAAlgorithm, publicKey: ByteArray): ByteArray =
+        deriveKeyId(algorithm.selector, publicKey)
 
     /** Derives a key identifier for any supported exact registration. */
     @Throws(CoseException::class)
-    public fun deriveKeyId(
-        algorithm: CoseSign1Algorithm,
-        publicKey: ByteArray,
-    ): ByteArray = deriveKeyId(algorithm.selector, publicKey)
+    public fun deriveKeyId(algorithm: CoseSign1Algorithm, publicKey: ByteArray): ByteArray =
+        deriveKeyId(algorithm.selector, publicKey)
 
     /** Returns a signing snapshot that owns copies of all encoded inputs. */
     @JvmOverloads
@@ -131,7 +123,12 @@ public object CoseSign1 {
                 chain.fill(0)
             }
         try {
-            return CosePreparedSign1(algorithm, flags, packet, externalSign1(Sign1Phase.PREPARE, algorithm, flags, packet))
+            return CosePreparedSign1(
+                algorithm,
+                flags,
+                packet,
+                externalSign1(Sign1Phase.PREPARE, algorithm, flags, packet),
+            )
         } catch (error: CoseException) {
             packet.fill(0)
             throw error
@@ -203,10 +200,7 @@ public object CoseSign1 {
         }
     }
 
-    private fun complete(
-        prepared: CosePreparedSign1,
-        sign: (ByteArray) -> ByteArray,
-    ): ByteArray {
+    private fun complete(prepared: CosePreparedSign1, sign: (ByteArray) -> ByteArray): ByteArray {
         val message = prepared.bytesToSign
         try {
             val signature = sign(message)
@@ -262,10 +256,7 @@ public object CoseSign1 {
         }
     }
 
-    private fun deriveKeyId(
-        algorithm: Int,
-        publicKey: ByteArray,
-    ): ByteArray {
+    private fun deriveKeyId(algorithm: Int, publicKey: ByteArray): ByteArray {
         NativeBridge.requireAvailable()
         return output(KEY_ID_BYTES) { NativeBridge.deriveKidNative(algorithm, publicKey, it) }
     }
@@ -299,14 +290,21 @@ public object CoseSign1 {
         if (encoded.size > MAX_ENVELOPE_BYTES) throw CoseException(CoseErrorReason.RESOURCE_LIMIT)
         NativeBridge.requireAvailable()
         return output(encoded.size) {
-            NativeBridge.verifyNative(algorithm, encoded, externalAad, publicKey, expectedKeyId, requireUntagged, requireLowS, it)
+            NativeBridge
+                .verifyNative(
+                    algorithm,
+                    encoded,
+                    externalAad,
+                    publicKey,
+                    expectedKeyId,
+                    requireUntagged,
+                    requireLowS,
+                    it,
+                )
         }
     }
 
-    private inline fun output(
-        capacity: Int,
-        operation: (ByteArray) -> Int,
-    ): ByteArray {
+    private inline fun output(capacity: Int, operation: (ByteArray) -> Int): ByteArray {
         val output = ByteArray(capacity)
         try {
             val count = operation(output)
@@ -348,18 +346,9 @@ internal object NativeBridge {
 
     external fun abiVersionNative(): Int
 
-    external fun externalNative(
-        phase: Int,
-        algorithm: Int,
-        flags: Int,
-        packet: ByteArray,
-        output: ByteArray,
-    ): Int
+    external fun externalNative(phase: Int, algorithm: Int, flags: Int, packet: ByteArray, output: ByteArray): Int
 
-    external fun signCapacityNative(
-        algorithm: Int,
-        payloadLength: Int,
-    ): Int
+    external fun signCapacityNative(algorithm: Int, payloadLength: Int): Int
 
     external fun createNative(
         algorithm: Int,
@@ -383,21 +372,12 @@ internal object NativeBridge {
         output: ByteArray,
     ): Int
 
-    external fun deriveKidNative(
-        algorithm: Int,
-        publicKey: ByteArray,
-        output: ByteArray,
-    ): Int
+    external fun deriveKidNative(algorithm: Int, publicKey: ByteArray, output: ByteArray): Int
 }
 
-internal class NativeSigner(
-    private val signMessage: (ByteArray) -> ByteArray,
-) {
+internal class NativeSigner(private val signMessage: (ByteArray) -> ByteArray) {
     // Called synchronously and at most once by the Rust provider.
-    fun sign(
-        message: ByteArray,
-        output: ByteArray,
-    ): Int =
+    fun sign(message: ByteArray, output: ByteArray): Int =
         try {
             val signature = signMessage(message)
             try {

@@ -10,13 +10,14 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import me.really.cose.AndroidCryptoSigner
 import me.really.cose.AndroidKeystoreSigner
-import me.really.cose.CoseErrorReason
 import me.really.cose.CoseES256Signer
+import me.really.cose.CoseErrorReason
 import me.really.cose.CoseException
 import me.really.cose.CoseMLDSAAlgorithm
 import me.really.cose.CoseMLDSASigner
 import me.really.cose.CoseSign1
 import me.really.cose.CoseSign1Algorithm
+import org.json.JSONObject
 import java.math.BigInteger
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -25,7 +26,6 @@ import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.util.UUID
-import org.json.JSONObject
 
 class ConsumerTest : Instrumentation() {
     private var protection: AndroidKeystoreSigner.Protection? = null
@@ -48,8 +48,10 @@ class ConsumerTest : Instrumentation() {
     }
 
     private fun runCryptoSdkSigning() {
-        val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        val pair =
+            KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         val point = (pair.public as ECPublicKey).w
+
         fun coordinate(value: BigInteger): ByteArray {
             val input = value.toByteArray()
             val size = minOf(input.size, 32)
@@ -65,28 +67,39 @@ class ConsumerTest : Instrumentation() {
         } finally {
             secret.fill(0)
         }
-        expectRejection(CoseErrorReason.COMMON_INVALID_PARAMETER) { AndroidCryptoSigner.fromHandle(ByteArray(0), publicKey) }
-        expectRejection(CoseErrorReason.PROVIDER_UNAVAILABLE) { AndroidCryptoSigner.fromHandle(byteArrayOf(1), publicKey) }
+        expectRejection(CoseErrorReason.COMMON_INVALID_PARAMETER) {
+            AndroidCryptoSigner.fromHandle(ByteArray(0), publicKey)
+        }
+        expectRejection(CoseErrorReason.PROVIDER_UNAVAILABLE) {
+            AndroidCryptoSigner.fromHandle(byteArrayOf(1), publicKey)
+        }
     }
 
     private fun runFixture() {
-        val fixture = targetContext.assets.open("mobile-es256.txt").bufferedReader().useLines { lines ->
-            lines.filter { '=' in it }.associate { line ->
-                line.substringBefore('=') to line.substringAfter('=').chunked(2)
-                    .map { byte -> byte.toInt(16).toByte() }.toByteArray()
+        val fixture =
+            targetContext.assets.open("mobile-es256.txt").bufferedReader().useLines { lines ->
+                lines.filter { '=' in it }.associate { line ->
+                    line.substringBefore('=') to
+                        line
+                            .substringAfter('=')
+                            .chunked(2)
+                            .map { byte -> byte.toInt(16).toByte() }
+                            .toByteArray()
+                }
             }
-        }
         val payload = fixture.getValue("payload")
         val kid = fixture.getValue("kid")
         var calls = 0
-        val signer = object : CoseES256Signer {
-            override val publicKeyX963: ByteArray get() = fixture.getValue("public_key")
-            override fun sign(message: ByteArray): ByteArray {
-                check(message.contentEquals(fixture.getValue("sig_structure")))
-                calls += 1
-                return fixture.getValue("signature_der").copyOf()
+        val signer =
+            object : CoseES256Signer {
+                override val publicKeyX963: ByteArray get() = fixture.getValue("public_key")
+
+                override fun sign(message: ByteArray): ByteArray {
+                    check(message.contentEquals(fixture.getValue("sig_structure")))
+                    calls += 1
+                    return fixture.getValue("signature_der").copyOf()
+                }
             }
-        }
         val encoded = CoseSign1.sign(payload, kid, signer)
         check(CoseSign1.deriveKeyId(signer.publicKeyX963).contentEquals(fixture.getValue("derived_kid")))
         check(encoded.contentEquals(fixture.getValue("envelope")))
@@ -111,10 +124,13 @@ class ConsumerTest : Instrumentation() {
             AndroidKeystoreSigner.load("missing-${UUID.randomUUID()}", AndroidKeystoreSigner.Protection.STRONGBOX)
         }
         expectRejection(CoseErrorReason.INVALID_SIGNATURE_ENCODING) {
-            val invalid = object : CoseES256Signer {
-                override val publicKeyX963: ByteArray get() = signer.publicKeyX963
-                override fun sign(message: ByteArray): ByteArray = throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
-            }
+            val invalid =
+                object : CoseES256Signer {
+                    override val publicKeyX963: ByteArray get() = signer.publicKeyX963
+
+                    override fun sign(message: ByteArray): ByteArray =
+                        throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
+                }
             CoseSign1.sign(payload, kid, invalid)
         }
         rejectAliasedBuffers(encoded, signer.publicKeyX963, kid)
@@ -134,16 +150,29 @@ class ConsumerTest : Instrumentation() {
     }
 
     private fun runMLDSAVectors() {
-        val source = targetContext.assets.open("cose-sign1-pq.json").bufferedReader().use { it.readText() }
+        val source =
+            targetContext.assets
+                .open("cose-sign1-pq.json")
+                .bufferedReader()
+                .use { it.readText() }
         val cases = JSONObject(source).getJSONArray("cases")
         for ((number, algorithm, signatureBytes) in listOf(
             Triple(44, CoseMLDSAAlgorithm.ML_DSA_44, 2420),
             Triple(65, CoseMLDSAAlgorithm.ML_DSA_65, 3309),
             Triple(87, CoseMLDSAAlgorithm.ML_DSA_87, 4627),
         )) {
-            val record = (0 until cases.length()).asSequence().map(cases::getJSONObject)
-                .single { it.getString("id") == "cose-sign1-ml-dsa-$number-attached" }
-            fun field(name: String): ByteArray = record.getString(name).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val record =
+                (0 until cases.length())
+                    .asSequence()
+                    .map(cases::getJSONObject)
+                    .single { it.getString("id") == "cose-sign1-ml-dsa-$number-attached" }
+
+            fun field(name: String): ByteArray =
+                record
+                    .getString(name)
+                    .chunked(2)
+                    .map { it.toInt(16).toByte() }
+                    .toByteArray()
             val key = field("public_key_hex")
             val kid = field("kid_hex")
             val payload = field("payload_hex")
@@ -158,10 +187,13 @@ class ConsumerTest : Instrumentation() {
             } finally {
                 seed.fill(0)
             }
-            val signer = object : CoseMLDSASigner {
-                override val publicKey = key
-                override fun sign(message: ByteArray): ByteArray = envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
-            }
+            val signer =
+                object : CoseMLDSASigner {
+                    override val publicKey = key
+
+                    override fun sign(message: ByteArray): ByteArray =
+                        envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
+                }
             check(CoseSign1.signMLDSA(payload, kid, algorithm, signer).contentEquals(envelope))
             CoseSign1.prepare(payload, kid, key, registration).use { prepared ->
                 val signature = envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
@@ -178,11 +210,14 @@ class ConsumerTest : Instrumentation() {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         try {
             KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").run {
-                initialize(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
-                    .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                    .setDigests(KeyProperties.DIGEST_SHA256)
-                    .setIsStrongBoxBacked(protection == AndroidKeystoreSigner.Protection.STRONGBOX)
-                    .build())
+                initialize(
+                    KeyGenParameterSpec
+                        .Builder(alias, KeyProperties.PURPOSE_SIGN)
+                        .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                        .setDigests(KeyProperties.DIGEST_SHA256)
+                        .setIsStrongBoxBacked(protection == AndroidKeystoreSigner.Protection.STRONGBOX)
+                        .build(),
+                )
                 generateKeyPair()
             }
             val signer = AndroidKeystoreSigner.load(alias, protection)
