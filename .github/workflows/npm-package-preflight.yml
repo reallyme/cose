@@ -87,7 +87,7 @@ jobs:
         run: node .release-readiness/scripts/run-consumer-check.mjs --release-packages
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -138,11 +138,11 @@ jobs:
           toolchain: 1.100.1
           targets: wasm32-unknown-unknown
       - name: Install wasm-pack
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: wasm-pack@${{ env.WASM_PACK_VERSION }}
       - name: Install wasm-bindgen-cli
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
       - name: Install TypeScript dependencies
