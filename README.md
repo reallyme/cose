@@ -799,6 +799,7 @@ not an npm package. The exact artifact scope is recorded in
 `ReallyMeCose` for SwiftPM, `me.really:cose-android` for
 Android, and `me.really:cose` for the desktop JVM expose Sign1 for
 ES256, ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+SwiftPM requires iOS 16 or macOS 13 for the published Crypto SDK.
 Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
 with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
 `testRuntimeOnly("me.really:cose:0.5.3")` to supply JNI without adding desktop
@@ -814,11 +815,19 @@ For ES256, `deriveKeyID` in Swift and `deriveKeyId` in Kotlin compute SHA-256
 of the canonical public COSE_Key from an uncompressed P-256 point. Secure
 Enclave and Android Keystore signers wrap existing enrolled ES256 keys.
 Android callers select StrongBox or TEE explicitly.
+Use `SecureEnclaveSigner(cryptoKeyHandle:)` or `AndroidCryptoSigner.fromHandle`
+to adopt a hardware signing handle enrolled through the platform Crypto SDK.
 
 For ML-DSA, use `signMLDSA`, `verifyMLDSA`, and `deriveMLDSAKeyID` in Swift
 or `deriveMLDSAKeyId` in Kotlin. An application-provided `CoseMLDSASigner`,
 such as an adapter to ReallyMe Crypto, signs the complete COSE signing structure
 with pure ML-DSA and an empty context. The caller supplies the exact registration.
+
+Select `signWithCrypto` in Swift or Kotlin, or `sign1WithCrypto` in the npm SDK,
+to sign through the published platform Crypto package. The npm provider requires
+Crypto's WASM provider for ML-DSA. COSE's bundled Rust core prepares and
+authenticates the complete signing structure, assembles the envelope, and
+handles direct protobuf signing, encoding, and verification.
 
 Use `prepare` to obtain the complete bytes for an app, hardware, or remote
 signer. The returned object verifies the signature against the supplied public
@@ -834,7 +843,7 @@ the protected-header format on the server before switching the client.
 From source, run `bash scripts/build_swift_xcframework.sh --host-only` followed
 by `REALLYME_COSE_SWIFTPM_USE_LOCAL=1 swift test`. Android builds use Gradle
 9.9.3, JDK 21, Android SDK 37, and
-NDK 29. Set `ANDROID_NDK_HOME` to that NDK and run
+NDK r30. Set `ANDROID_NDK_HOME` to that NDK and run
 `bash scripts/build_android_native.sh` before publishing the
 candidate AAR to the local Maven repository with
 `gradle -p packages/kotlin-android publishReleasePublicationToCandidateRepository`.
@@ -855,11 +864,11 @@ keychain, with ad hoc signing as the default.
 
 Kotlin Android Package Preflight retains the emulator-tested AAR and assembles
 the desktop JAR from JNI libraries tested on macOS and Linux. After preflight
-succeeds, check out its source SHA and run
-`./scripts/maven-central-bundle.local.sh 0.5.3 <source-sha>` with
-`MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script verifies the
-retained artifacts, signs them using the local GPG key, and prints the path to the
-ZIP for manual upload in the Maven Central Portal.
+succeeds, check out its source SHA and run `./scripts/maven-central-bundle.local.sh`
+with `MAVEN_SIGNING_KEY_ID` and `MAVEN_SIGNING_PASSWORD` set. The script uses the
+version and commit of that checkout. You can also pass `VERSION SOURCE_SHA`
+explicitly. The script verifies the retained artifacts, signs them using the local
+GPG key, and prints the path to the ZIP for manual upload in the Maven Central Portal.
 
 ### TypeScript and WebAssembly
 
