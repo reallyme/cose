@@ -48,7 +48,9 @@ test("verify the binary target SwiftPM resolves for a release", (context) => {
   writeFileSync(manifest, alternateTarget);
   expectFailure(/resolved Swift binary target/);
 
-  writeFileSync(manifest, bound.replace('dependencies: ["ReallyMeCoseFFI"]', "dependencies: []"));
+  const missingBinaryDependency = bound.replace(/^[ \t]*"ReallyMeCoseFFI",[ \t]*\r?\n/mu, "");
+  assert.notEqual(missingBinaryDependency, bound, "remove the facade's native dependency from the fixture");
+  writeFileSync(manifest, missingBinaryDependency);
   expectFailure(/does not link the verified Swift binary/);
 
   writeFileSync(manifest, bound);
