@@ -131,15 +131,6 @@ func checkABI() throws(CoseError) {
     guard rm_cose_abi_version() == 4 else { throw .backendFailure }
 }
 
-func normalizeES256DER(_ signature: Data) throws(CoseError) -> Data {
-    let maximumDERBytes = 72
-    guard !signature.isEmpty, signature.count <= maximumDERBytes else { throw .invalidSignatureEncoding }
-    try checkABI()
-    return try receive(maximumDERBytes) { output in
-        signature.withUnsafeBytes { rm_cose_es256_normalize_der(input($0), output) }
-    }
-}
-
 private func process(
     _ content: Data, _ aad: Data, _ key: Data, _ kid: Data, _ capacity: Int,
     operation: (rm_cose_input, rm_cose_input, rm_cose_input, rm_cose_input, rm_cose_output) -> rm_cose_receipt

@@ -3,4 +3,5 @@
 
 export { CoseBoundaryError, CoseErrorReason, createCose } from "./create-cose.js";
 export type { Cose, CoseWasmSource } from "./create-cose.js";
+export { sign1WithCrypto } from "./sign-with-crypto.js";
 export { create, fromBinary, toBinary } from "@bufbuild/protobuf";

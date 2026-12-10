@@ -11,7 +11,7 @@ trap 'rm -rf "$stage"' EXIT
 checksum=$(cat "$sidecar")
 
 # Consume the same archive that will be promoted, from a fresh package checkout.
-cp Package.swift "$stage/"
+cp Package.swift Package.resolved "$stage/"
 mkdir -p "$stage/packages" "$stage/build/swift" "$stage/vectors"
 cp -R packages/swift "$stage/packages/"
 cp vectors/{mobile-es256.txt,cose-sign1-pq.json} "$stage/vectors/"
@@ -29,24 +29,9 @@ consumer="$stage/consumer"
 mkdir -p "$consumer/Sources"
 cp packages/swift/Tests/Fixtures/Consumer/ConsumerPackage.swift "$consumer/Package.swift"
 cp packages/swift/Tests/Fixtures/Consumer/main.swift "$consumer/Sources/"
-
-# Use the same independent binary target as Codec's consumer gate. Its
-# top-level module map exercises SwiftPM's shared include-directory layout.
-if [[ $# == 0 ]]; then
-  other_archive="$stage/CSecp256k1.xcframework.zip"
-  other_checksum=bfe8cbeb8ffc7b2c7ee88392db2c0ee7f9bebc6f082fb6ec706e95d1ec006781
-  curl --fail --show-error --silent --location --retry 3 --max-time 120 \
-    --output "$other_archive" https://github.com/reallyme/CSecp256k1/releases/download/0.1.0/CSecp256k1.xcframework.zip
-elif [[ $# == 2 ]]; then
-  other_archive="$1"
-  other_checksum="$2"
-else
-  printf 'usage: %s [<second-xcframework-zip> <sha256>]\n' "$0" >&2
-  exit 2
-fi
-[[ "$other_checksum" =~ ^[a-f0-9]{64}$ ]]
-test "$(swift package compute-checksum "$other_archive")" = "$other_checksum"
-ditto -x -k "$other_archive" "$consumer"
+# Crypto also uses this binary target. SwiftPM resolves it once for both
+# consumers while exercising the package graph’s shared include layout.
+cp Package.resolved "$consumer/"
 swift run --package-path "$consumer" CoseConsumer "$stage/vectors/mobile-es256.txt"
 
 simulator_sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)

@@ -5,6 +5,8 @@ package me.really.cose
 
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
+import me.really.crypto.ReallyMeCryptoException
+import me.really.crypto.ReallyMeP256Ecdsa
 import java.math.BigInteger
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
@@ -36,7 +38,9 @@ public class AndroidKeystoreSigner private constructor(
                     sign()
                 }
             try {
-                CoseSign1.normalizeDer(signature)
+                ReallyMeP256Ecdsa.normalizeDerSignatureLowS(signature)
+            } catch (_: ReallyMeCryptoException) {
+                throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
             } finally {
                 signature.fill(0)
             }

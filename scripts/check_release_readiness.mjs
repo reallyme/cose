@@ -96,7 +96,7 @@ assertSwiftSourcePolicy({
   roots: ["packages/swift"],
   auditedConcurrencyBridges: [{
     path: "packages/swift/Sources/SecureEnclaveSigner.swift",
-    digest: "999d072da3abac209c80ff0931bfeeffb130dcc3fcd216e50fab4d7810b508cd",
+    digest: "0c46d41d570c2d03508ab4f3187e07e44451529c01d0bcacba4f488c6eacb4bd",
     reason: "Security.framework exposes SecKey without Sendable. The private adapter retains the handle and serializes every signing call through its lock.",
     tokens: ["@unchecked Sendable"],
   }],

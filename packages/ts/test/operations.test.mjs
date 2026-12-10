@@ -2,19 +2,23 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
+import { ECDH } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  CoseBoundaryError, CoseErrorReason, create, createCose, fromBinary, toBinary,
+  CoseBoundaryError, CoseErrorReason, create, createCose, fromBinary, sign1WithCrypto, toBinary,
 } from "@reallyme/cose";
 import {
   CoseContentMode,
   CoseOperationRequestSchema,
   CoseOperationResponseV2Schema,
+  CoseSign1PrepareExternalRequestSchema,
   CoseSignatureAlgorithm,
 } from "@reallyme/cose/proto";
 import { maxMessageBytes } from "@reallyme/cose/wasm/reallyme_cose_wasm.js";
+import { installReallyMeWasmProvider, ReallyMeMlDsa, ReallyMeP256Ecdsa } from "@reallyme/crypto";
+import * as cryptoWasm from "@reallyme/crypto/wasm/reallyme_crypto_wasm.js";
 
 const vectors = process.env.COSE_VECTOR_DIRECTORY ??
   fileURLToPath(new URL("../../../vectors/", import.meta.url));
@@ -111,6 +115,57 @@ test("the packaged WASM verifies all three ML-DSA suites and rejects bad signatu
   }
   assert.deepEqual(tested, new Set(algorithms.values()));
   assert.equal(fixture.cases.length, 15);
+});
+
+test("the JavaScript Crypto SDK signs ES256 and all three ML-DSA suites for the COSE core", async () => {
+  const seed = new Uint8Array(32).fill(1);
+  const payload = new TextEncoder().encode("published Crypto SDK");
+  const kid = Uint8Array.of(1, 2, 3);
+  const prepare = (algorithm) => create(CoseSign1PrepareExternalRequestSchema, {
+    algorithm, mode: CoseContentMode.ATTACHED, payload, kid,
+  });
+  const checkSigned = (algorithm, publicKey) => {
+    const encoded = sign1WithCrypto(cose, prepare(algorithm), publicKey, seed);
+    const verified = result(cose.executeOperation(request({ case: "sign1VerifyExternal", value: { request: {
+      coseSign1: encoded, publicKey, expectedKid: kid, requireKid: true,
+      allowedAlgorithms: [algorithm], publicKeyAlgorithm: algorithm,
+    } } })), "sign1VerifyExternal");
+    assert.deepEqual(verified.verified.payload, payload);
+  };
+  try {
+    const compressed = ReallyMeP256Ecdsa.derivePublicKey(seed);
+    const publicKey = new Uint8Array(ECDH.convertKey(compressed, "prime256v1", undefined, undefined, "uncompressed"));
+    checkSigned(CoseSignatureAlgorithm.ES256, publicKey);
+    const es256 = prepare(CoseSignatureAlgorithm.ES256);
+    for (const args of [[es256, publicKey, Uint8Array.of(1)], [null, publicKey, seed], [es256, [], seed]]) {
+      assert.throws(() => sign1WithCrypto(cose, ...args),
+        (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.COMMON_INVALID_PARAMETER);
+    }
+    const other = new Uint8Array(32).fill(2);
+    try {
+      assert.throws(() => sign1WithCrypto(cose, prepare(CoseSignatureAlgorithm.ES256), publicKey, other),
+        (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.SIGN1_INVALID_SIGNATURE);
+    } finally {
+      other.fill(0);
+    }
+    const wasm = import.meta.resolve("@reallyme/crypto/wasm/reallyme_crypto_wasm_bg.wasm");
+    cryptoWasm.initSync({ module: await readFile(new URL(wasm)) });
+    installReallyMeWasmProvider(cryptoWasm);
+    for (const [algorithm, suite] of [
+      [CoseSignatureAlgorithm.ML_DSA_44, "ML-DSA-44"],
+      [CoseSignatureAlgorithm.ML_DSA_65, "ML-DSA-65"],
+      [CoseSignatureAlgorithm.ML_DSA_87, "ML-DSA-87"],
+    ]) {
+      const pair = ReallyMeMlDsa.deriveKeyPair(suite, seed);
+      try {
+        checkSigned(algorithm, pair.publicKey);
+      } finally {
+        pair.secretKey.fill(0);
+      }
+    }
+  } finally {
+    seed.fill(0);
+  }
 });
 
 test("binary and ProtoJSON share routing and typed limits", () => {

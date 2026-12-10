@@ -3,6 +3,11 @@
 
 package me.really.cose
 
+import me.really.crypto.ReallyMeCrypto
+import me.really.crypto.ReallyMeCryptoException
+import me.really.crypto.ReallyMeRustNativeProvider
+import me.really.crypto.ReallyMeSignatureAlgorithm
+
 public class CoseException(
     public val reason: CoseErrorReason,
 ) : java.security.GeneralSecurityException() {
@@ -40,6 +45,7 @@ public object CoseSign1 {
     private const val MAX_ENVELOPE_BYTES = 65_536
     private const val ES256 = 201
     private const val KEY_ID_BYTES = 32
+    private const val SIGNING_SECRET_BYTES = 32
 
     /** Creates an attached ES256 Sign1 with the caller's enrolled key ID. */
     @JvmOverloads
@@ -157,6 +163,46 @@ public object CoseSign1 {
         prepare(payload, keyId, signer.publicKey, algorithm.mobileAlgorithm, externalAad, options)
             .use { prepared -> complete(prepared, signer::sign) }
 
+    /** Uses a P-256 private scalar or a 32-byte FIPS 204 seed with the Crypto SDK. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun signWithCrypto(
+        payload: ByteArray,
+        keyId: ByteArray,
+        publicKey: ByteArray,
+        secretKey: ByteArray,
+        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
+        externalAad: ByteArray = ByteArray(0),
+        options: CoseSign1Options = CoseSign1Options(),
+    ): ByteArray {
+        if (secretKey.size != SIGNING_SECRET_BYTES) throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
+        val cryptoAlgorithm =
+            when (algorithm) {
+                CoseSign1Algorithm.ES256 -> ReallyMeSignatureAlgorithm.ECDSA_P256_SHA256
+                CoseSign1Algorithm.ML_DSA_44 -> ReallyMeSignatureAlgorithm.ML_DSA_44
+                CoseSign1Algorithm.ML_DSA_65 -> ReallyMeSignatureAlgorithm.ML_DSA_65
+                CoseSign1Algorithm.ML_DSA_87 -> ReallyMeSignatureAlgorithm.ML_DSA_87
+            }
+        // Finish verifies the provider signature against the caller's enrolled key.
+        return prepare(payload, keyId, publicKey, algorithm, externalAad, options).use { prepared ->
+            val key = secretKey.copyOf()
+            try {
+                complete(prepared) { message ->
+                    try {
+                        if (algorithm != CoseSign1Algorithm.ES256) ReallyMeRustNativeProvider.loadBundledLibrary()
+                        ReallyMeCrypto.sign(cryptoAlgorithm, message, key)
+                    } catch (_: ReallyMeCryptoException.InvalidInput) {
+                        throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
+                    } catch (_: ReallyMeCryptoException) {
+                        throw CoseException(CoseErrorReason.PROVIDER_UNAVAILABLE)
+                    }
+                }
+            } finally {
+                key.fill(0)
+            }
+        }
+    }
+
     private fun complete(
         prepared: CosePreparedSign1,
         sign: (ByteArray) -> ByteArray,
@@ -257,13 +303,6 @@ public object CoseSign1 {
         }
     }
 
-    internal fun normalizeDer(signature: ByteArray): ByteArray {
-        val maximumDerBytes = 72
-        if (signature.isEmpty() || signature.size > maximumDerBytes) throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
-        NativeBridge.requireAvailable()
-        return output(maximumDerBytes) { NativeBridge.normalizeDerNative(signature, it) }
-    }
-
     private inline fun output(
         capacity: Int,
         operation: (ByteArray) -> Int,
@@ -347,11 +386,6 @@ internal object NativeBridge {
     external fun deriveKidNative(
         algorithm: Int,
         publicKey: ByteArray,
-        output: ByteArray,
-    ): Int
-
-    external fun normalizeDerNative(
-        signature: ByteArray,
         output: ByteArray,
     ): Int
 }
