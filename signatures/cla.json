@@ -1,3 +1,12 @@
 {
-   "signedContributors": []
+  "signedContributors": [
+    {
+      "name": "vanderbr",
+      "id": 11340250,
+      "comment_id": 7571177864,
+      "created_at": "2026-12-10T01:00:52Z",
+      "repoId": 1298583847,
+      "pullRequestNo": 18
+    }
+  ]
 }
