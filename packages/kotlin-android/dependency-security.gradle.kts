@@ -6,7 +6,6 @@
 // are created. Otherwise vulnerable plugin dependencies escape project locks.
 val dependencyVersions =
     mapOf(
-        "org.jetbrains.kotlin:kotlin-gradle-plugin" to "2.4.21",
         // Lint reflects over the selected standard library while constructing its
         // detectors; an older reflection runtime cannot resolve the newer metadata.
         "org.jetbrains.kotlin:kotlin-reflect" to "2.4.21",
@@ -61,6 +60,15 @@ val dependencyVersions =
     )
 
 gradle.beforeProject {
+    // AGP supplies Kotlin transitively. The standalone JVM build declares its plugin directly.
+    val androidBuild =
+        rootProject.name in setOf("reallyme-cose-android", "reallyme-cose-android-consumer")
+    val reviewedDependencies =
+        if (androidBuild) {
+            dependencyVersions + ("org.jetbrains.kotlin:kotlin-gradle-plugin" to "2.4.21")
+        } else {
+            dependencyVersions
+        }
     val useReviewedDependencies =
         Action<org.gradle.api.artifacts.Configuration> {
             resolutionStrategy.eachDependency {
@@ -68,7 +76,7 @@ gradle.beforeProject {
                     if (requested.group == "org.bouncycastle" && requested.name.contains("jdk18on")) {
                         "1.87"
                     } else {
-                        dependencyVersions["${requested.group}:${requested.name}"]
+                        reviewedDependencies["${requested.group}:${requested.name}"]
                     }
                 if (selected != null) {
                     useVersion(selected)
