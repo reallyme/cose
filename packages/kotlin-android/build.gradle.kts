@@ -56,7 +56,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("me.really:crypto-android") { version { strictly("[0.5.6,0.6.0)") } }
+    implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")

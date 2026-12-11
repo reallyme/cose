@@ -29,7 +29,7 @@ let package = Package(
     platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "ReallyMeCose", targets: ["ReallyMeCose"])],
     dependencies: [
-        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.6")),
+        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.7")),
         .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.4.9")),
     ],
     targets: [
