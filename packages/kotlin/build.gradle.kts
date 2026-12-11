@@ -16,7 +16,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.3"
+version = "0.5.4"
 
 dependencyLocking { lockAllConfigurations() }
 
@@ -52,7 +52,7 @@ configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
 dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
-    implementation("me.really:crypto") { version { strictly("[0.5.5,0.6.0)") } }
+    implementation("me.really:crypto") { version { strictly("[0.5.6,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")
