@@ -4,8 +4,10 @@
 
 import PackageDescription
 
-let packageVersion = "0.5.3"
-let ffiArtifactChecksum = "709ef30f67a5dcaa6ef14a968eba272a112b2f176e1da2b241ff39ca75242b5b"
+let packageVersion = "0.5.4"
+// Release preparation binds the candidate binary version and checksum together.
+let ffiArtifactVersion = "0.5.3"
+let ffiArtifactChecksum = "3af506f402ffb39c7a60e596f8d618ea5c438a6279bb93b4f81334583c955269"
 let ffiArtifactLocalPathOverride = ""
 let localBuildPath =
     Context.environment["REALLYME_COSE_SWIFTPM_USE_LOCAL"] == "1" ? "build/swift/ReallyMeCoseFFI.xcframework" : ""
@@ -15,7 +17,7 @@ if localArtifactPath.isEmpty {
     nativeArtifact = .binaryTarget(
         name: "ReallyMeCoseFFI",
         url:
-            "https://github.com/reallyme/cose/releases/download/v\(packageVersion)/ReallyMeCoseFFI.xcframework.zip",
+            "https://github.com/reallyme/cose/releases/download/v\(ffiArtifactVersion)/ReallyMeCoseFFI.xcframework.zip",
         checksum: ffiArtifactChecksum
     )
 } else {
@@ -27,8 +29,8 @@ let package = Package(
     platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "ReallyMeCose", targets: ["ReallyMeCose"])],
     dependencies: [
-        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.5")),
-        .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.4.8")),
+        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.6")),
+        .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.4.9")),
     ],
     targets: [
         nativeArtifact,

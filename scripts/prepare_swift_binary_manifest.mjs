@@ -67,5 +67,6 @@ const replaceSingleAssignment = (source, variableName, value) => {
 let manifest = readFileSync(packageManifest, "utf8");
 manifest = replaceSingleAssignment(manifest, "ffiArtifactChecksum", checksum);
 manifest = replaceSingleAssignment(manifest, "packageVersion", version);
+manifest = replaceSingleAssignment(manifest, "ffiArtifactVersion", version);
 manifest = replaceSingleAssignment(manifest, "ffiArtifactLocalPathOverride", localArtifactPath);
 writeFileSync(packageManifest, manifest);
