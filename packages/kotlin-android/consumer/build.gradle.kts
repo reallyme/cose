@@ -39,7 +39,7 @@ android {
     compileSdk = 37
     defaultConfig {
         applicationId = "me.really.cose.consumer"
-        minSdk = 31
+        minSdk = 26
         targetSdk = 37
     }
     buildTypes.named("release") {

@@ -7,6 +7,8 @@
 mod c_abi;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 mod external;
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+mod inspect_public_key;
 #[cfg(all(feature = "jvm-jni", not(target_arch = "wasm32")))]
 mod jni;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]

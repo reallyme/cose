@@ -20,6 +20,14 @@ internal fun main(args: Array<String>) {
             name to bytes.parseHex(encoded)
         }
     val key = fixture.getValue("public_key")
+    val cose =
+        bytes.parseHex("a5010203262001215820") + key.copyOfRange(1, 33) +
+            bytes.parseHex("225820") + key.copyOfRange(33, 65)
+    check(CosePublicKey.inspect(cose).signatureRegistration == 201)
+    val duplicate = cose.copyOf().also { it[0] = 0xa6.toByte() } + byteArrayOf(1, 2)
+    for (invalid in listOf(duplicate, ByteArray(4097), byteArrayOf())) {
+        check(runCatching { CosePublicKey.inspect(invalid) }.exceptionOrNull() is CoseException)
+    }
     check(CoseSign1.deriveKeyId(key).contentEquals(fixture.getValue("derived_kid")))
     val payload = fixture.getValue("payload")
     val kid = fixture.getValue("kid")

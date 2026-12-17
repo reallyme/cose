@@ -289,3 +289,19 @@ private func hexData(_ value: some StringProtocol) throws -> Data {
     }
     return bytes
 }
+
+@Test func publicKeyInspectionValidatesTheEnvelopeBeforeReturningMetadata() throws {
+    let fixture = try String(contentsOf: vectorURL("mobile-es256.txt"), encoding: .utf8)
+    let key = try field("public_key", in: fixture)
+    try #require(key.count == 65)
+    var encoded = Data([0xa5, 1, 2, 3, 0x26, 0x20, 1, 0x21, 0x58, 32])
+    encoded.append(key.dropFirst().prefix(32))
+    encoded.append(contentsOf: [0x22, 0x58, 32])
+    encoded.append(key.suffix(32))
+    #expect(try CosePublicKey(inspecting: encoded).signatureRegistration == 201)
+    encoded[0] = 0xa6
+    encoded.append(contentsOf: [1, 2])
+    #expect(throws: CoseError.self) { try CosePublicKey(inspecting: encoded) }
+    #expect(throws: CoseError.resourceLimit) { try CosePublicKey(inspecting: Data(count: 4097)) }
+    #expect(throws: CoseError.self) { try CosePublicKey(inspecting: Data()) }
+}

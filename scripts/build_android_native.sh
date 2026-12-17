@@ -21,7 +21,7 @@ stage=$(mktemp -d "$output/.jni.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 
 cargo ndk --target arm64-v8a --target armeabi-v7a --target x86 --target x86_64 \
-  --platform 31 --output-dir "$stage/jniLibs" build --locked --profile release-mobile \
+  --platform 26 --output-dir "$stage/jniLibs" build --locked --profile release-mobile \
   -p reallyme-cose-ffi --features jvm-jni
 
 for abi in arm64-v8a armeabi-v7a x86 x86_64; do

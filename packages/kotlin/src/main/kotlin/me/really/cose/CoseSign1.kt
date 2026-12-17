@@ -332,7 +332,7 @@ private val CoseMLDSAAlgorithm.mobileAlgorithm: CoseSign1Algorithm
 internal object NativeBridge {
     private val loaded: Boolean by lazy {
         try {
-            loadNativeLibrary() && abiVersionNative() == 4
+            loadNativeLibrary() && abiVersionNative() == 5
         } catch (_: LinkageError) {
             false
         } catch (_: SecurityException) {
@@ -345,6 +345,8 @@ internal object NativeBridge {
     }
 
     external fun abiVersionNative(): Int
+
+    external fun publicKeyRegistrationNative(input: ByteArray): Int
 
     external fun externalNative(phase: Int, algorithm: Int, flags: Int, packet: ByteArray, output: ByteArray): Int
 

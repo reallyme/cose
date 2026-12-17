@@ -5,6 +5,7 @@ package me.really.cose.consumer
 
 import android.app.Activity
 import android.app.Instrumentation
+import android.os.Build
 import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -15,6 +16,7 @@ import me.really.cose.CoseErrorReason
 import me.really.cose.CoseException
 import me.really.cose.CoseMLDSAAlgorithm
 import me.really.cose.CoseMLDSASigner
+import me.really.cose.CosePublicKey
 import me.really.cose.CoseSign1
 import me.really.cose.CoseSign1Algorithm
 import org.json.JSONObject
@@ -87,6 +89,12 @@ class ConsumerTest : Instrumentation() {
                             .toByteArray()
                 }
             }
+        val key = fixture.getValue("public_key")
+        val cose =
+            byteArrayOf(-91, 1, 2, 3, 38, 32, 1, 33, 88, 32) + key.copyOfRange(1, 33) +
+                byteArrayOf(34, 88, 32) + key.copyOfRange(33, 65)
+        check(CosePublicKey.inspect(cose).signatureRegistration == 201)
+        expectRejection(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED) { CosePublicKey.inspect(ByteArray(4097)) }
         val payload = fixture.getValue("payload")
         val kid = fixture.getValue("kid")
         var calls = 0
@@ -206,6 +214,7 @@ class ConsumerTest : Instrumentation() {
     }
 
     private fun runHardware(protection: AndroidKeystoreSigner.Protection) {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         val alias = "reallyme-cose-instrumentation-${UUID.randomUUID()}"
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         try {

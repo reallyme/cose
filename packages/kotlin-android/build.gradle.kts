@@ -38,7 +38,7 @@ android {
     namespace = "me.really.cose"
     compileSdk = 37
     defaultConfig {
-        minSdk = 31
+        minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
     }
     sourceSets.named("main") {

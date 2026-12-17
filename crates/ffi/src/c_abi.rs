@@ -31,7 +31,7 @@ pub struct Receipt {
 }
 
 type Callback = unsafe extern "C" fn(*mut c_void, Input, Output) -> Receipt;
-const ABI_VERSION: i32 = 4;
+const ABI_VERSION: i32 = 5;
 
 #[no_mangle]
 pub extern "C" fn rm_cose_abi_version() -> i32 {
@@ -339,3 +339,29 @@ unsafe fn write_output(output: Output, bytes: &[u8]) -> Result<usize, CoseError>
 #[cfg(test)]
 #[path = "c_abi_tests.rs"]
 mod tests;
+
+/// Return the positive protobuf signature registration or a negative error reason.
+///
+/// # Safety
+/// The caller owns a readable, immutable range for the duration of this
+/// call. No pointer or key material is retained after return.
+#[no_mangle]
+pub unsafe extern "C" fn rm_cose_public_key_registration(input: Input) -> i32 {
+    let receipt = guard(|| {
+        checked_range(
+            input.data.addr(),
+            input.len,
+            crate::inspect_public_key::MAX_ENCODED_KEY,
+        )?;
+        // SAFETY: The caller guarantees immutability and lifetime. The range
+        // has been checked for null, address overflow and the key byte limit.
+        crate::inspect_public_key::registration(unsafe { read(input) })
+    });
+    if receipt.status != 0 {
+        return receipt
+            .status
+            .checked_neg()
+            .unwrap_or(-Reason::BackendInternal.to_i32());
+    }
+    i32::try_from(receipt.written).unwrap_or(-Reason::BackendInternal.to_i32())
+}

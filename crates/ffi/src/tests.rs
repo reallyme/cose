@@ -424,3 +424,39 @@ fn all_ml_dsa_suites_sign_verify_and_derive_key_ids() {
         );
     }
 }
+
+#[test]
+fn only_a_public_signature_key_releases_a_registration() {
+    use crate::inspect_public_key::{registration, MAX_ENCODED_KEY};
+    use buffa::Enumeration;
+    use reallyme_cose::{
+        api::contract::CoseSignatureAlgorithm as Registration,
+        cose_key_from_signature_private_bytes, cose_key_from_signature_public_bytes,
+        cose_key_to_vec, CoseSignatureAlgorithm,
+    };
+
+    let (public, secret) = dispatch::generate_keypair(Algorithm::P256).unwrap();
+    let signature = CoseSignatureAlgorithm::Es256;
+    let key = cose_key_from_signature_public_bytes(signature, &public).unwrap();
+    let encoded = cose_key_to_vec(&key).unwrap();
+    assert_eq!(
+        registration(&encoded).unwrap(),
+        usize::try_from(Registration::Es256.to_i32()).unwrap()
+    );
+    let private = cose_key_from_signature_private_bytes(signature, &secret, Some(&public)).unwrap();
+    let encoded_private = cose_key_to_vec(&private).unwrap();
+    assert_eq!(
+        registration(&encoded_private).unwrap_err().reason(),
+        Reason::KeyInvalidKeyMaterial
+    );
+    let mut duplicate = encoded.to_vec();
+    duplicate[0] += 1;
+    duplicate.extend_from_slice(&[1, 2]);
+    assert!(registration(&duplicate).is_err());
+    let mut signing_only = encoded.to_vec();
+    signing_only[0] += 1;
+    signing_only.extend_from_slice(&[4, 0x81, 1]);
+    assert!(registration(&signing_only).is_err());
+    assert!(registration(&[0; MAX_ENCODED_KEY + 1]).is_err());
+    assert!(registration(&[]).is_err());
+}

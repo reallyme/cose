@@ -356,3 +356,15 @@ fn sign(
         .map_err(|_| Reason::BackendInternal)?;
     signature.map_err(Into::into)
 }
+
+#[no_mangle]
+pub extern "system" fn Java_me_really_cose_NativeBridge_publicKeyRegistrationNative<'local>(
+    env: EnvUnowned<'local>,
+    _class: JObject<'local>,
+    input: JByteArray<'local>,
+) -> jint {
+    boundary(env, |env| {
+        let key = read(env, &input, crate::inspect_public_key::MAX_ENCODED_KEY)?;
+        crate::inspect_public_key::registration(&key)
+    })
+}

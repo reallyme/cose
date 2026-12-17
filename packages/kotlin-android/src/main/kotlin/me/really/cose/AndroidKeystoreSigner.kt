@@ -3,6 +3,7 @@
 
 package me.really.cose
 
+import android.os.Build
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import me.really.crypto.ReallyMeCryptoException
@@ -50,6 +51,9 @@ public class AndroidKeystoreSigner private constructor(
         @Throws(CoseException::class)
         public fun load(alias: String, protection: Protection): AndroidKeystoreSigner =
             keystore {
+                // Earlier versions cannot attest the requested hardware protection level.
+                // Never substitute a weaker test for an explicit StrongBox or TEE request.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) unavailable()
                 val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
                 val entry = store.getEntry(alias, null) as? KeyStore.PrivateKeyEntry ?: unavailable()
                 val publicKey = entry.certificate.publicKey as? ECPublicKey ?: unavailable()

@@ -128,7 +128,7 @@ public enum CoseSign1 {
 }
 
 func checkABI() throws(CoseError) {
-    guard rm_cose_abi_version() == 4 else { throw .backendFailure }
+    guard rm_cose_abi_version() == 5 else { throw .backendFailure }
 }
 
 private func process(
