@@ -45,7 +45,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.5.4", features = ["wire"] }
+reallyme-cose = { version = "0.5.5", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -804,7 +804,7 @@ ES256, ML-DSA-44, ML-DSA-65, and ML-DSA-87.
 SwiftPM requires iOS 16 or macOS 13 for the published Crypto SDK.
 Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
 with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
-`testRuntimeOnly("me.really:cose:0.5.4")` to supply JNI without adding desktop
+`testRuntimeOnly("me.really:cose:0.5.5")` to supply JNI without adding desktop
 libraries to the APK. Host tests supply their own `CoseES256Signer`.
 
 Signing supports external AAD and opt-in COSE tag 18. Verification requires

@@ -1,6 +1,6 @@
 {
   "name": "@reallyme/cose",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "COSE for TypeScript through the ReallyMe Rust/WebAssembly protobuf contract.",
   "license": "MIT OR Apache-2.0",
   "repository": {
