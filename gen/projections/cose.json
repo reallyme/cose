@@ -23,7 +23,7 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "5e776d2e293ddd3b64bc66a041298b2fc54e76655a1422c3aeb670faeb8f0a22"
+      "2e762c2c7ebbe25986ca368915fe456ccdaea4996baa0da4dcb02396f088eee9"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
@@ -61,7 +61,7 @@
   "outputs": [
     [
       "crates/cose/src/generated_contract/agreement_ec2_encoding_policy.rs",
-      "3e8bc93dedd7c946b44cf2e7578955c7d9e20b7c1babf9143f3d3bc18940c6db"
+      "4e48462261a77707ba3f4d7a2e8edecf4b065ea4ab5b3de2b860e2c32254db23"
     ],
     [
       "crates/cose/src/generated_contract/agreement_key_policy.rs",
@@ -237,7 +237,7 @@
     ],
     [
       "crates/cose/src/generated_contract/container_content.rs",
-      "e9fe14c12e9853dd549aebc3eff74960872cb3ca8582164827aa6a1dd05c838a"
+      "3d8ef5f735f34d6057be94acddfabb4a0ac708628bf877ed2defab8a350309d6"
     ],
     [
       "crates/cose/src/generated_contract/container_limits.rs",
@@ -249,11 +249,11 @@
     ],
     [
       "crates/cose/src/generated_contract/container_profile.rs",
-      "4adde0813f41ed0ff406e86fdd61e203a18d2e1bd95f816c127b1668a2dcc501"
+      "76295751016c0bfd1b0ed6e0f4f09959183ada5ac69e9b977d6290607b453f8d"
     ],
     [
       "crates/cose/src/generated_contract/container_purpose.rs",
-      "7d693533ea554db0a22c24dd95400bcfd2908753d8a00ed5ca6b88b918d26b83"
+      "06b5bdc6cbc8655a43ca035771f5c75da07f516dbfcf6261499621a3ff5a18e1"
     ],
     [
       "crates/cose/src/generated_contract/container_sign_request.rs",
@@ -265,11 +265,11 @@
     ],
     [
       "crates/cose/src/generated_contract/cose_content_encryption_algorithm.rs",
-      "52b860c39937648bc718a5c829c6b74974211aadf053ad0eae2bc1c029a71e13"
+      "35a1f00ec14d7b87f245884b977e75542281f4beeaf0c015e708846bcb90f932"
     ],
     [
       "crates/cose/src/generated_contract/cose_curve.rs",
-      "00a85a74b692e494479bb59e8d532e457ae478109d3165ae7e9dc0518dc88882"
+      "c0d3501bda7e8aad7175abbaec73597faafef8d7c2582827a3de77584e72c6c5"
     ],
     [
       "crates/cose/src/generated_contract/cose_mac0_verify_request.rs",
@@ -277,11 +277,11 @@
     ],
     [
       "crates/cose/src/generated_contract/cose_mac_algorithm.rs",
-      "27eb7446f56f18e0263e51f61cbe7edbc285ffa7e2624d6ae016fc7c3499027c"
+      "e589f02ca6a40ee03c6f8da9de6c3b4491461687de84cc021e3533a6e3ad33d1"
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_algorithm.rs",
-      "ce944f0f61e2415d041499f42c480d1db480bd08fd5d876812e33c87df39d0c9"
+      "ccbd5d524af574d1fc84b023a4a290308e55359a2cc25e61edb901940affa813"
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_decrypt_request.rs",
@@ -293,19 +293,19 @@
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_mode.rs",
-      "04e63d1a9f90a8272e64cc4744281fbf5560b540b96fbe25b1d637cb822ada60"
+      "cdbe97aa1836dbc8eaae5dc62970969ee83e1cafa773e6710ce40d470379f3e6"
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_profile.rs",
-      "4af5146a9153008fa658502ee73bf6ba22e044ba356ac1d1627c59d0d012488b"
+      "a642c984e73ee9f42ee72e2647a0531f9c75d9e0b7af3a2436989eecca182c30"
     ],
     [
       "crates/cose/src/generated_contract/cose_point_encoding.rs",
-      "0b1ca6c6a94ead525e255fabb384b628d35fe948d63eecaa8c74163c684b1599"
+      "774b7880924e976d5b30d0dace2da0b70878ee220bc720d31d145e2772472da3"
     ],
     [
       "crates/cose/src/generated_contract/cose_signature_algorithm.rs",
-      "429a44d6d01f11b7e6d36d29a3072d6252426ce17ae96814c5480e8e6e58f8d8"
+      "25d537309b4c5ea0a3ecf337b5509c4f94748420b638ab644678a35a3eabaed7"
     ],
     [
       "crates/cose/src/generated_contract/decrypted_cose_encrypt.rs",
@@ -313,11 +313,11 @@
     ],
     [
       "crates/cose/src/generated_contract/end_entity_integrity.rs",
-      "25d9f4518eb3c6b71ba264a3d7ce06c9e9d64efa14e32df8b62e17083b78a5d0"
+      "1690af5c9a3daadab7c95921f24b7567d648e356de8281ee01417edb87683db1"
     ],
     [
       "crates/cose/src/generated_contract/envelope_policy.rs",
-      "c228594ab7f61889b70a481f2d44dcd0f114b0a1622e16d17a6a89322b856ed1"
+      "128e28bf37e617fedfc9c0edf77431c76c038e58eac237238d91d78ecbc2c70b"
     ],
     [
       "crates/cose/src/generated_contract/error_aliases.rs",
@@ -333,11 +333,11 @@
     ],
     [
       "crates/cose/src/generated_contract/iso18013_ecdsa_hash.rs",
-      "80e490175f398d5ed466e26266a77e5cd231fe17a874ac9990da19dec8d3a590"
+      "695bec5ce9f9c14ffc7c9729ab2ccb3e44fa04bd48fddbc8a6b70d2a7419ba22"
     ],
     [
       "crates/cose/src/generated_contract/iso18013_sign1_content.rs",
-      "dba1266ca635bc104cd7fd69b025c4d3f3136412e39420ddf2d5cd7cd4024b7f"
+      "7f679f3a23cac5cbc9592d64b779a84341ec1c4b210da0af27b6159a036777de"
     ],
     [
       "crates/cose/src/generated_contract/iso18013_sign1_request.rs",
@@ -349,11 +349,11 @@
     ],
     [
       "crates/cose/src/generated_contract/optional_key_policy.rs",
-      "0b0c9653012980d8de1fd9e6c79417d9ae0bcca765857a5d74fe05674cce783b"
+      "eca6eb53488fba45eb73f86ca73cce50d0411c13e65e7426e05facc76f928c24"
     ],
     [
       "crates/cose/src/generated_contract/peer_key_usage.rs",
-      "e29413102874a85b7d902e1a9d72d8098a232000b74e21fe87e9edf002495f49"
+      "b35e6b57a203ac5cdea4e04612e1f316145953f6791361ec292949c7f787701f"
     ],
     [
       "crates/cose/src/generated_contract/sign1_create.rs",
@@ -365,7 +365,7 @@
     ],
     [
       "crates/cose/src/generated_contract/signature_encoding.rs",
-      "997f086fad08cf13fffbab95a2292dfac7399025a3663fa3fe8af2383edffdb0"
+      "277dfa985d2d91393b96f11e0efc9f762f50daa7bd0cbe31d875f5424bb53f1d"
     ],
     [
       "crates/cose/src/generated_contract/signature_suite.rs",
@@ -377,19 +377,19 @@
     ],
     [
       "crates/cose/src/generated_contract/signing_content.rs",
-      "fd9302c7b7024e213195915d6b1780f296ebdb824cf17edbdc9a7e624b960657"
+      "c1e7d289dfdcc6eb528f8aa1dfd025703ad701e9368c17a31855eb48e7589a6a"
     ],
     [
       "crates/cose/src/generated_contract/signing_input.rs",
-      "0d72f472bcdaecd65a1a20200aec334aef08a4399664a353f096ae03e4594543"
+      "2841421cfe44d7c244b30e7406e9ae6d1f98a975b316388e6e90329136eca5f3"
     ],
     [
       "crates/cose/src/generated_contract/signing_mode.rs",
-      "873a513d07b63d7cb35112790d5518af91b829d37f09caea5b205e0cc94a98f5"
+      "6f2de6a3e9a08a4fcfc6442ad6024d40dab425b511339bc0a280116f3b2f76c8"
     ],
     [
       "crates/cose/src/generated_contract/verification_source.rs",
-      "b850f5b4e92ab05fecd989ac16f3c4e4b2c62bb2a00092d642d63dcb1af0a222"
+      "d4871696784b5a314610ad77586dc676d07d3b9ee480b2b12a1f7e0b7dada180"
     ],
     [
       "crates/cose/src/generated_contract/verified_container.rs",
@@ -421,7 +421,7 @@
     ],
     [
       "crates/cose/src/generated_contract/x5_chain_header_placement.rs",
-      "4407f955fd2a145ec7744fe90333dbfd55acbe56410f1546c252402a23312654"
+      "93c9de69810939bf746aa52373665d3affe895440ec26795b7cc05e207a7044c"
     ],
     [
       "crates/ffi/src/generated_contract/abi.rs",

@@ -51,28 +51,10 @@
     {
       "path": "Cargo.toml",
       "table": ["workspace", "dependencies"],
-      "dependency": "buffa",
-      "package": "reallyme-buffa",
-      "requirement": "=0.1.3",
-      "reason": "The generated protobuf contract requires the matching Buffa runtime used by the pinned generators.",
-      "expires": "2026-12-19"
-    },
-    {
-      "path": "Cargo.toml",
-      "table": ["workspace", "dependencies"],
       "dependency": "ciborium",
       "package": "ciborium",
       "requirement": "=0.2.2",
       "reason": "The pinned CBOR implementation is covered by the protected-header validation and byte-level wire vectors.",
-      "expires": "2026-12-19"
-    },
-    {
-      "path": "fuzz/Cargo.toml",
-      "table": ["dependencies"],
-      "dependency": "buffa",
-      "package": "reallyme-buffa",
-      "requirement": "=0.1.3",
-      "reason": "The fuzz targets use the same Buffa runtime as the generated protobuf contract.",
       "expires": "2026-12-19"
     }
   ]
