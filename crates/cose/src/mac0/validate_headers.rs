@@ -18,6 +18,9 @@ const KEY_ID_LABEL: i64 = 4;
 const IV_LABEL: i64 = 5;
 const PARTIAL_IV_LABEL: i64 = 6;
 const COUNTER_SIGNATURE_LABEL: i64 = 7;
+const COUNTER_SIGNATURE0_LABEL: i64 = 9;
+const COUNTER_SIGNATURE_V2_LABEL: i64 = 11;
+const COUNTER_SIGNATURE0_V2_LABEL: i64 = 12;
 
 type HeaderEntry = (Value, Value);
 
@@ -125,9 +128,14 @@ fn validate_common_value(label: &Value, value: &Value) -> Result<(), CoseMac0Err
         },
         // HMAC has no IV, and this profile does not process countersignatures.
         // Accepting these would suggest security semantics it cannot enforce.
-        Some(IV_LABEL | PARTIAL_IV_LABEL | COUNTER_SIGNATURE_LABEL) => {
-            Err(CoseMac0ErrorReason::InvalidStructure.into())
-        }
+        Some(
+            IV_LABEL
+            | PARTIAL_IV_LABEL
+            | COUNTER_SIGNATURE_LABEL
+            | COUNTER_SIGNATURE0_LABEL
+            | COUNTER_SIGNATURE_V2_LABEL
+            | COUNTER_SIGNATURE0_V2_LABEL,
+        ) => Err(CoseMac0ErrorReason::InvalidStructure.into()),
         _ => Ok(()),
     }
 }

@@ -414,3 +414,36 @@ fn sign_compatibility_aliases_do_not_create_a_second_algorithm_identity() -> Res
     );
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn sign_rejects_deprecated_rfc8152_countersignature_unprotected_headers() -> Result<(), CoseError> {
+    let exact = suite(Alg::Esp256, Curve::P256);
+    for deprecated_unprotected in [hex("a10780"), hex("a10940")] {
+        let input = contract::CoseSignCreateRequest {
+            headers: field(contract::CoseMessageHeaders {
+                protected: Vec::new().into(),
+                unprotected: deprecated_unprotected.into(),
+            }),
+            payload: b"payload".to_vec().into(),
+            external_aad: Vec::new().into(),
+            content_mode: contract::CoseContentMode::Attached.into(),
+            tagged: true,
+            signers: vec![contract::CoseSignSigner {
+                headers: field(headers(&hex("a10128"))),
+                suite: field(exact.clone()),
+                private_key: hex(
+                    "57c92077664146e876760c9520d054aa93c3afb04e306705db6090308507b4d3",
+                )
+                .into(),
+            }]
+            .into(),
+            allowed_suites: vec![exact.clone()].into(),
+        };
+        assert_eq!(
+            reason(&codec_parity(Operation::SignCreate(Box::new(input)))?),
+            CoseError::UnsupportedCriticalHeader.reason()
+        );
+    }
+    Ok(())
+}

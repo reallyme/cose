@@ -251,7 +251,15 @@ fn critical_headers_are_protected_present_unique_nonempty_and_understood() {
 
 #[test]
 fn hmac_rejects_iv_and_countersignature_semantics() {
-    for protected in ["a201050540", "a201050640", "a201050780", "a3010505400640"] {
+    for protected in [
+        "a201050540",
+        "a201050640",
+        "a201050780",
+        "a201050940",
+        "a201050b80",
+        "a201050c40",
+        "a3010505400640",
+    ] {
         assert_reason(
             verify(&detached(&hex(protected), &[0; 32])),
             CoseMac0ErrorReason::InvalidStructure,
@@ -261,6 +269,9 @@ fn hmac_rejects_iv_and_countersignature_semantics() {
         (5, Value::Bytes(vec![])),
         (6, Value::Bytes(vec![])),
         (7, Value::Array(vec![])),
+        (9, Value::Bytes(vec![])),
+        (11, Value::Array(vec![])),
+        (12, Value::Bytes(vec![])),
     ] {
         let encoded = envelope(
             &hex("a10105"),
