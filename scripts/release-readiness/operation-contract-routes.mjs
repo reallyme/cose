@@ -12,8 +12,9 @@ export const OPERATION_CONTRACT_ROUTES = Object.freeze([
     "attached_result",
     "create_cose_sign1",
     "created_attached",
-    "sign1/sign.rs",
+    "generated_contract/sign1_create.rs",
     "cose_sign1_with_options_and_external_aad",
+    "sign1/sign.rs",
   ),
   route(
     "Sign1CreateDetached",
@@ -21,8 +22,9 @@ export const OPERATION_CONTRACT_ROUTES = Object.freeze([
     "detached_result",
     "create_detached_cose_sign1",
     "created_detached",
-    "sign1/sign.rs",
+    "generated_contract/sign1_create.rs",
     "cose_sign1_detached_with_options_and_external_aad",
+    "sign1/sign.rs",
   ),
   route(
     "Sign1Verify",

@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "825e91fde6bfd281d1fcf1667d7efa16baf72aa7dbd39dcf8fd04e9fc01989e7"
+      "f719d38a0ab944a11c4eb5014f0efde9a95d492e67e3163e1324c4f679dc9d02"
     ],
     [
       "rust-toolchain.toml",
@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "a58c8c1a66a9240a3be3691caec681ef216723979040bf1b9384fb1c656d11a6"
+      "16cfb1be1c0954842f0bceb1dccfc608abb6964da825e62ae96cd69c893bdbb7"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
@@ -198,6 +198,10 @@
     [
       "crates/cose/src/generated_contract/peer_key_usage.rs",
       "e29413102874a85b7d902e1a9d72d8098a232000b74e21fe87e9edf002495f49"
+    ],
+    [
+      "crates/cose/src/generated_contract/sign1_create.rs",
+      "12ad7be3648bb0120017ed7c54f015e0af4d546489dc766d8996df3bcc2b973d"
     ],
     [
       "crates/cose/src/generated_contract/signature_encoding.rs",

@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { nativeProjections } from "./generate_native_projections.mjs";
+import { schemaMessageBodies } from "./schema_contract.mjs";
 import { nativeAdapterBindings } from "./native_adapter_bindings.mjs";
 
 const header = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated from cose.proto. Regenerate with scripts/generate_cose_contract.mjs.\n\n";
@@ -62,6 +63,7 @@ export function nativeContractFiles(root, schema) {
     if (files.has(name)) throw new TypeError("duplicate transport output");
     files.set(name, source);
   }
+  files.set("sign1_create.rs", sign1CreateAdapters(schema));
   files.set("error_aliases.rs",generateErrorAliases(schema).native);
   files.set("constants.rs",generateConstants(schema));
   return new Map([...formattedFiles(files)].map(([name,source])=>[resolve(directory,name),source]));
@@ -205,4 +207,69 @@ function transportRoute(module, role, provider) {
     docs: "Execute " + format + " with " + (builtin ? "built-in providers." : callback ?
       "provider callbacks scoped to this operation." : "caller-owned, non-exporting capabilities."),
   };
+}
+
+// Resolve payload mode from the request branch, never from an argument or
+// caller-supplied flag. Each profile selects a closed set of borrowed inputs.
+export function sign1CreateAdapters(schema) {
+  const messages = schemaMessageBodies(schema);
+  const requests = messages.get("CoseOperationRequest") ?? "";
+  const results = messages.get("CoseOperationResult") ?? "";
+  const fields = ["CoseSignatureAlgorithm algorithm = 1;", "bytes payload = 2;", "bytes private_key = 3;",
+    "optional bytes kid = 4;", "CoseSign1Options options = 6;", "bytes external_aad = 7;"];
+  for (const [name, required] of [
+    ["CoseSign1CreateRequest", fields], ["CoseSign1CreateDetachedRequest", fields],
+    ["CoseSign1CreateProfileRequest", ["CoseSign1CreateRequest request = 1;", "CoseProviderCapability capability = 4;"]],
+    ["CoseSign1CreateResult", ["bytes cose_sign1 = 1;"]],
+  ]) {
+    const lines = new Set((messages.get(name) ?? "").split("\n").map(line => line.trim()));
+    if (!required.every(field => lines.has(field))) throw new TypeError("incompatible Sign1 creation fields");
+  }
+  const adapters = [];
+  for (const detached of [false, true]) {
+    const base = detached ? "cose_sign1_detached" : "cose_sign1";
+    const operation = detached ? "sign1_create_detached" : "sign1_create";
+    const target = detached ? "create_detached_cose_sign1" : "create_cose_sign1";
+    for (const profile of [false, true]) {
+      const branch = operation + (profile ? "_profile" : "");
+      const message = "CoseSign1Create" + (profile ? "Profile" : detached ? "Detached" : "") + "Request";
+      const field = new RegExp("^((?:    // Rust adapter: generated_contract/sign1_create\\.rs#\\w+\\n)+)    " +
+        message + " " + branch + " = (\\d+);$", "mu").exec(requests);
+      if (!field || !results.includes("    CoseSign1CreateResult " + branch + " = " + field[2] + ";\n")) {
+        throw new TypeError("unpaired Sign1 creation branch");
+      }
+      const variants = profile ? ["_with_signature_algorithm", "_with_signature_algorithm_and_external_aad",
+        "_tagged", "_with_options", "_with_options_and_external_aad", "_with_signer"] : [""];
+      const names = field[1].trim().split("\n").map(line => line.split("#")[1]);
+      if (names.length !== variants.length || !variants.every(suffix => names.includes(base + suffix))) {
+        throw new TypeError("inconsistent Sign1 creation adapters");
+      }
+      for (const name of names) {
+        const suffix = name.slice(base.length);
+        const provider = suffix === "_with_signer";
+        const exact = suffix.startsWith("_with_signature_algorithm");
+        const aad = provider || suffix.endsWith("_and_external_aad");
+        const options = aad || suffix === "_with_options";
+        const params = [provider ? "signer: &dyn CoseSigner" : exact ? "algorithm: CoseSignatureAlgorithm" : "alg: Algorithm", "payload: &[u8]"];
+        if (!provider) params.push("private_key: &[u8]");
+        params.push("kid: Option<&[u8]>");
+        const args = params.map(parameter => parameter.split(":")[0]);
+        if (aad) params.push("external_aad: &[u8]");
+        if (options) params.push("options: CoseSign1EncodeOptions");
+        args.push(aad ? "external_aad" : "&[]", options ? "options" : "CoseSign1EncodeOptions::" + (suffix === "_tagged" ? "tagged()" : "default()"));
+        const constructor = provider ? "with_signer" : exact ? "with_signature_algorithm" : "new";
+        const source = provider ? "a provider-owned key" : exact ? "an exact COSE registration" : "a signing primitive";
+        adapters.push(`/// Create ${suffix === "_tagged" ? "tagged " : ""}COSE_Sign1 with ${detached ? "a detached" : "an attached"} payload and ${source}.
+///
+/// # Errors
+/// Returns [\`CoseError\`] for invalid inputs, signing failures or encoding limits.
+pub fn ${name}(${params.join(", ")}) -> Result<Zeroizing<Vec<u8>>, CoseError> {
+    ${target}(CoseSign1CreateInput::${constructor}(${args.join(", ")})?)
+        .map(CoseSign1CreateOutput::into_zeroizing)
+        .map_err(CoseFailure::into_native_error)
+}`);
+      }
+    }
+  }
+  return header + adapters.join("\n\n") + "\n";
 }

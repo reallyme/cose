@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { assertCompleteOperationContract } from "./check_operation_contract.mjs";
+import { sign1CreateAdapters } from "./generate_native_records.mjs";
 import { schemaScalarClassifications } from "./schema_contract.mjs";
 import { rustFunctionBody } from "./release-readiness/operation-contract-routing.mjs";
 
@@ -58,5 +59,19 @@ test("generated transports must use the declared provider and response pairing",
   for (const value of [original.replace("&crate::api::BuiltinProviders", "&other"),
     original.replace("decode_for_request(request, bytes)", "decode(bytes)")]) {
     assert.throws(() => check(new Map([[path, value]])), /invalid generated transport/u);
+  }
+});
+
+test("Sign1 generation rejects mode drift, lost presence, wrong result and extra adapters", () => {
+  const schema = source.get("crates/proto/proto/reallyme/cose/v1/cose.proto");
+  const output = sign1CreateAdapters(schema);
+  assert.equal([...output.matchAll(/pub fn /gu)].length, 14);
+  for (const [from, to] of [
+    ["sign1_create.rs#cose_sign1_detached\n", "sign1_create.rs#cose_sign1\n"],
+    ["CoseSign1CreateResult sign1_create_profile = 1014;", "CoseSign1VerifyResult sign1_create_profile = 1014;"],
+    ["sign1_create.rs#cose_sign1_tagged", "sign1_create.rs#cose_sign1_other"],
+    ["optional bytes kid = 4;", "bytes kid = 4;"],
+  ]) {
+    assert.throws(() => sign1CreateAdapters(schema.replaceAll(from, to)), /Sign1 creation/u);
   }
 });

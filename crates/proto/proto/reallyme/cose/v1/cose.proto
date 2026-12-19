@@ -947,9 +947,9 @@ message CoseOperationRequest {
 
   oneof operation {
     // Signature, signed-container and countersignature operations: 1000-1999.
-    // Rust adapter: sign1/sign.rs#cose_sign1
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1
     CoseSign1CreateRequest sign1_create = 1000;
-    // Rust adapter: sign1/sign.rs#cose_sign1_detached
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached
     CoseSign1CreateDetachedRequest sign1_create_detached = 1001;
     CoseSign1VerifyRequest sign1_verify = 1002;
     CoseSign1VerifyDetachedRequest sign1_verify_detached = 1003;
@@ -969,19 +969,19 @@ message CoseOperationRequest {
     // Rust adapter: containers/suite.rs#modern
     // Rust adapter: containers/suite.rs#new
     CoseSuiteInfoRequest signature_suite_info = 1013;
-    // Rust adapter: sign1/exact.rs#cose_sign1_with_signature_algorithm
-    // Rust adapter: sign1/exact.rs#cose_sign1_with_signature_algorithm_and_external_aad
-    // Rust adapter: sign1/sign.rs#cose_sign1_tagged
-    // Rust adapter: sign1/sign.rs#cose_sign1_with_options
-    // Rust adapter: sign1/sign.rs#cose_sign1_with_options_and_external_aad
-    // Rust adapter: sign1/sign.rs#cose_sign1_with_signer
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signature_algorithm
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signature_algorithm_and_external_aad
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_tagged
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_options
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_options_and_external_aad
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signer
     CoseSign1CreateProfileRequest sign1_create_profile = 1014;
-    // Rust adapter: sign1/exact.rs#cose_sign1_detached_with_signature_algorithm
-    // Rust adapter: sign1/exact.rs#cose_sign1_detached_with_signature_algorithm_and_external_aad
-    // Rust adapter: sign1/sign.rs#cose_sign1_detached_tagged
-    // Rust adapter: sign1/sign.rs#cose_sign1_detached_with_options
-    // Rust adapter: sign1/sign.rs#cose_sign1_detached_with_options_and_external_aad
-    // Rust adapter: sign1/sign.rs#cose_sign1_detached_with_signer
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signature_algorithm
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signature_algorithm_and_external_aad
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_tagged
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_options
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_options_and_external_aad
+    // Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signer
     CoseSign1CreateProfileRequest sign1_create_detached_profile = 1015;
     // Rust adapter: sign1/verify.rs#cose_verify1
     // Rust adapter: sign1/verify.rs#cose_verify1_detached

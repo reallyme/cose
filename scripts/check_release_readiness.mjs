@@ -527,11 +527,11 @@ for (const contractRoute of [
   assertContains("crates/cose/src/operation_contract/execute.rs", contractRoute);
 }
 assertContains(
-  "crates/cose/src/sign1/sign.rs",
+  "crates/cose/src/generated_contract/sign1_create.rs",
   "create_cose_sign1(CoseSign1CreateInput::new(",
 );
 assertContains(
-  "crates/cose/src/sign1/sign.rs",
+  "crates/cose/src/generated_contract/sign1_create.rs",
   "create_detached_cose_sign1(CoseSign1CreateInput::new(",
 );
 assertContains(
@@ -837,8 +837,8 @@ assertContains(
 );
 assertContains("crates/cose/src/sign1/provider.rs", "pub trait CoseSigner");
 assertContains("crates/cose/src/sign1/provider.rs", "pub type CoseSignerError = CoseError;");
-assertContains("crates/cose/src/sign1/sign.rs", "pub fn cose_sign1_with_signer(");
-assertContains("crates/cose/src/sign1/sign.rs", "pub fn cose_sign1_detached_with_signer(");
+assertContains("crates/cose/src/generated_contract/sign1_create.rs", "pub fn cose_sign1_with_signer(");
+assertContains("crates/cose/src/generated_contract/sign1_create.rs", "pub fn cose_sign1_detached_with_signer(");
 assertContains("crates/cose/tests/cose_suite/platform_signer_tests.rs", "CoseSignerError::Unavailable");
 assertContains("crates/cose/tests/cose_suite/concurrency_tests.rs", "thread::scope");
 for (const allocationLimit of [

@@ -1931,7 +1931,7 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
   operation: {
     /**
      * Signature, signed-container and countersignature operations: 1000-1999.
-     * Rust adapter: sign1/sign.rs#cose_sign1
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1
      *
      * @generated from field: reallyme.cose.v1.CoseSign1CreateRequest sign1_create = 1000;
      */
@@ -1939,7 +1939,7 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
     case: "sign1Create";
   } | {
     /**
-     * Rust adapter: sign1/sign.rs#cose_sign1_detached
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached
      *
      * @generated from field: reallyme.cose.v1.CoseSign1CreateDetachedRequest sign1_create_detached = 1001;
      */
@@ -2017,12 +2017,12 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
     case: "signatureSuiteInfo";
   } | {
     /**
-     * Rust adapter: sign1/exact.rs#cose_sign1_with_signature_algorithm
-     * Rust adapter: sign1/exact.rs#cose_sign1_with_signature_algorithm_and_external_aad
-     * Rust adapter: sign1/sign.rs#cose_sign1_tagged
-     * Rust adapter: sign1/sign.rs#cose_sign1_with_options
-     * Rust adapter: sign1/sign.rs#cose_sign1_with_options_and_external_aad
-     * Rust adapter: sign1/sign.rs#cose_sign1_with_signer
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signature_algorithm
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signature_algorithm_and_external_aad
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_tagged
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_options
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_options_and_external_aad
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_with_signer
      *
      * @generated from field: reallyme.cose.v1.CoseSign1CreateProfileRequest sign1_create_profile = 1014;
      */
@@ -2030,12 +2030,12 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
     case: "sign1CreateProfile";
   } | {
     /**
-     * Rust adapter: sign1/exact.rs#cose_sign1_detached_with_signature_algorithm
-     * Rust adapter: sign1/exact.rs#cose_sign1_detached_with_signature_algorithm_and_external_aad
-     * Rust adapter: sign1/sign.rs#cose_sign1_detached_tagged
-     * Rust adapter: sign1/sign.rs#cose_sign1_detached_with_options
-     * Rust adapter: sign1/sign.rs#cose_sign1_detached_with_options_and_external_aad
-     * Rust adapter: sign1/sign.rs#cose_sign1_detached_with_signer
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signature_algorithm
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signature_algorithm_and_external_aad
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_tagged
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_options
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_options_and_external_aad
+     * Rust adapter: generated_contract/sign1_create.rs#cose_sign1_detached_with_signer
      *
      * @generated from field: reallyme.cose.v1.CoseSign1CreateProfileRequest sign1_create_detached_profile = 1015;
      */

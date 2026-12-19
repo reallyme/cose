@@ -20,8 +20,6 @@ mod decode;
 #[cfg(feature = "cose-crypto")]
 mod encode_options;
 #[cfg(feature = "cose-crypto")]
-mod exact;
-#[cfg(feature = "cose-crypto")]
 mod provider;
 #[cfg(feature = "cose-crypto")]
 pub(crate) mod sign;
@@ -47,18 +45,15 @@ mod x5chain_tests;
 #[cfg(feature = "cose-crypto")]
 pub use cose_type::{CoseType, MAX_COSE_TYPE_TEXT_BYTES};
 #[cfg(feature = "cose-crypto")]
-pub use exact::{
-    cose_sign1_detached_with_signature_algorithm,
-    cose_sign1_detached_with_signature_algorithm_and_external_aad,
-    cose_sign1_with_signature_algorithm, cose_sign1_with_signature_algorithm_and_external_aad,
-};
-#[cfg(feature = "cose-crypto")]
 pub use provider::{CoseSigner, CoseSignerError};
 #[cfg(feature = "cose-crypto")]
 pub use sign::{
     cose_sign1, cose_sign1_detached, cose_sign1_detached_tagged, cose_sign1_detached_with_options,
-    cose_sign1_detached_with_options_and_external_aad, cose_sign1_detached_with_signer,
+    cose_sign1_detached_with_options_and_external_aad,
+    cose_sign1_detached_with_signature_algorithm,
+    cose_sign1_detached_with_signature_algorithm_and_external_aad, cose_sign1_detached_with_signer,
     cose_sign1_tagged, cose_sign1_with_options, cose_sign1_with_options_and_external_aad,
+    cose_sign1_with_signature_algorithm, cose_sign1_with_signature_algorithm_and_external_aad,
     cose_sign1_with_signer, CoseSign1EncodeOptions, X5ChainHeaderPlacement,
 };
 #[cfg(feature = "cose-crypto")]
