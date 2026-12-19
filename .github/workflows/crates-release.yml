@@ -74,6 +74,9 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
       - name: Enforce package release policy
         run: node .release-readiness/scripts/run-consumer-check.mjs --release-packages
 
@@ -90,6 +93,7 @@ jobs:
     name: Publish reallyme-cose crates
     needs: verify
     runs-on: ubuntu-24.04
+    environment: crates-release
     timeout-minutes: 60
     permissions:
       actions: read
@@ -120,6 +124,23 @@ jobs:
           github-token: ${{ github.token }}
           digest-mismatch: error
           path: ${{ runner.temp }}/release-package
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Authenticate release-readiness package
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-package/
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
 
       - name: Publish crates in reviewed dependency order
         env:

@@ -110,9 +110,11 @@ done <"$payload"
 [[ "$has_pom" == true ]] || fail "the staged publication must include a POM"
 
 while IFS= read -r -d '' artifact; do
-  gpg --batch --no-tty --pinentry-mode loopback --passphrase-fd 0 \
-    --local-user "$signing_key" --armor --detach-sign --output "$artifact.asc" "$artifact" \
-    <<<"$signing_passphrase" || fail "could not sign a staged Maven file"
+  # Pipe via printf instead of a bash here-string so macOS Bash 3.2 never writes
+  # the signing passphrase to a temporary file on disk.
+  printf '%s' "$signing_passphrase" | gpg --batch --no-tty --pinentry-mode loopback \
+    --passphrase-fd 0 --local-user "$signing_key" --armor --detach-sign \
+    --output "$artifact.asc" "$artifact" || fail "could not sign a staged Maven file"
 done <"$payload"
 
 while IFS= read -r -d '' artifact; do

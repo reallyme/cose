@@ -956,22 +956,23 @@ for (const [name, command] of [
     }
   }
 }
-for (const [workflow, checkout] of [
-  [".github/workflows/release-readiness.yml", "Checkout release-readiness runner"],
-  [".github/workflows/protobuf-ci.yml", "Checkout release-readiness runner"],
-  [".github/workflows/crates-package-preflight.yml", "Checkout release-readiness runner"],
-  [".github/workflows/crates-release.yml", "Checkout release-readiness runner"],
-  [".github/workflows/crates-package-preflight.yml", "Checkout publication privacy runner"],
-]) {
-  assertWorkflowUsesStepPinnedTo(workflow, checkout, "actions/checkout");
-  const step = extractWorkflowSteps(workflow).find(({ name }) => name === checkout);
-  const inputs = readWorkflowStepInputs(workflow, step, readText(workflow).split(/\r?\n/u));
-  if (step.condition !== null ||
-      inputs.get("repository") !== "reallyme/release-readiness" ||
-      inputs.get("ref") !== expectedReleaseReadinessRevision ||
-      inputs.get("path") !== ".release-readiness" ||
-      inputs.get("persist-credentials") !== "false") {
-    fail(`${workflow} must check out the reviewed Release Readiness package without credentials`);
+for (const workflow of loadTrackedFiles().filter((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/u.test(file))) {
+  const lines = readText(workflow).split(/\r?\n/u);
+  for (const step of extractWorkflowSteps(workflow)) {
+    if (step.uses === null || !step.uses.startsWith("actions/checkout@")) {
+      continue;
+    }
+    const inputs = readWorkflowStepInputs(workflow, step, lines);
+    if (inputs.get("repository") !== "reallyme/release-readiness") {
+      continue;
+    }
+    assertWorkflowUsesStepPinnedTo(workflow, step.name, "actions/checkout");
+    if (step.condition !== null ||
+        inputs.get("ref") !== expectedReleaseReadinessRevision ||
+        inputs.get("path") !== ".release-readiness" ||
+        inputs.get("persist-credentials") !== "false") {
+      fail(`${workflow} must check out the reviewed Release Readiness package without credentials`);
+    }
   }
 }
 const preflightWorkflow = ".github/workflows/crates-package-preflight.yml";
@@ -989,6 +990,9 @@ assertWorkflowRunStep(publishWorkflow, "Publish crates in reviewed dependency or
   "node scripts/publish_crates_in_order.mjs publish", "publish");
 assertNotContains(preflightWorkflow, "CARGO_REGISTRY_TOKEN");
 assertContains(publishWorkflow, "CARGO_REGISTRY_TOKEN");
+assertContains(publishWorkflow, "environment: crates-release");
+assertContains(publishWorkflow, "node .release-readiness/scripts/repository-privacy.mjs --artifact");
+assertContains(publishWorkflow, "node scripts/run_pinned_release_readiness.mjs --check-pins");
 assertNotContains(publishWorkflow, "git push");
 assertNotContains(publishWorkflow, "gh release create");
 if (readJson(".github/release-readiness.json").release?.tagPrefix !== "v") {
@@ -1008,6 +1012,7 @@ for (const workflow of [
   assertNotContains(workflow, "gh release create");
 }
 assertContains("scripts/maven-central-bundle.local.sh", "scripts/stage-maven-central-bundle.sh");
+assertNotContains("scripts/maven-central-bundle.local.sh", '<<<"$signing_passphrase"');
 assertContains("Package.swift", `let packageVersion = "${expectedVersion}"`);
 assertContains("crates/wasm/Cargo.toml", `version = "${expectedVersion}"`);
 const npmPackage = readJson("packages/ts/package.json");
