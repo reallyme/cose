@@ -344,13 +344,13 @@ export function collectOperationContractRoutingViolations(readText) {
 
   for (const [path, functionName, delegate, forbidden] of [
     [
-      "crates/cose/src/sign1/verify.rs",
+      "crates/cose/src/generated_contract/sign1_verify.rs",
       "cose_verify1_with_policy_and_external_aad",
       "cose_verify1_with_exact_algorithm",
       "verify_cose_sign1",
     ],
     [
-      "crates/cose/src/sign1/verify.rs",
+      "crates/cose/src/generated_contract/sign1_verify.rs",
       "cose_verify1_detached_with_policy_and_external_aad",
       "cose_verify1_detached_with_exact_algorithm",
       "verify_detached_cose_sign1",

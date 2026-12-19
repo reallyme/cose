@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "ce2df1f23d764ae6f1b1d718d52f3d2ef52e0190ee4947633486389d71987e69"
+      "f4f1c8dffe848950a38a3478e8cebd75716e4526e51e7090671f2cc094577f74"
     ],
     [
       "rust-toolchain.toml",
@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "de331d5ff020c0e8c38cbbbc5fcaf35b19e126160139b4cf605b08fa7eb0c8bd"
+      "db3211d51c60c7320893998c51a916e846bf51023e74acb8b727bfe502bd1a02"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
@@ -51,7 +51,7 @@
     ],
     [
       "scripts/release-readiness/operation-contract-routing.mjs",
-      "6a17ad647de9e287e122f17d36143dccbbc9db9a4e7c68e434304e1708ebd9cb"
+      "c05fac30c9762f396af2955f1105d7e6f2dbc59098fdeb057b59aa8b9fce223f"
     ],
     [
       "scripts/schema_contract.mjs",
@@ -358,6 +358,10 @@
     [
       "crates/cose/src/generated_contract/sign1_create.rs",
       "12ad7be3648bb0120017ed7c54f015e0af4d546489dc766d8996df3bcc2b973d"
+    ],
+    [
+      "crates/cose/src/generated_contract/sign1_verify.rs",
+      "de6cc9dfb1fa1c9092760ea47e57860d7c6af164ea6076b485a67e51528d5b3a"
     ],
     [
       "crates/cose/src/generated_contract/signature_encoding.rs",

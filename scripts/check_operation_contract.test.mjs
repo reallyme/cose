@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { assertCompleteOperationContract } from "./check_operation_contract.mjs";
-import { callbackChecks, sign1CreateAdapters, signatureChecks } from "./generate_native_records.mjs";
+import { callbackChecks, sign1CreateAdapters, sign1VerifyAdapters, signatureChecks } from "./generate_native_records.mjs";
 import { schemaScalarClassifications } from "./schema_contract.mjs";
 import { rustFunctionBody } from "./release-readiness/operation-contract-routing.mjs";
 
@@ -97,4 +97,13 @@ test("every provider port has one compiler check per schema callback", () => {
     schema.replace("// Rust callbacks: mac0/key.rs#", "// Rust callbacks: mac0/other.rs#")]) {
     assert.throws(() => callbackChecks(changed), TypeError);
   }
+});
+
+test("Sign1 verification requires distinct resolver and certificate results", () => {
+  const schema = source.get("crates/proto/proto/reallyme/cose/v1/cose.proto");
+  assert.equal([...sign1VerifyAdapters(schema).matchAll(/pub fn /gu)].length, 12);
+  for (const changed of [
+    schema.replace("CoseSign1X5ChainResult sign1_verify_x5chain = 1017;", "CoseSign1VerifyResult sign1_verify_x5chain = 1017;"),
+    schema.replace("sign1_verify.rs#cose_verify1_detached_with_exact_algorithm", "sign1_verify.rs#cose_verify1_with_exact_algorithm"),
+  ]) assert.throws(() => sign1VerifyAdapters(changed), /Sign1 verification/u);
 });

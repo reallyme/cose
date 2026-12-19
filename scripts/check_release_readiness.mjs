@@ -433,11 +433,11 @@ assertContains(
   "All native Sign1 verifier variants pass",
 );
 assertContains(
-  "crates/cose/src/sign1/verify.rs",
+  "crates/cose/src/generated_contract/sign1_verify.rs",
   "public_key_resolver: impl FnOnce(CoseSignatureAlgorithm, &[u8])",
 );
 assertNotMatches(
-  "crates/cose/src/sign1/verify.rs",
+  "crates/cose/src/generated_contract/sign1_verify.rs",
   /public_key_resolver:\s*impl\s+Fn(?:Once|Mut)?\(\s*Algorithm\b/u,
 );
 assertContains(
@@ -535,11 +535,11 @@ assertContains(
   "create_detached_cose_sign1(CoseSign1CreateInput::new(",
 );
 assertContains(
-  "crates/cose/src/sign1/verify.rs",
+  "crates/cose/src/generated_contract/sign1_verify.rs",
   "verify_cose_sign1(",
 );
 assertContains(
-  "crates/cose/src/sign1/verify.rs",
+  "crates/cose/src/generated_contract/sign1_verify.rs",
   "verify_detached_cose_sign1(",
 );
 for (const semanticCall of [

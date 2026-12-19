@@ -104,7 +104,7 @@ test("shared encryption adapters must invoke the selected operation exactly once
 });
 
 test("historical Sign1 names must delegate to exact-registration facades", () => {
-  const path = "crates/cose/src/sign1/verify.rs";
+  const path = "crates/cose/src/generated_contract/sign1_verify.rs";
   for (const [entrypoint, facade, semantic] of [
     ["cose_verify1_with_policy_and_external_aad", "cose_verify1_with_exact_algorithm", "verify_cose_sign1"],
     ["cose_verify1_detached_with_policy_and_external_aad", "cose_verify1_detached_with_exact_algorithm", "verify_detached_cose_sign1"],

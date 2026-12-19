@@ -2043,16 +2043,16 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
     case: "sign1CreateDetachedProfile";
   } | {
     /**
-     * Rust adapter: sign1/verify.rs#cose_verify1
-     * Rust adapter: sign1/verify.rs#cose_verify1_detached
-     * Rust adapter: sign1/verify.rs#cose_verify1_detached_with_exact_algorithm
-     * Rust adapter: sign1/verify.rs#cose_verify1_detached_with_metadata
-     * Rust adapter: sign1/verify.rs#cose_verify1_detached_with_policy
-     * Rust adapter: sign1/verify.rs#cose_verify1_detached_with_policy_and_external_aad
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_exact_algorithm
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_metadata
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_policy
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_policy_and_external_aad
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_detached
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_detached_with_exact_algorithm
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_detached_with_metadata
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_detached_with_policy
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_detached_with_policy_and_external_aad
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_exact_algorithm
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_metadata
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_policy
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_policy_and_external_aad
      * Every native Sign1 resolver adapter receives CoseSignatureAlgorithm.
      * Historical function names no longer expose a primitive-only callback.
      *
@@ -2062,8 +2062,8 @@ export type CoseOperationRequest = Message<"reallyme.cose.v1.CoseOperationReques
     case: "sign1VerifyProfile";
   } | {
     /**
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_x5chain
-     * Rust adapter: sign1/verify.rs#cose_verify1_with_x5chain_and_exact_algorithm
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_x5chain
+     * Rust adapter: generated_contract/sign1_verify.rs#cose_verify1_with_x5chain_and_exact_algorithm
      *
      * @generated from field: reallyme.cose.v1.CoseSign1VerifyProfileRequest sign1_verify_x5chain = 1017;
      */

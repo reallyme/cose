@@ -69,6 +69,7 @@ export function nativeContractFiles(root, schema) {
     files.set(file, code);
   }
   files.set("alias_checks.rs", aliasChecks(schema));
+  files.set("sign1_verify.rs", sign1VerifyAdapters(schema));
   files.set("sign1_create.rs", sign1CreateAdapters(schema));
   files.set("error_aliases.rs",generateErrorAliases(schema).native);
   files.set("constants.rs",generateConstants(schema));
@@ -412,4 +413,72 @@ export function callbackChecks(schema) {
   }
   if (ports.size) throw new TypeError("missing callback checks");
   return files;
+}
+
+export function sign1VerifyAdapters(schema) {
+  const messages = schemaMessageBodies(schema);
+  const requests = messages.get("CoseOperationRequest") ?? "";
+  const results = messages.get("CoseOperationResult") ?? "";
+  const methods = [];
+  for (const chain of [false, true]) {
+    const field = chain ? "sign1_verify_x5chain" : "sign1_verify_profile";
+    const result = chain ? "CoseSign1X5ChainResult" : "CoseSign1VerifyResult";
+    const match = new RegExp("^((?:    // [^\\n]*\\n)+)    CoseSign1VerifyProfileRequest " + field + " = (\\d+);$", "mu").exec(requests);
+    if (!match || !results.includes("    " + result + " " + field + " = " + match[2] + ";\n")) {
+      throw new TypeError("unpaired Sign1 verification branch");
+    }
+    const declarations = [...match[1].matchAll(/^    \/\/ Rust adapter: generated_contract\/sign1_verify\.rs#(\w+)$/gmu)].map(row => row[1]);
+    const names = new Set(declarations);
+    if (names.size !== declarations.length) throw new TypeError("duplicate Sign1 verification adapter");
+    for (const detached of chain ? [false] : [false, true]) {
+      const base = chain ? "cose_verify1_with_x5chain" : detached ? "cose_verify1_detached" : "cose_verify1";
+      const suffixes = chain ? ["", "_and_exact_algorithm"] :
+        ["", "_with_metadata", "_with_policy", "_with_policy_and_external_aad", "_with_exact_algorithm"];
+      for (const suffix of suffixes) {
+        if (!names.delete(base + suffix)) throw new TypeError("missing Sign1 verification adapter");
+        const params = ["cose_bytes: &[u8]"];
+        if (detached) params.push("payload: &[u8]");
+        const aad = !chain && (suffix.endsWith("_aad") || suffix.endsWith("_exact_algorithm"));
+        const policy = chain || aad || suffix === "_with_policy";
+        if (aad) params.push("external_aad: &[u8]");
+        if (policy) params.push("policy: &CosePolicy");
+        params.push("public_key_resolver: impl FnOnce(CoseSignatureAlgorithm, " + (chain ? "&[Vec<u8>]" : "&[u8]") + ") -> Option<Vec<u8>>");
+        const args = detached ? "cose_bytes, payload" : "cose_bytes";
+        let output = detached ? "VerifiedDetachedCoseSign1" : "VerifiedCoseSign1";
+        let body;
+        if (chain) {
+          output = "VerifiedCoseSign1WithX5Chain";
+          body = (suffix ? "verify_cose_sign1_x5chain" : base + "_and_exact_algorithm") + "(cose_bytes, policy, public_key_resolver)";
+        } else if (suffix === "_with_exact_algorithm") {
+          const target = detached ? "verify_detached_cose_sign1" : "verify_cose_sign1";
+          const input = detached ? "CoseSign1DetachedVerifyInput" : "CoseSign1VerifyInput";
+          body = target + "(" + input + "::new(" + args + ", external_aad, policy), " +
+            "|algorithm, kid| resolved_key(public_key_resolver(algorithm, kid)),).map_err(CoseFailure::into_native_error)";
+        } else {
+          body = base + "_with_exact_algorithm(" + args + ", " + (aad ? "external_aad" : "&[]") + ", " +
+            (policy ? "policy" : "&CosePolicy::default()") + ", public_key_resolver)";
+          if (!suffix) {
+            output = detached ? "()" : "Zeroizing<Vec<u8>>";
+            body += detached ? ".map(|_| ())" : ".map(|verified| verified.payload)";
+          }
+        }
+        const docs = chain ? `Verify an attached COSE_Sign1 with a bounded RFC 9360 certificate chain.
+///
+/// The resolver must validate trust, the exact registration and the leaf key
+/// from the first certificate. This key-only callback owns that binding.
+/// Unprotected chains require explicit policy approval and are outside the signature.` :
+          `Verify COSE_Sign1 with ${detached ? "a detached" : "an attached"} payload.
+///
+/// Authorize the exact COSE registration and protected kid together. A common
+/// primitive does not make registrations such as ES256 and ESP256 interchangeable.`;
+        methods.push(`/// ${docs}
+///
+/// # Errors
+/// Returns [\`CoseError\`] for invalid input, policy, trust resolution, key or signature.
+pub fn ${base}${suffix}(${params.join(", ")}) -> Result<${output}, CoseError> { ${body} }`);
+      }
+    }
+    if (names.size) throw new TypeError("unknown Sign1 verification adapter");
+  }
+  return header + methods.join("\n\n") + "\n";
 }

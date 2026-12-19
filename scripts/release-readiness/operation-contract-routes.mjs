@@ -32,8 +32,9 @@ export const OPERATION_CONTRACT_ROUTES = Object.freeze([
     "attached_result",
     "verify_cose_sign1",
     "verified_attached",
-    "sign1/verify.rs",
+    "generated_contract/sign1_verify.rs",
     "cose_verify1_with_exact_algorithm",
+    "sign1/verify.rs",
   ),
   route(
     "Sign1VerifyDetached",
@@ -41,8 +42,9 @@ export const OPERATION_CONTRACT_ROUTES = Object.freeze([
     "detached_result",
     "verify_detached_cose_sign1",
     "verified_detached",
-    "sign1/verify.rs",
+    "generated_contract/sign1_verify.rs",
     "cose_verify1_detached_with_exact_algorithm",
+    "sign1/verify.rs",
   ),
   route(
     "KeyFromPublicBytes",
