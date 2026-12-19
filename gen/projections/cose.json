@@ -43,7 +43,7 @@
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
-      "11dadfba8e0822f60142b0a29795f4280182732e063ed02c4bc002313a6fcfc9"
+      "1857c21ddd7e76b0e31fe30aab66cfd8e6c59ec8fb0fdfe8a10a4e67261cc6da"
     ],
     [
       "scripts/native_adapter_bindings.mjs",
@@ -449,7 +449,7 @@
     ],
     [
       "packages/swift/Sources/Sign1Contract.swift",
-      "5b6b87b052a304e04ff34ffab87b099697d3ad7882203f77b6b37dede656b953"
+      "3e8d1b67a045d4dc599fb183c8b9cc30f8177d2be219a183c34189ad82effb28"
     ],
     [
       "packages/ts/src/wasm-contract.ts",

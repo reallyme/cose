@@ -99,7 +99,9 @@ public enum CoseSign1 {
         _ encoded: Data, externalAAD: Data = Data(), publicKeyX963: Data, expectedKeyID: Data,
         requireUntagged: Bool = true, requireLowS: Bool = true
     ) throws(CoseErrorReason) -> Data {
-        try verify(CoseSign1Algorithm.es256, encoded, externalAAD, publicKeyX963, expectedKeyID, requireUntagged, requireLowS)
+        try verify(
+            CoseSign1Algorithm.es256, encoded, externalAAD, publicKeyX963, expectedKeyID,
+            requireUntagged, requireLowS)
     }
 
     /// Derive the SHA-256 identifier of the canonical ES256 COSE_Key.
@@ -133,7 +135,9 @@ public enum CoseSign1 {
         _ encoded: Data, externalAAD: Data = Data(), publicKey: Data, expectedKeyID: Data,
         algorithm: CoseMLDSAAlgorithm, requireUntagged: Bool = true
     ) throws(CoseErrorReason) -> Data {
-        try verify(algorithm.mobileAlgorithm, encoded, externalAAD, publicKey, expectedKeyID, requireUntagged, false)
+        try verify(
+            algorithm.mobileAlgorithm, encoded, externalAAD, publicKey, expectedKeyID,
+            requireUntagged, false)
     }
 
     /// Derive the SHA-256 identifier of the canonical ML-DSA COSE_Key.

@@ -332,7 +332,8 @@ function mobileFacade(fields, schema, swift, kotlin) {
     method("verify" + suffix, "Authenticate attached " + label + " content against the trusted key and expected key ID.",
       [["_ encoded: Data, externalAAD: Data = Data(), " + point + ": Data, expectedKeyID: Data,",
         (ml ? explicit[0] + ", " : "") + "requireUntagged: Bool = true" + (ml ? "" : ", requireLowS: Bool = true")],
-        ["try verify(" + algorithm + ", encoded, externalAAD, " + point + ", expectedKeyID, requireUntagged, " + policy + ")"]],
+        ["try verify(", "    " + algorithm + ", encoded, externalAAD, " + point + ", expectedKeyID,",
+          "    requireUntagged, " + policy + ")"]],
       [["encoded: ByteArray", point + ": ByteArray", "expectedKeyId: ByteArray", ...explicit, aad, untagged, ...(ml ? [] : [low])],
         nativeCall("verify", [selector, "encoded", point, "expectedKeyId", "externalAad", "requireUntagged", policy])],
       null, !ml);
