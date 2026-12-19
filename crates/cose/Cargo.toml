@@ -28,7 +28,6 @@ default = ["native"]
 native = ["cose-crypto", "wire", "reallyme-crypto/native"]
 wasm = ["cose-crypto", "wire", "reallyme-crypto/wasm"]
 wire = [
-    "dep:serde",
     "dep:serde_json",
 ]
 cose-crypto = [
@@ -66,7 +65,6 @@ reallyme-codec.workspace = true
 reallyme-cose-proto = { workspace = true, features = ["generated"] }
 reallyme-crypto.workspace = true
 secrecy = { workspace = true, optional = true }
-serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 thiserror.workspace = true
 zeroize.workspace = true

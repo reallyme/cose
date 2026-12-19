@@ -108,9 +108,7 @@ where
         .map_err(|_| CoseWireError::primitive_internal(CoseErrorReason::CommonMalformedProtobuf))
 }
 
-pub(crate) fn decode_json<M: serde::de::DeserializeOwned + Message>(
-    bytes: &[u8],
-) -> CoseWireResult<M> {
+pub(crate) fn decode_json(bytes: &[u8]) -> CoseWireResult<CoseOperationRequest> {
     if bytes.len() > MAX_COSE_PROTO_JSON_BYTES {
         return Err(CoseWireError::primitive_internal(
             CoseErrorReason::CommonResourceLimitExceeded,
@@ -126,15 +124,24 @@ pub(crate) fn decode_json<M: serde::de::DeserializeOwned + Message>(
         ));
     }
 
-    let message = serde_json::from_slice(bytes)
+    let message = serde_json::from_slice::<CoseOperationRequest>(bytes)
         .map_err(|_| CoseWireError::primitive_internal(CoseErrorReason::CommonMalformedJson))?;
-    let encoded = encode_protobuf(&message);
-    if encoded.len() > MAX_COSE_PROTO_MESSAGE_BYTES {
-        return Err(CoseWireError::primitive_internal(
+    admit_operation(message)
+}
+
+// JSON and typed requests share the binary envelope ceiling. Asking Buffa
+// for the checked length avoids serializing another copy of secret fields.
+pub(crate) fn admit_operation(
+    request: CoseOperationRequest,
+) -> CoseWireResult<CoseOperationRequest> {
+    let maximum = u32::try_from(MAX_COSE_PROTO_MESSAGE_BYTES)
+        .map_err(|_| CoseWireError::backend_internal(CoseErrorReason::BackendInternal))?;
+    match request.try_encoded_len() {
+        Ok(length) if length <= maximum => Ok(request),
+        _ => Err(CoseWireError::primitive_internal(
             CoseErrorReason::CommonResourceLimitExceeded,
-        ));
+        )),
     }
-    Ok(message)
 }
 
 /// Decode a structured COSE error protobuf message.

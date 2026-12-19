@@ -1594,7 +1594,6 @@ dependencies = [
  "reallyme-cose-proto",
  "reallyme-crypto",
  "secrecy",
- "serde",
  "serde_json",
  "thiserror",
  "zeroize",

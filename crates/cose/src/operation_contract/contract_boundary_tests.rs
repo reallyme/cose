@@ -353,3 +353,46 @@ fn generated_owners_redact_handles_and_keep_clone_and_clear_ownership_separate(
     assert!(!error.to_string().contains("%%%"));
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn proto_json_checks_the_binary_envelope_before_dispatch() -> Result<(), CoseError> {
+    use crate::wire::{decode_json, MAX_COSE_PROTO_JSON_BYTES, MAX_COSE_PROTO_MESSAGE_BYTES};
+    use zeroize::Zeroizing;
+
+    let key_request = |size| {
+        request(Operation::KeyParse(Box::new(
+            contract::CoseKeyBytesRequest {
+                cose_key: vec![0; size].into(),
+            },
+        )))
+    };
+    // The ceiling is a varint transition. Measure framing below it so both
+    // nested length prefixes have the same width as the admitted payload.
+    let limit = MAX_COSE_PROTO_MESSAGE_BYTES;
+    let sample = limit / 2;
+    let overhead = key_request(sample)
+        .encode_to_vec()
+        .len()
+        .checked_sub(sample)
+        .ok_or(CoseError::InvalidFormat)?;
+    for target in [limit, limit.checked_add(1).ok_or(CoseError::InvalidFormat)?] {
+        let input = key_request(
+            target
+                .checked_sub(overhead)
+                .ok_or(CoseError::InvalidFormat)?,
+        );
+        assert_eq!(input.encode_to_vec().len(), target);
+        let json =
+            Zeroizing::new(serde_json::to_vec(&input).map_err(|_| CoseError::InvalidFormat)?);
+        assert!(json.len() < MAX_COSE_PROTO_JSON_BYTES);
+        let decoded = decode_json(&json);
+        if target == limit {
+            assert!(decoded.is_ok());
+        } else {
+            let error = decoded.err().ok_or(CoseError::InvalidFormat)?;
+            assert_eq!(error.reason(), CoseErrorReason::CommonResourceLimitExceeded);
+        }
+    }
+    Ok(())
+}

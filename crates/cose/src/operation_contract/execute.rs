@@ -5,7 +5,6 @@
 //! Executable binary protobuf and generated ProtoJSON operation boundary.
 
 use super::providers::{BuiltinProviders, OperationProviders};
-use buffa::Message;
 use zeroize::Zeroizing;
 
 use crate::wire::{
@@ -206,20 +205,8 @@ pub(crate) fn execute_typed(
     request: CoseOperationRequest,
     providers: &dyn OperationProviders,
 ) -> crate::wire::CoseOperationResponseV2 {
-    let maximum = match u32::try_from(crate::wire::MAX_COSE_PROTO_MESSAGE_BYTES) {
-        Ok(maximum) => maximum,
-        Err(_) => {
-            return super::response_v2::from_error(CoseWireError::backend_internal(
-                CoseErrorReason::BackendInternal,
-            ))
-        }
-    };
-    let result = match request.try_encoded_len() {
-        Ok(length) if length <= maximum => dispatch_operation(request, providers),
-        _ => Err(CoseWireError::primitive_internal(
-            CoseErrorReason::CommonResourceLimitExceeded,
-        )),
-    };
+    let result = crate::wire::admit_operation(request)
+        .and_then(|request| dispatch_operation(request, providers));
     super::response_v2::from_result(result)
 }
 

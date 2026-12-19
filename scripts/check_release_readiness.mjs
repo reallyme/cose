@@ -298,7 +298,8 @@ assertContains("crates/cose/Cargo.toml", '"/NOTICE"');
 assertContains("crates/cose/Cargo.toml", 'wire = [');
 assertContains("crates/cose/Cargo.toml", "buffa.workspace = true");
 assertContains("crates/cose/Cargo.toml", 'reallyme-cose-proto = { workspace = true, features = ["generated"] }');
-assertContains("crates/cose/Cargo.toml", '"dep:serde"');
+assertNotContains("crates/cose/Cargo.toml", '"dep:serde"');
+assertContains("crates/cose/src/wire.rs", "fn decode_json(bytes: &[u8]) -> CoseWireResult<CoseOperationRequest>");
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
