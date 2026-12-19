@@ -128,3 +128,42 @@ pub(super) fn decrypt_metadata_is_valid(result: &CoseMlKemDecryptResult) -> bool
     ) && result.profile.as_known() == Some(CoseMlKemProfile::ReallyMeV1)
         && result.recipient_kid.len() == 32
 }
+
+pub(super) fn sign1_verify_external_is_valid(value: &crate::wire::CoseSign1X5ChainResult) -> bool {
+    value
+        .verified
+        .as_option()
+        .is_some_and(sign1_metadata_is_valid)
+        && match value.placement.as_known() {
+            Some(crate::wire::CoseX5ChainHeaderPlacement::Unspecified) => {
+                value.x5chain.as_option().is_none()
+            }
+            Some(_) => value
+                .x5chain
+                .as_option()
+                .is_some_and(|chain| !chain.certificates_der.is_empty()),
+            None => false,
+        }
+}
+
+pub(super) fn key_bytes_result_is_valid(message: &crate::wire::CoseKeyBytesResult) -> bool {
+    if message.signature_algorithm != CoseSignatureAlgorithm::Unspecified {
+        message
+            .signature_algorithm
+            .as_known()
+            .is_some_and(exact_signature_algorithm_is_valid)
+    } else {
+        message.signature_algorithm.to_i32() == 0
+    }
+}
+
+pub(super) fn contract_info_is_valid(value: &crate::api::contract::CoseContractInfoResult) -> bool {
+    value.constants.len() == crate::generated_contract::CONSTANTS.len()
+        && value
+            .constants
+            .iter()
+            .zip(crate::generated_contract::CONSTANTS)
+            .all(|(entry, (constant, number))| {
+                entry.constant == *constant && entry.value == *number
+            })
+}

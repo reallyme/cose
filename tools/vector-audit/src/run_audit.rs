@@ -444,19 +444,6 @@ fn audit_ec2_key(
     )
 }
 
-fn audit_multikey(multikey: &str, codec: u64, public: &[u8]) -> AuditResult<()> {
-    ensure(multikey.starts_with('z'), AuditReason::MultikeyBase58Prefix)?;
-    let decoded = bs58::decode(&multikey[1..])
-        .into_vec()
-        .map_err(|_| general(AuditReason::Base58))?;
-    let prefix = multicodec_varint(codec)?;
-    ensure(decoded.starts_with(&prefix), AuditReason::MulticodecPrefix)?;
-    ensure(
-        decoded[prefix.len()..] == *public,
-        AuditReason::MultikeyBytes,
-    )
-}
-
 fn parse_sign1(bytes: &[u8]) -> AuditResult<ParsedSign1> {
     let root: Value =
         from_reader(Cursor::new(bytes)).map_err(|_| general(AuditReason::CborDecode))?;

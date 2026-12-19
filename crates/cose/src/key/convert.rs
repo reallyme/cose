@@ -226,37 +226,14 @@ fn construct_cose_key_from_public_impl(
                 return Err(CoseError::InvalidKeyMaterial);
             }
             validate_public_key(algorithm, public_key)?;
-            Ok(CoseKey::new(
-                CoseKeyBuilder::new_okp_key()
-                    .param(
-                        iana::OkpKeyParameter::Crv as i64,
-                        Value::Integer((iana::EllipticCurve::Ed25519 as i64).into()),
-                    )
-                    .param(
-                        iana::OkpKeyParameter::X as i64,
-                        Value::Bytes(public_key.to_vec()),
-                    )
-                    .algorithm(iana::Algorithm::Ed25519)
-                    .build(),
-            ))
+            build_validated_public_cose_key(algorithm, signature_algorithm, public_key)
         }
         Algorithm::X25519 => {
             if public_key.len() != X25519_PUBLIC_KEY_BYTES {
                 return Err(CoseError::InvalidKeyMaterial);
             }
             validate_public_key(algorithm, public_key)?;
-            Ok(CoseKey::new(
-                CoseKeyBuilder::new_okp_key()
-                    .param(
-                        iana::OkpKeyParameter::Crv as i64,
-                        Value::Integer((iana::EllipticCurve::X25519 as i64).into()),
-                    )
-                    .param(
-                        iana::OkpKeyParameter::X as i64,
-                        Value::Bytes(public_key.to_vec()),
-                    )
-                    .build(),
-            ))
+            build_validated_public_cose_key(algorithm, signature_algorithm, public_key)
         }
         Algorithm::P256 | Algorithm::P384 | Algorithm::P521 | Algorithm::Secp256k1 => {
             let profile = match signature_algorithm {
@@ -269,11 +246,7 @@ fn construct_cose_key_from_public_impl(
                 return Err(CoseError::UnsupportedAlgorithm);
             }
             let canonical = canonical_ec_public_key(profile, public_key)?;
-            Ok(CoseKey::new(
-                ec2_public_key_builder(profile, &canonical)?
-                    .algorithm(profile.alg)
-                    .build(),
-            ))
+            build_validated_public_cose_key(algorithm, signature_algorithm, &canonical)
         }
         Algorithm::MlDsa44
         | Algorithm::MlDsa65
@@ -286,7 +259,7 @@ fn construct_cose_key_from_public_impl(
                 return Err(CoseError::InvalidKeyMaterial);
             }
             validate_public_key(algorithm, public_key)?;
-            Ok(CoseKey::new(akp_key(algorithm, public_key, None)?))
+            build_validated_public_cose_key(algorithm, signature_algorithm, public_key)
         }
         _ => Err(CoseError::UnsupportedAlgorithm),
     }

@@ -15,9 +15,9 @@ use crate::wire::{
 };
 
 use super::response_metadata::{
-    decrypt_metadata_is_valid, exact_signature_algorithm_is_valid, sign1_metadata_is_valid,
+    contract_info_is_valid, decrypt_metadata_is_valid, key_bytes_result_is_valid,
+    sign1_metadata_is_valid, sign1_verify_external_is_valid,
 };
-use crate::wire::CoseSignatureAlgorithm;
 
 // Covers envelope framing plus ContainerVerify metadata (headers, working key,
 // policy, and certificate digest) alongside 1 MiB encoded + 1 MiB payload fields.
@@ -151,20 +151,7 @@ fn validate_result(result: &CoseOperationResult) -> CoseWireResult<()> {
         }
         Some(CoseOperationResultBranch::Sign1FinishExternal(value)) => !value.cose_sign1.is_empty(),
         Some(CoseOperationResultBranch::Sign1VerifyExternal(value)) => {
-            value
-                .verified
-                .as_option()
-                .is_some_and(sign1_metadata_is_valid)
-                && match value.placement.as_known() {
-                    Some(crate::wire::CoseX5ChainHeaderPlacement::Unspecified) => {
-                        value.x5chain.as_option().is_none()
-                    }
-                    Some(_) => value
-                        .x5chain
-                        .as_option()
-                        .is_some_and(|chain| !chain.certificates_der.is_empty()),
-                    None => false,
-                }
+            sign1_verify_external_is_valid(value)
         }
         Some(CoseOperationResultBranch::RsaSign1Verify(value)) => {
             crate::messages::rsa_sign1::valid_result(value)
@@ -231,16 +218,7 @@ fn validate_result(result: &CoseOperationResult) -> CoseWireResult<()> {
             | CoseOperationResultBranch::KeyToPrivateBytes(message)
             | CoseOperationResultBranch::KeyDerivePublicKid(message)
             | CoseOperationResultBranch::MultikeyToCoseKey(message),
-        ) => {
-            if message.signature_algorithm != CoseSignatureAlgorithm::Unspecified {
-                message
-                    .signature_algorithm
-                    .as_known()
-                    .is_some_and(exact_signature_algorithm_is_valid)
-            } else {
-                message.signature_algorithm.to_i32() == 0
-            }
-        }
+        ) => key_bytes_result_is_valid(message),
         Some(
             CoseOperationResultBranch::Sign1Verify(message)
             | CoseOperationResultBranch::Sign1VerifyDetached(message)
@@ -253,16 +231,7 @@ fn validate_result(result: &CoseOperationResult) -> CoseWireResult<()> {
             CoseOperationResultBranch::AgreementKeyCreate(value)
             | CoseOperationResultBranch::AgreementKeyParse(value),
         ) => super::profile_response::agreement(value),
-        Some(CoseOperationResultBranch::ContractInfo(value)) => {
-            value.constants.len() == crate::generated_contract::CONSTANTS.len()
-                && value
-                    .constants
-                    .iter()
-                    .zip(crate::generated_contract::CONSTANTS)
-                    .all(|(entry, (constant, number))| {
-                        entry.constant == *constant && entry.value == *number
-                    })
-        }
+        Some(CoseOperationResultBranch::ContractInfo(value)) => contract_info_is_valid(value),
         Some(CoseOperationResultBranch::Mac0VerifyDetached(value)) => {
             super::profile_response::mac0(value)
         }
