@@ -58,6 +58,10 @@ export function generateErrorAliases(schema) {
 export function nativeContractFiles(root, schema) {
   const directory=resolve(root,"crates/cose/src/generated_contract");
   const files=generateNativeRecords(schema);
+  for (const [name, source] of transportFiles(schema)) {
+    if (files.has(name)) throw new TypeError("duplicate transport output");
+    files.set(name, source);
+  }
   files.set("error_aliases.rs",generateErrorAliases(schema).native);
   files.set("constants.rs",generateConstants(schema));
   return new Map([...formattedFiles(files)].map(([name,source])=>[resolve(directory,name),source]));
@@ -134,4 +138,71 @@ function generateByteLimits(schema, files, modules) {
 function moduleExports(module,native,core) {
   const gate=core?"":'#[cfg(feature="cose-crypto")]\n';
   return `${gate}mod ${module};\n${gate}pub use ${module}::${native};`;
+}
+
+export function formattedTransports(schema) {
+  return formattedFiles(transportFiles(schema));
+}
+
+// Built-in and injected capabilities share a dispatcher for each encoding.
+// Selecting the input and provider together prevents a second admission path.
+function transportFiles(schema) {
+  const files = new Map();
+  const seen = new Set();
+  for (const line of schema.split("\n").filter(line => line.startsWith("// Rust transport adapter:"))) {
+    const declaration = /^\/\/ Rust transport adapter: (api|wire)\.rs#([a-z][a-z0-9_]*) => (\w+) (\w+)(?: (\w+))?$/u.exec(line);
+    if (!declaration) throw new TypeError("invalid transport declaration");
+    const [, module, name, message, role, provider] = declaration;
+    const file = module + "_transport.rs";
+    const identity = module + "::" + name;
+    if (seen.has(identity)) throw new TypeError("duplicate transport declaration");
+    seen.add(identity);
+    const { input, parameters, result, call, docs } = transportRoute(module, role, provider);
+    if (message !== input || !schema.includes("message " + input + " {")) throw new TypeError("invalid transport message");
+    const annotation = module === "api" ? "#[must_use]\n" : "";
+    files.set(file, (files.get(file) ?? header) + "/// " + docs + "\n" + annotation +
+      "pub fn " + name + "(" + parameters + ") -> " + result + " {\n    " + call + "\n}\n\n");
+  }
+  return files;
+}
+
+function transportRoute(module, role, provider) {
+  const request = "CoseOperationRequest";
+  const response = "CoseOperationResponseV2";
+  if (provider === undefined && module === "wire") {
+    const errors = "\n///\n/// # Errors\n/// Returns a generated error outcome for malformed, oversized or inconsistent input.";
+    if (role === "error") return {
+      input: "CoseError", parameters: "bytes: &[u8]", result: "Result<CoseErrorProto, " + response + ">",
+      call: "decode_validated_error(bytes)", docs: "Decode an error and validate its branch and reason." + errors,
+    };
+    const paired = role === "paired";
+    if (paired || role === "response") return {
+      input: response, parameters: (paired ? "request: &CoseOperationRequest, " : "") + "bytes: &[u8]",
+      result: "Result<" + response + ", " + response + ">",
+      call: "crate::operation_contract::response_v2::" + (paired ? "decode_for_request(request, bytes)" : "decode(bytes)"),
+      docs: (paired ? "Decode a response and verify its result branch matches the request." :
+        "Validate a response independently. Use [`decode_operation_response_for_request`] to check request pairing.") + errors,
+    };
+  }
+  const typed = role === "typed";
+  const builtin = provider === "builtin";
+  const callback = provider === "transport";
+  if ((!typed && role !== "protobuf" && role !== "json") || (callback && !typed) ||
+      (!builtin && !callback && provider !== "providers") || module !== (typed || !builtin ? "api" : "wire")) {
+    throw new TypeError("invalid transport route");
+  }
+  const argument = typed ? "request" : role === "protobuf" ? "bytes" : "json";
+  const type = typed ? "contract::CoseOperationRequest" : role === "protobuf" ? "&[u8]" : "&str";
+  const target = role === "protobuf" ? "proto_with_providers" : typed ? "typed" : "json_with_providers";
+  const capability = builtin ? "&crate::api::BuiltinProviders" : "providers";
+  const format = typed ? "a generated request" : role === "protobuf" ? "bounded protobuf bytes" : "strict ProtoJSON";
+  return {
+    input: request,
+    parameters: argument + ": " + type + (builtin ? "" : callback ? ", transport: &dyn ProviderTransport" : ", providers: &dyn OperationProviders"),
+    result: typed ? "contract::CoseOperationResponseV2" : (builtin ? "" : "zeroize::") + "Zeroizing<Vec<u8>>",
+    call: callback ? "execute_callback(request, transport)" :
+      "crate::operation_contract::execute::execute_" + target + "(" + argument + ", " + capability + ")",
+    docs: "Execute " + format + " with " + (builtin ? "built-in providers." : callback ?
+      "provider callbacks scoped to this operation." : "caller-owned, non-exporting capabilities."),
+  };
 }

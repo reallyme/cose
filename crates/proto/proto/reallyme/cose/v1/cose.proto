@@ -2148,16 +2148,16 @@ enum CoseErrorReason {
 // Rust capability owner: key/owned.rs#CoseKey
 // Rust capability owner: operation_contract/providers.rs#BuiltinProviders
 // Rust capability owner: mac0/key.rs#CoseMacKey
-// Rust transport adapter: api.rs#execute => CoseOperationRequest
-// Rust transport adapter: api.rs#execute_with_providers => CoseOperationRequest
-// Rust transport adapter: api.rs#execute_protobuf_with_providers => CoseOperationRequest
-// Rust transport adapter: api.rs#execute_json_with_providers => CoseOperationRequest
-// Rust transport adapter: api.rs#execute_with_provider_transport => CoseOperationRequest
-// Rust transport adapter: wire.rs#execute_operation_proto => CoseOperationRequest
-// Rust transport adapter: wire.rs#execute_operation_proto_json => CoseOperationRequest
-// Rust transport adapter: wire.rs#decode_operation_response => CoseOperationResponseV2
-// Rust transport adapter: wire.rs#decode_operation_response_for_request => CoseOperationResponseV2
-// Rust transport adapter: wire.rs#decode_cose_error => CoseError
+// Rust transport adapter: api.rs#execute => CoseOperationRequest typed builtin
+// Rust transport adapter: api.rs#execute_with_providers => CoseOperationRequest typed providers
+// Rust transport adapter: api.rs#execute_protobuf_with_providers => CoseOperationRequest protobuf providers
+// Rust transport adapter: api.rs#execute_json_with_providers => CoseOperationRequest json providers
+// Rust transport adapter: api.rs#execute_with_provider_transport => CoseOperationRequest typed transport
+// Rust transport adapter: wire.rs#execute_operation_proto => CoseOperationRequest protobuf builtin
+// Rust transport adapter: wire.rs#execute_operation_proto_json => CoseOperationRequest json builtin
+// Rust transport adapter: wire.rs#decode_operation_response => CoseOperationResponseV2 response
+// Rust transport adapter: wire.rs#decode_operation_response_for_request => CoseOperationResponseV2 paired
+// Rust transport adapter: wire.rs#decode_cose_error => CoseError error
 // Rust internal limit: MAX_ALLOWLIST_ENTRIES: usize = 32
 // Rust internal limit: MAX_AGREEMENT_CURVES: usize = 9; feature: cose-crypto
 

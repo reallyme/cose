@@ -5,6 +5,9 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
 use buffa::{EnumValue, Message};
+use reallyme_cose::api::{
+    execute_json_with_providers, execute_protobuf_with_providers, BuiltinProviders,
+};
 use reallyme_cose::wire::{
     cose_algorithm_identifier, cose_error_proto, cose_operation_request,
     cose_operation_response_v2, cose_operation_result, decode_operation_response_for_request,
@@ -197,6 +200,7 @@ fn operation_error_outcomes_match_binary_and_json_contracts() {
     );
     let json_response = execute_operation_proto_json(&json);
     assert_eq!(binary.as_slice(), json_response.as_slice());
+    assert_provider_parity(&binary_request, &json, &binary);
 
     let response = decode_operation_response_for_request(&request, &binary)
         .expect("generated v2 error response must validate");
@@ -321,8 +325,15 @@ fn execute_v2(request: &CoseOperationRequest) -> CoseOperationResponseV2 {
         .expect("generated ProtoJSON v2 response must validate for its request");
     if !request_has_randomized_output(request) {
         assert_eq!(response_bytes.as_slice(), json_response_bytes.as_slice());
+        assert_provider_parity(&request_bytes, &request_json, &response_bytes);
     }
     response
+}
+
+fn assert_provider_parity(binary: &[u8], json: &str, expected: &[u8]) {
+    // Keep response bytes out of diagnostics even if a plaintext result differs.
+    assert!(execute_protobuf_with_providers(binary, &BuiltinProviders).as_slice() == expected);
+    assert!(execute_json_with_providers(json, &BuiltinProviders).as_slice() == expected);
 }
 
 fn request_has_randomized_output(request: &CoseOperationRequest) -> bool {

@@ -144,13 +144,9 @@ pub(crate) fn admit_operation(
     }
 }
 
-/// Decode a structured COSE error protobuf message.
-///
-/// # Errors
-///
-/// Returns a generated error response when the protobuf is malformed or its
-/// branch and reason do not form a valid COSE error.
-pub fn decode_cose_error(bytes: &[u8]) -> Result<CoseErrorProto, CoseOperationResponseV2> {
+include!("generated_contract/wire_transport.rs");
+
+fn decode_validated_error(bytes: &[u8]) -> Result<CoseErrorProto, CoseOperationResponseV2> {
     let error = decode_protobuf::<CoseErrorProto>(bytes)
         .map_err(crate::operation_contract::response_v2::from_error)?;
     validate_cose_error_proto_wire(&error)
@@ -237,52 +233,6 @@ pub(crate) fn cose_error(error: CoseWireError) -> CoseErrorProto {
     CoseErrorProto {
         error: Some(branch),
     }
-}
-
-/// Decodes and executes the binary protobuf COSE operation entrypoint.
-///
-/// Native Rust SDK callers should keep using the ergonomic Rust APIs; service,
-/// FFI, and generated-SDK wrappers can use this lane when they need one
-/// mechanically testable protobuf boundary.
-pub fn execute_operation_proto(request_bytes: &[u8]) -> Zeroizing<Vec<u8>> {
-    crate::operation_contract::execute::execute_proto(request_bytes)
-}
-
-/// Decode and execute a generated ProtoJSON request using the fully
-/// discriminated version-two binary response contract.
-pub fn execute_operation_proto_json(request_json: &str) -> Zeroizing<Vec<u8>> {
-    crate::operation_contract::execute::execute_proto_json(request_json)
-}
-
-/// Decode and validate an operation response.
-///
-/// Successful responses must carry the exact result oneof branch paired with
-/// the request operation. Invalid, oversized, or mismatched responses return a
-/// generated version-two backend error response rather than a generic Rust
-/// error or a caller-input classification.
-///
-/// # Errors
-///
-/// Returns a generated [`CoseOperationResponseV2`] error outcome when the
-/// response is malformed, oversized, lacks an outcome, contains invalid result
-/// metadata, or does not match the request operation.
-pub fn decode_operation_response(
-    bytes: &[u8],
-) -> Result<CoseOperationResponseV2, CoseOperationResponseV2> {
-    crate::operation_contract::response_v2::decode(bytes)
-}
-
-/// Decode and validate a response for the request that produced it.
-///
-/// # Errors
-///
-/// Returns a generated [`CoseOperationResponseV2`] error outcome when the
-/// response is invalid or its result branch does not match the request.
-pub fn decode_operation_response_for_request(
-    request: &CoseOperationRequest,
-    bytes: &[u8],
-) -> Result<CoseOperationResponseV2, CoseOperationResponseV2> {
-    crate::operation_contract::response_v2::decode_for_request(request, bytes)
 }
 
 pub(crate) fn validate_cose_error_proto_wire(error: &CoseErrorProto) -> CoseWireResult<()> {

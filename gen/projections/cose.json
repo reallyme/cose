@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "b90694a9e6553e8d5062038e791a2f3f63b114e945a2d8dd959589bdc265cba4"
+      "825e91fde6bfd281d1fcf1667d7efa16baf72aa7dbd39dcf8fd04e9fc01989e7"
     ],
     [
       "rust-toolchain.toml",
@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "c7043cfcbeed2d5a95db621344a3eb500b00efcf6b04cd90e36ae864c06a1753"
+      "a58c8c1a66a9240a3be3691caec681ef216723979040bf1b9384fb1c656d11a6"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
@@ -51,7 +51,7 @@
     ],
     [
       "scripts/release-readiness/operation-contract-routing.mjs",
-      "230200956dad769e119eef4fb4b9f6330fc0d6a95551cae8cf4380aa44ac49c3"
+      "6a17ad647de9e287e122f17d36143dccbbc9db9a4e7c68e434304e1708ebd9cb"
     ],
     [
       "scripts/schema_contract.mjs",
@@ -66,6 +66,10 @@
     [
       "crates/cose/src/generated_contract/agreement_key_policy.rs",
       "577eb124ca61b5fdec0c488161c987cce09729b78fdea250c683eafa5f2d03d5"
+    ],
+    [
+      "crates/cose/src/generated_contract/api_transport.rs",
+      "b27651ee0992fda3c63bcb780895934e2bb05e8dfc3e1a21bff2af7d4d0cdb7b"
     ],
     [
       "crates/cose/src/generated_contract/certificate_selection.rs",
@@ -246,6 +250,10 @@
     [
       "crates/cose/src/generated_contract/verified_iso18013_sign1.rs",
       "3a2f5af3ec83a62c7283d2bb95ebfcd62b7dc6e1a7c8d7d890fe23c86a23cf7b"
+    ],
+    [
+      "crates/cose/src/generated_contract/wire_transport.rs",
+      "11ff01e00e138338821b2e728ceaffedec0680884aaa35ab9b9d0adebeb2152c"
     ],
     [
       "crates/cose/src/generated_contract/x5_chain_header_placement.rs",

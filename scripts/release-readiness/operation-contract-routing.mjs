@@ -180,7 +180,7 @@ function requireExactReferences(violations, path, functionName, body, target, ex
 
 export function collectOperationContractRoutingViolations(readText) {
   const violations = [];
-  const wirePath = "crates/cose/src/wire.rs";
+  const wirePath = "crates/cose/src/generated_contract/wire_transport.rs";
   const executePath = `${ADAPTER_ROOT}execute.rs`;
   const dispatcher = requireFunction(readText, violations, executePath, "dispatch_operation");
   if (dispatcher !== null) {
@@ -188,7 +188,7 @@ export function collectOperationContractRoutingViolations(readText) {
       const variantCount = countReferences(dispatcher, routePolicy.variant);
       if (variantCount !== 1) {
         violations.push(
-          `${wirePath} dispatch_operation must dispatch ${routePolicy.variant} exactly once; found ${variantCount}`,
+          `${executePath} dispatch_operation must dispatch ${routePolicy.variant} exactly once; found ${variantCount}`,
         );
       }
       const adapterModule = routePolicy.adapterPath
@@ -218,14 +218,14 @@ export function collectOperationContractRoutingViolations(readText) {
   }
 
   for (const [entrypoint, target] of [
-    ["execute_operation_proto", "execute_proto"],
-    ["execute_operation_proto_json", "execute_proto_json"],
+    ["execute_operation_proto", "execute_proto_with_providers"],
+    ["execute_operation_proto_json", "execute_json_with_providers"],
   ]) {
     const body = requireFunction(readText, violations, wirePath, entrypoint);
     requireExactCalls(violations, wirePath, entrypoint, body, target);
   }
 
-  for (const entrypoint of ["execute_proto", "execute_proto_json"]) {
+  for (const entrypoint of ["execute_proto_with_providers", "execute_json_with_providers", "execute_typed"]) {
     const body = requireFunction(readText, violations, executePath, entrypoint);
     requireExactReferences(violations, executePath, entrypoint, body, "dispatch_operation");
   }

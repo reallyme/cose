@@ -631,11 +631,6 @@ for (const contractRoute of [
 assertNotContains("crates/cose/src/wire.rs", "fn boundary_error_from_encrypt_error(");
 assertNotContains("crates/cose/src/wire.rs", "fn dispatch_operation(");
 assertContains("crates/cose/src/operation_contract/execute.rs", "fn dispatch_operation(");
-assertContains("crates/cose/src/wire.rs", "crate::operation_contract::execute::execute_proto(request_bytes)");
-assertContains(
-  "crates/cose/src/wire.rs",
-  "crate::operation_contract::execute::execute_proto_json(request_json)",
-);
 assertOperationContractRouting({ readText, fail });
 assertCompleteOperationContract({ readText, loadTrackedFiles, fail });
 assertCompleteTypeContract({readText,loadTrackedFiles,fail});
@@ -805,14 +800,14 @@ for (const marker of [
     fail("protobuf schema must retain its sensitive field annotations");
   }
 }
-assertContains("crates/cose/src/wire.rs", "pub fn execute_operation_proto(");
-assertContains("crates/cose/src/wire.rs", "pub fn execute_operation_proto_json(");
-assertContains("crates/cose/src/wire.rs", "pub fn decode_operation_response(");
-assertContains("crates/cose/src/wire.rs", "pub fn decode_operation_response_for_request(");
+assertContains("crates/cose/src/generated_contract/wire_transport.rs", "pub fn execute_operation_proto(");
+assertContains("crates/cose/src/generated_contract/wire_transport.rs", "pub fn execute_operation_proto_json(");
+assertContains("crates/cose/src/generated_contract/wire_transport.rs", "pub fn decode_operation_response(");
+assertContains("crates/cose/src/generated_contract/wire_transport.rs", "pub fn decode_operation_response_for_request(");
 assertNotContains("crates/cose/src/wire.rs", "CoseProtoOutput");
 assertNotContains("crates/cose/src/wire.rs", "CoseProtoStatus");
 assertNotContains("crates/cose/src/wire.rs", "CoseProtoResultEnvelope");
-assertContains("crates/cose/src/wire.rs", "pub fn decode_cose_error(");
+assertContains("crates/cose/src/generated_contract/wire_transport.rs", "pub fn decode_cose_error(");
 assertNotContains("crates/cose/src/wire.rs", "pub fn process_operation_output(");
 assertNotContains("crates/cose/src/wire.rs", "pub struct CoseWireError");
 assertNotContains("crates/cose/src/wire.rs", "pub enum CoseWireErrorConstructionError");

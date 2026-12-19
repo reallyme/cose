@@ -51,3 +51,12 @@ test("new identifying scalar fields require a schema ownership classification", 
   assert.throws(() => schemaScalarClassifications("message Key {\n bytes key = 1;\n}\n"), /ownership classification missing/u);
   assert.deepEqual(schemaScalarClassifications("message Key {\n // SENSITIVE: protected material.\n bytes key = 1;\n}\n"), [{ message: "Key", field: "key", kind: "bytes", sensitivity: "sensitive" }]);
 });
+
+test("generated transports must use the declared provider and response pairing", () => {
+  const path = "crates/cose/src/generated_contract/wire_transport.rs";
+  const original = readFileSync(path, "utf8");
+  for (const value of [original.replace("&crate::api::BuiltinProviders", "&other"),
+    original.replace("decode_for_request(request, bytes)", "decode(bytes)")]) {
+    assert.throws(() => check(new Map([[path, value]])), /invalid generated transport/u);
+  }
+});

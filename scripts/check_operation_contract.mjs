@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { maskRustNonCode, rustFunctionBody } from "./release-readiness/operation-contract-routing.mjs";
+import { formattedTransports } from "./generate_native_records.mjs";
 import { nativePublicMethods } from "./check_type_contract.mjs";
 
 // Adapter declarations live beside their operation in protobuf. This guard
@@ -47,14 +48,13 @@ export function assertCompleteOperationContract({ readText, loadTrackedFiles, fa
     if (body === null) fail(`schema-declared adapter ${identity} does not exist`);
     if (body.split("\n").length > 60) fail(`schema adapter ${identity} must delegate to focused semantic logic`);
   }
-  const transports=new Set();
-  for (const [,relative,name,message] of schema.matchAll(/\/\/ Rust transport adapter: ([a-z0-9_/]+\.rs)#(\w+) => (\w+)/gu)) {
-    if (!new RegExp(`message ${message} \\{`,"u").test(schema)) fail("transport adapter needs a generated message");
-    const identity=`${relative}#${name}`;
-    if (transports.has(identity)) fail("duplicate transport adapter");
-    const body=rustFunctionBody(readText(`crates/cose/src/${relative}`),name);
-    if (body===null || body.split("\n").length>60) fail(`transport adapter ${identity} must remain a thin generated-contract boundary`);
-    transports.add(identity);
+  for (const [file, expected] of formattedTransports(schema)) {
+    const relative = "generated_contract/" + file;
+    const module = file.replace("_transport.rs", ".rs");
+    if (readText("crates/cose/src/" + relative) !== expected ||
+        !readText("crates/cose/src/" + module).includes('include!("' + relative + '");')) {
+      fail("invalid generated transport binding for " + module);
+    }
   }
   for (const path of loadTrackedFiles()) {
     if (!path.startsWith("crates/cose/src/") || !path.endsWith(".rs") || path.includes("/generated_contract/") || /(?:tests|test_support)\.rs$/u.test(path)) continue;
@@ -63,7 +63,7 @@ export function assertCompleteOperationContract({ readText, loadTrackedFiles, fa
     for (const match of code.matchAll(/\bpub\s+(?:(?:async|const|unsafe|extern)\s+)*fn\s+(\w+)/gu)) {
       if (methods.has(match.index+match[0].indexOf("fn"))) continue;
       const identity = `${path.slice("crates/cose/src/".length)}#${match[1]}`;
-      if (!adapters.has(identity) && !transports.has(identity)) fail(`public operation ${identity} needs a protobuf contract`);
+      if (!adapters.has(identity)) fail(`public operation ${identity} needs a protobuf contract`);
     }
   }
 }

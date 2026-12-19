@@ -4,29 +4,13 @@
 
 //! Executable binary protobuf and generated ProtoJSON operation boundary.
 
-use super::providers::{BuiltinProviders, OperationProviders};
+use super::providers::OperationProviders;
 use zeroize::Zeroizing;
 
 use crate::wire::{
     cose_operation_request, decode_json, decode_protobuf, CoseErrorReason, CoseOperationRequest,
     CoseOperationResult, CoseWireError, CoseWireResult,
 };
-
-pub(crate) fn execute_proto(request_bytes: &[u8]) -> Zeroizing<Vec<u8>> {
-    let response = super::response_v2::from_result(
-        decode_protobuf(request_bytes)
-            .and_then(|request| dispatch_operation(request, &BuiltinProviders)),
-    );
-    super::response_v2::encode_or_error(&response)
-}
-
-pub(crate) fn execute_proto_json(request_json: &str) -> Zeroizing<Vec<u8>> {
-    let response = super::response_v2::from_result(
-        decode_json(request_json.as_bytes())
-            .and_then(|request| dispatch_operation(request, &BuiltinProviders)),
-    );
-    super::response_v2::encode_or_error(&response)
-}
 
 fn dispatch_operation(
     mut request: CoseOperationRequest,
