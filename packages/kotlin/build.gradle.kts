@@ -52,7 +52,7 @@ configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
 dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
-    implementation("com.google.protobuf:protobuf-javalite:4.37.0")
+    implementation("com.google.protobuf:protobuf-javalite:4.37.1")
     implementation("me.really:crypto") { version { strictly("[0.5.7,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {

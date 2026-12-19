@@ -57,7 +57,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.google.protobuf:protobuf-javalite:4.37.0")
+    implementation("com.google.protobuf:protobuf-javalite:4.37.1")
     implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
