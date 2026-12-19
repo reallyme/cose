@@ -47,10 +47,18 @@ internal fun main(args: Array<String>) {
             }
         }
     check(CoseSign1.sign(payload, kid, signer).contentEquals(envelope))
-    CoseSign1.prepare(payload, kid, key).use { prepared ->
+    check(CosePreparedSign1::class.java.constructors.none { !it.isSynthetic })
+    val enrolled = key.copyOf()
+    val snapshot = CoseSign1.prepare(payload, kid, enrolled)
+    enrolled.fill(0)
+    snapshot.use { prepared ->
+        prepared.bytesToSign.fill(0)
         check(prepared.bytesToSign.contentEquals(fixture.getValue("sig_structure")))
         check(prepared.finish(fixture.getValue("high_s_signature_der")).contentEquals(envelope))
     }
+    snapshot.close()
+    expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { snapshot.bytesToSign }
+    expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { snapshot.finish(fixture.getValue("high_s_signature_der")) }
     expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) {
         CoseSign1.verify(fixture.getValue("tampered_envelope"), key, kid)
     }

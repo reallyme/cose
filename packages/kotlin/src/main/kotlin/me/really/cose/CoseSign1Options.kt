@@ -16,7 +16,7 @@ private const val CERTIFICATE_LIMIT = 8
 private const val MEDIA_TYPE_LIMIT = 256
 
 /** Holds an immutable signing snapshot until closed. Use with Kotlin's use block. */
-public class CosePreparedSign1 internal constructor(
+public class CosePreparedSign1 private constructor(
     private val prepared: ByteArray,
     private val publicKey: ByteArray,
     private val message: ByteArray,
@@ -66,6 +66,38 @@ public class CosePreparedSign1 internal constructor(
     private fun checkOpen() {
         if (closed) throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
     }
+
+    // An internal constructor is public to Java. Only a successful preparation
+    // may pair an encoded request with a signing message and an enrolled key.
+    internal companion object {
+        @JvmSynthetic
+        internal fun prepare(
+            input: Sign1Proto.CoseSign1PrepareExternalRequest,
+            algorithm: CoseSign1Algorithm,
+            publicKey: ByteArray,
+        ): CosePreparedSign1 {
+            val enrolled = publicKey.copyOf()
+            var transferred = false
+            try {
+                CoseSign1.deriveKeyId(algorithm, enrolled).fill(0)
+                val request = CoseOperationRequest.newBuilder().setSign1PrepareExternal(input).build()
+                val result = externalSign1(request)
+                if (!result.hasSign1PrepareExternal() || result.sign1PrepareExternal.signatureStructure.isEmpty) {
+                    throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+                }
+                val snapshot =
+                    CosePreparedSign1(
+                        input.toByteArray(),
+                        enrolled,
+                        result.sign1PrepareExternal.signatureStructure.toByteArray(),
+                    )
+                transferred = true
+                return snapshot
+            } finally {
+                if (!transferred) enrolled.fill(0)
+            }
+        }
+    }
 }
 
 internal fun prepareSign1(
@@ -106,24 +138,7 @@ internal fun prepareSign1(
             .setExternalAad(ByteString.copyFrom(externalAad))
             .setOptions(headers)
             .build()
-    // The prepare operation has no key field. Validate the snapshot before
-    // exposing bytes to the signer, then bind the same key at finish.
-    val enrolled = publicKey.copyOf()
-    try {
-        CoseSign1.deriveKeyId(algorithm, enrolled).fill(0)
-        val result = externalSign1(CoseOperationRequest.newBuilder().setSign1PrepareExternal(input).build())
-        if (!result.hasSign1PrepareExternal() || result.sign1PrepareExternal.signatureStructure.isEmpty) {
-            throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
-        }
-        return CosePreparedSign1(
-            input.toByteArray(),
-            enrolled,
-            result.sign1PrepareExternal.signatureStructure.toByteArray(),
-        )
-    } catch (error: CoseException) {
-        enrolled.fill(0)
-        throw error
-    }
+    return CosePreparedSign1.prepare(input, algorithm, publicKey)
 }
 
 internal fun verifySign1(
