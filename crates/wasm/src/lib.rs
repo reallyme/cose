@@ -6,6 +6,8 @@
 #![forbid(unsafe_code)]
 #![cfg(target_arch = "wasm32")]
 
+#[path = "generated_contract/abi.rs"]
+mod abi;
 mod operation;
 
 pub use operation::{execute_operation, execute_operation_json, max_message_bytes};

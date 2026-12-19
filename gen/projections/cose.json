@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "2210dc94f9d87ebe30bb7f250f2ddd00b029dc93a3530a29a2bf4f286f57ab96"
+      "bc9eb0ea19ce647722b51f8c38abf9876a7d7b701cd46dc9540ad386f77a3c21"
     ],
     [
       "rust-toolchain.toml",
@@ -23,11 +23,15 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "8a33f885c8ca3006343775a5aaad7d401d37004d5e826ae9e72b980895212de8"
+      "fc8f3a5f51690537c423cbba621bc0240cff36d68b3200aee3561363915e4e1c"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
       "76fc18d7445cb05e0a820f4aad713d89594de3c79a8176ffec45614cb7a00e91"
+    ],
+    [
+      "scripts/generate_native_abi.mjs",
+      "78a990272cfbbc96a67e96e9bd657f0115544e2b3985ba590a5835cadec0c0b6"
     ],
     [
       "scripts/generate_native_projections.mjs",
@@ -39,7 +43,7 @@
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
-      "43e840dd0e51c151b3065b70d3388c3a863ca3c8cbb1372394bb92fddb0173d2"
+      "6085e0634a229fd8e83380e8f95f7735d50dbc2404b67e9f597fdce626fb4992"
     ],
     [
       "scripts/native_adapter_bindings.mjs",
@@ -248,8 +252,16 @@
       "4407f955fd2a145ec7744fe90333dbfd55acbe56410f1546c252402a23312654"
     ],
     [
+      "crates/ffi/src/generated_contract/abi.rs",
+      "498dfc08d91f6bf6fbb73208cc931a4eec7216947f3b8f4781f4108578d80314"
+    ],
+    [
       "crates/proto/src/contract_extensions.rs",
       "d4b7be3e66ec2f7c9d43f8bd87ef87047958fc9adaaf0fd36f65c5c41df470d7"
+    ],
+    [
+      "crates/wasm/src/generated_contract/abi.rs",
+      "5a5c712f1d33863fcab395d487bfbe5fd4262901b6c570b24b2efae0a768fae7"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/cose/CoseErrorReason.kt",
@@ -257,7 +269,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/cose/Sign1Contract.kt",
-      "f6542db4ca734d24f82bb7b22b5885671aab26a7ac069943eb19ad0a8b5344fd"
+      "c22e77874115872c171cc350c49a70af16c6baabdf2b1379e323049f94b739f5"
     ],
     [
       "packages/swift/Sources/CoseErrorReason.swift",
@@ -265,7 +277,11 @@
     ],
     [
       "packages/swift/Sources/Sign1Contract.swift",
-      "c6a295b9f8f902b2b2b253fa1087fc63642c3475880feb696838ba8a7bc57bb6"
+      "9b00672ea5266e8e2ef9c0bfcc280ed5c072cbff52f24e9377204b29dfdc587f"
+    ],
+    [
+      "packages/ts/src/wasm-loader.d.ts",
+      "ecda04e863e95aef3d4d1129ded6f9968da994137f5fbc275db65e2463f1cb0b"
     ]
   ]
 }

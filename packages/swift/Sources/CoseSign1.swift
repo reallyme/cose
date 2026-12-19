@@ -106,7 +106,7 @@ public enum CoseSign1 {
 }
 
 func checkABI() throws(CoseErrorReason) {
-    guard rm_cose_abi_version() == 6 else { throw .backendInternal }
+    guard rm_cose_abi_version() == coseNativeABIVersion else { throw .backendInternal }
 }
 
 private func process(

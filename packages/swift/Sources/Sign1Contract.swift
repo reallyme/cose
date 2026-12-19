@@ -5,6 +5,8 @@
 
 import Foundation
 
+let coseNativeABIVersion: Int32 = 6
+
 /// An RFC 9596 protected typ value.
 public enum CoseSign1Type: Equatable, Sendable {
     case mediaType(String)

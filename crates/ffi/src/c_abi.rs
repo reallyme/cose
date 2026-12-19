@@ -13,29 +13,28 @@ use zeroize::Zeroizing;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Input {
+pub(crate) struct Input {
     data: *const u8,
     len: usize,
 }
 
 #[repr(C)]
-pub struct Output {
+pub(crate) struct Output {
     data: *mut u8,
     capacity: usize,
 }
 
 #[repr(C)]
-pub struct Receipt {
+pub(crate) struct Receipt {
     status: i32,
     written: usize,
 }
 
-type Callback = unsafe extern "C" fn(*mut c_void, Input, Output) -> Receipt;
-const ABI_VERSION: i32 = 6;
+pub(crate) type Callback = unsafe extern "C" fn(*mut c_void, Input, Output) -> Receipt;
 
 #[no_mangle]
 pub extern "C" fn rm_cose_abi_version() -> i32 {
-    ABI_VERSION
+    crate::abi::ABI_VERSION
 }
 
 /// Execute a split-signing or metadata-verification operation.

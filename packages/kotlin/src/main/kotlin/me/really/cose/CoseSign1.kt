@@ -280,7 +280,7 @@ public object CoseSign1 {
 internal object NativeBridge {
     private val loaded: Boolean by lazy {
         try {
-            loadNativeLibrary() && abiVersionNative() == 6
+            loadNativeLibrary() && abiVersionNative() == COSE_NATIVE_ABI_VERSION
         } catch (_: LinkageError) {
             false
         } catch (_: SecurityException) {

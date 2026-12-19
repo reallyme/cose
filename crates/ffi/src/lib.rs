@@ -4,6 +4,9 @@
 //! Native transport for the Swift and Kotlin COSE Sign1 facades.
 
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+#[path = "generated_contract/abi.rs"]
+mod abi;
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 mod c_abi;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 mod external;

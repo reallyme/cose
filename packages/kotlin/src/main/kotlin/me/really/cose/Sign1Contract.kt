@@ -5,6 +5,8 @@
 
 package me.really.cose
 
+internal const val COSE_NATIVE_ABI_VERSION: Int = 6
+
 /** An RFC 9596 protected typ value. */
 public sealed interface CoseSign1Type {
     public data class MediaType(public val value: String) : CoseSign1Type

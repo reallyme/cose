@@ -33,10 +33,11 @@ export const sdkPaths = [
 const header = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n" +
   "// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated from reallyme/cose/v1/cose.proto. Do not edit.\n";
 
-export function sign1Models(document) {
+export function sign1Models(document, abiVersion) {
+  if (!/^[1-9]\d*$/u.test(abiVersion)) throw new TypeError("Missing mobile ABI version");
   const fields = sdkFields(document);
-  const swift = [header, "import Foundation", "", "/// An RFC 9596 protected typ value.", "public enum CoseSign1Type: Equatable, Sendable {"];
-  const kotlin = [header, "package me.really.cose", "", "/** An RFC 9596 protected typ value. */", "public sealed interface CoseSign1Type {"];
+  const swift = [header, "import Foundation", "", "let coseNativeABIVersion: Int32 = " + abiVersion, "", "/// An RFC 9596 protected typ value.", "public enum CoseSign1Type: Equatable, Sendable {"];
+  const kotlin = [header, "package me.really.cose", "", "internal const val COSE_NATIVE_ABI_VERSION: Int = " + abiVersion, "", "/** An RFC 9596 protected typ value. */", "public sealed interface CoseSign1Type {"];
   const variants = [fields("CoseType", "media_type", "STRING"), fields("CoseType", "content_format", "UINT64")];
   if (variants[0].oneof === undefined || variants[0].oneof !== variants[1].oneof) {
     throw new TypeError("CoseType must preserve oneof presence");

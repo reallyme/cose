@@ -2166,6 +2166,32 @@ enum CoseErrorReason {
 // Rust internal limit: MAX_ALLOWLIST_ENTRIES: usize = 32
 // Rust internal limit: MAX_AGREEMENT_CURVES: usize = 9; feature: cose-crypto
 
+// Native bindings share the operation contract. Parameter order and names
+// distinguish buffers and policy flags with identical ABI types.
+// Mobile ABI version: 6
+// ABI c_abi: pub extern "C" fn rm_cose_abi_version() -> i32
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_sign1_protobuf(require_untagged: bool, require_low_s: bool, request: Input, output: Output) -> Receipt
+// ABI c_abi: pub extern "C" fn rm_cose_sign1_max_payload(algorithm: i32) -> usize
+// ABI c_abi: pub extern "C" fn rm_cose_sign1_max_aad() -> usize
+// ABI c_abi: pub extern "C" fn rm_cose_sign1_max_envelope() -> usize
+// ABI c_abi: pub extern "C" fn rm_cose_sign1_capacity(algorithm: i32, payload_len: usize) -> usize
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_sign1_create(algorithm: i32, content: Input, aad: Input, public_key: Input, kid: Input, tagged: bool, callback: Option<Callback>, context: *mut c_void, output: Output) -> Receipt
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_sign1_verify(algorithm: i32, content: Input, aad: Input, public_key: Input, kid: Input, require_untagged: bool, require_low_s: bool, output: Output) -> Receipt
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_es256_normalize_der(input: Input, output: Output) -> Receipt
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_derive_kid(algorithm: i32, input: Input, output: Output) -> Receipt
+// ABI c_abi: pub unsafe extern "C" fn rm_cose_public_key_registration(input: Input) -> i32
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_abiVersionNative(_env: EnvUnowned<'_>, _receiver: JObject<'_>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_sign1ProtobufNative<'local>(env: EnvUnowned<'local>, _receiver: JObject<'local>, require_untagged: jboolean, require_low_s: jboolean, request: JByteArray<'local>, output: JByteArray<'local>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_signCapacityNative(_env: EnvUnowned<'_>, _receiver: JObject<'_>, algorithm: jint, payload_len: jint) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_createNative<'local>(env: EnvUnowned<'local>, _receiver: JObject<'local>, algorithm: jint, content: JByteArray<'local>, aad: JByteArray<'local>, public_key: JByteArray<'local>, kid: JByteArray<'local>, tagged: jboolean, signer: JObject<'local>, output: JByteArray<'local>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_verifyNative<'local>(env: EnvUnowned<'local>, _receiver: JObject<'local>, algorithm: jint, content: JByteArray<'local>, aad: JByteArray<'local>, public_key: JByteArray<'local>, kid: JByteArray<'local>, require_untagged: jboolean, require_low_s: jboolean, output: JByteArray<'local>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_normalizeDerNative<'local>(env: EnvUnowned<'local>, _receiver: JObject<'local>, input: JByteArray<'local>, output: JByteArray<'local>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_deriveKidNative<'local>(env: EnvUnowned<'local>, _receiver: JObject<'local>, algorithm: jint, input: JByteArray<'local>, output: JByteArray<'local>) -> jint
+// ABI jni: pub extern "system" fn Java_me_really_cose_NativeBridge_publicKeyRegistrationNative<'local>(env: EnvUnowned<'local>, _class: JObject<'local>, input: JByteArray<'local>) -> jint
+// ABI wasm: #[wasm_bindgen(js_name = maxMessageBytes)] pub fn max_message_bytes() -> usize
+// ABI wasm: #[wasm_bindgen(js_name = executeOperation)] pub fn execute_operation(input: &Uint8Array) -> Uint8Array
+// ABI wasm: #[wasm_bindgen(js_name = executeOperationJson)] pub fn execute_operation_json(input: &Uint8Array) -> Uint8Array
+
 // Buffa validates these native compatibility views against the complete wire
 // descriptors. No COSE-local generator emits their enum declarations.
 option (buffa.ext.file).adapters = {

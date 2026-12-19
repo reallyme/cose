@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
 import { createHash } from "node:crypto";
 import { errorPaths, mobileErrors } from "./generate_mobile_errors.mjs";
 import {spawnSync} from "node:child_process";
@@ -17,6 +18,7 @@ import {equalityExtensions} from "./schema_contract.mjs";
 const inventoryPath = "gen/projections/cose.json";
 export const generatedPaths = [
   inventoryPath,
+  ...abiPaths,
   ...errorPaths,
   ...sdkPaths,
   "crates/proto/src/generated", "crates/proto/src/contract_extensions.rs",
@@ -51,7 +53,7 @@ export function filesUnder(root,path) {
 // can check drift without executing a generator from the candidate branch.
 function writeProjectionInventory(root) {
   const scripts = [
-    "generate_cose_contract", "generate_mobile_errors", "generate_native_projections",
+    "generate_cose_contract", "generate_mobile_errors", "generate_native_abi", "generate_native_projections",
     "generate_native_records", "generate_sdk_sign1", "native_adapter_bindings",
     "schema_contract", "release-readiness/operation-contract-routing",
   ].map(name => "scripts/" + name + ".mjs");
@@ -60,7 +62,7 @@ function writeProjectionInventory(root) {
     ...filesUnder(root, "crates/proto/proto").filter(path => path.endsWith(".proto")),
   ];
   const outputs = [
-    ...sdkPaths, ...errorPaths, "crates/proto/src/contract_extensions.rs",
+    ...abiPaths, ...sdkPaths, ...errorPaths, "crates/proto/src/contract_extensions.rs",
     ...filesUnder(root, "crates/cose/src/generated_contract"),
   ];
   const entries = paths => paths.sort().map(path => {
@@ -91,7 +93,9 @@ ${equalityExtensions(schema)}
   const files=nativeContractFiles(root,schema);
   const descriptor=JSON.parse(run("buf",["build","--as-file-descriptor-set","--exclude-imports","--exclude-source-info","-o","-#format=json"],root));
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
-  for(const [path,source] of sign1Models(descriptor)) files.set(join(root,path),source);
+  const abi=nativeAbi(schema);
+  for(const [path,source] of abi.files) files.set(join(root,path),source);
+  for(const [path,source] of sign1Models(descriptor,abi.version)) files.set(join(root,path),source);
   for(const adapter of nativeAdapterBindings(schema)) {
     const source=join(root,"crates/proto/src/generated/buffa",adapter.file);
     const bytes=readFileSync(source);

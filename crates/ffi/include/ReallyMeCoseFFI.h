@@ -30,13 +30,13 @@ size_t rm_cose_sign1_capacity(int32_t algorithm, size_t payload_len);
 /* A nonempty input must be readable for the call and disjoint from output.
  * Output is caller-owned and unchanged on failure. Wipe it when done. */
 rm_cose_receipt rm_cose_sign1_create(int32_t algorithm, rm_cose_input content, rm_cose_input aad,
-    rm_cose_input public_key, rm_cose_input kid, bool tagged, rm_cose_signer signer,
+    rm_cose_input public_key, rm_cose_input kid, bool tagged, rm_cose_signer callback,
     void *context, rm_cose_output output);
 rm_cose_receipt rm_cose_sign1_verify(int32_t algorithm, rm_cose_input content, rm_cose_input aad,
     rm_cose_input public_key, rm_cose_input kid, bool require_untagged,
     bool require_low_s, rm_cose_output output);
 /* Algorithm parameters are CoseSignatureAlgorithm protobuf selectors. */
-rm_cose_receipt rm_cose_derive_kid(int32_t algorithm, rm_cose_input public_key, rm_cose_output output);
-rm_cose_receipt rm_cose_es256_normalize_der(rm_cose_input signature, rm_cose_output output);
+rm_cose_receipt rm_cose_derive_kid(int32_t algorithm, rm_cose_input input, rm_cose_output output);
+rm_cose_receipt rm_cose_es256_normalize_der(rm_cose_input input, rm_cose_output output);
 
 #endif

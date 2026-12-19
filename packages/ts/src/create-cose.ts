@@ -52,13 +52,13 @@ export async function createCose(source?: CoseWasmSource): Promise<Cose> {
   let binaryOperation: unknown;
   let jsonOperation: unknown;
   try {
-    const loader: unknown = await import("./wasm/reallyme_cose_wasm.js");
+    const loader = await import("./wasm/reallyme_cose_wasm.js");
     if (typeof loader !== "object" || loader === null) {
       throw new CoseBoundaryError(CoseErrorReason.BACKEND_INTERNAL);
     }
-    const init: unknown = Reflect.get(loader, "default");
-    binaryOperation = Reflect.get(loader, "executeOperation");
-    jsonOperation = Reflect.get(loader, "executeOperationJson");
+    const init: unknown = loader.default;
+    binaryOperation = loader.executeOperation;
+    jsonOperation = loader.executeOperationJson;
     if (typeof init !== "function" || typeof binaryOperation !== "function" || typeof jsonOperation !== "function") {
       throw new CoseBoundaryError(CoseErrorReason.BACKEND_INTERNAL);
     }
