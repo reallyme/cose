@@ -546,7 +546,7 @@ fn response_decoder_validates_key_algorithm_presence_and_registration() {
             reallyme_cose::wire::CoseKeyBytesResult {
                 signature_algorithm: EnumValue::from(algorithm),
 
-                key_bytes: Vec::new().into(),
+                key_bytes: vec![0xa0_u8].into(),
             },
         )));
         let decoded = decode_operation_response_for_request(&request, &response.encode_to_vec());
@@ -658,7 +658,20 @@ fn response_decoder_rejects_invalid_type_ml_kem_metadata_empty_outputs_and_overs
         );
     }
 
-    // Empty outputs on Sign1Create, KeyToMultikey, and MlKemEncryptDirect must be rejected.
+    // Empty outputs on Sign1Create, KeyToMultikey, and KeyParse must be rejected.
+    assert_backend_error(
+        decode_operation_response_for_request(
+            &operation(RequestBranch::KeyParse(Box::default())),
+            &response_with_result(ResultBranch::KeyParse(Box::new(
+                reallyme_cose::wire::CoseKeyBytesResult {
+                    signature_algorithm: EnumValue::from(CoseSignatureAlgorithm::Ed25519),
+                    key_bytes: Vec::new().into(),
+                },
+            )))
+            .encode_to_vec(),
+        ),
+        CoseErrorReason::BackendInternal,
+    );
     assert_backend_error(
         decode_operation_response_for_request(
             &operation(RequestBranch::Sign1Create(Box::default())),

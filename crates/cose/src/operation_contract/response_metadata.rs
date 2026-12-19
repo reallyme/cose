@@ -147,6 +147,9 @@ pub(super) fn sign1_verify_external_is_valid(value: &crate::wire::CoseSign1X5Cha
 }
 
 pub(super) fn key_bytes_result_is_valid(message: &crate::wire::CoseKeyBytesResult) -> bool {
+    if message.key_bytes.is_empty() {
+        return false;
+    }
     if message.signature_algorithm != CoseSignatureAlgorithm::Unspecified {
         message
             .signature_algorithm
