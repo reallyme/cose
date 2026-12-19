@@ -29,6 +29,7 @@ test("both SDKs preserve absent detached payloads and binary certificate chains"
 
 test("signer encodings, registrations and WASM operation routes are closed", () => {
   for (const [from, to] of [
+    ['fn rm_cose_derive_kid(', 'fn rm_cose_other('],
     ["ES256 MESSAGE ECDSA_DER", "ES256 MESSAGE COSE_NATIVE"],
     ["ML_DSA_87 MESSAGE", "ES256 MESSAGE"],
     ["executeProtoJson => executeOperationJson", "executeProtoJson => executeOperation"],
@@ -41,6 +42,9 @@ test("signer encodings, registrations and WASM operation routes are closed", () 
 
 test("unexpected callback, certificate, content and type layouts fail generation", () => {
   for (const [record, key, patch] of [
+    ["CoseSign1VerifyRequest", "expected_kid", {type: "TYPE_STRING"}],
+    ["CoseSign1VerifyProfileRequest", "detached_payload", {label: "LABEL_REPEATED"}],
+    ["CoseOperationRequest", "sign1_verify_external", {number: 999}],
     ["CoseProviderCallRequest", "sign", {number: 999}],
     ["CoseSigningInput", "message", {oneofIndex: undefined}],
     ["CoseOperationResponseV2", "error", {oneofIndex: 99}],

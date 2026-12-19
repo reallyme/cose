@@ -8,119 +8,20 @@ import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeRustNativeProvider
 import me.really.crypto.ReallyMeSignatureAlgorithm
 
-public object CoseSign1 {
+internal object Sign1Operations {
     private const val MAX_ENVELOPE_BYTES = 65_536
-    private val ES256 = CoseSign1Algorithm.ES256.selector
     private const val KEY_ID_BYTES = 32
     private const val SIGNING_SECRET_BYTES = 32
 
-    /** Creates an attached ES256 Sign1 with the caller's enrolled key ID. */
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun sign(
-        payload: ByteArray,
-        keyId: ByteArray,
-        signer: CoseES256Signer,
-        externalAad: ByteArray = ByteArray(0),
-        tagged: Boolean = false,
-    ): ByteArray = create(ES256, payload, keyId, signer.publicKeyX963, externalAad, tagged, signer::sign)
-
-    /** Creates an attached Sign1 using the exact ML-DSA registration selected by the caller. */
-    @Throws(CoseException::class)
-    public fun signMLDSA(
-        payload: ByteArray,
-        keyId: ByteArray,
-        algorithm: CoseMLDSAAlgorithm,
-        signer: CoseMLDSASigner,
-        externalAad: ByteArray = ByteArray(0),
-        tagged: Boolean = false,
-    ): ByteArray = create(algorithm.selector, payload, keyId, signer.publicKey, externalAad, tagged, signer::sign)
-
-    /** Returns an authenticated payload. The default profile requires untagged, low-S ES256. */
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun verify(
-        encoded: ByteArray,
-        publicKeyX963: ByteArray,
-        expectedKeyId: ByteArray,
-        externalAad: ByteArray = ByteArray(0),
-        requireUntagged: Boolean = true,
-        requireLowS: Boolean = true,
-    ): ByteArray = verify(ES256, encoded, publicKeyX963, expectedKeyId, externalAad, requireUntagged, requireLowS)
-
-    /** Authenticates an attached ML-DSA Sign1 and binds it to the caller's trusted key and registration. */
-    @Throws(CoseException::class)
-    public fun verifyMLDSA(
-        encoded: ByteArray,
-        publicKey: ByteArray,
-        expectedKeyId: ByteArray,
-        algorithm: CoseMLDSAAlgorithm,
-        externalAad: ByteArray = ByteArray(0),
-        requireUntagged: Boolean = true,
-    ): ByteArray = verify(algorithm.selector, encoded, publicKey, expectedKeyId, externalAad, requireUntagged, false)
-
-    /** Computes SHA-256 of the canonical public ES256 COSE_Key from the uncompressed P-256 point. */
-    @Throws(CoseException::class)
-    public fun deriveKeyId(publicKeyX963: ByteArray): ByteArray = deriveKeyId(ES256, publicKeyX963)
-
-    /** Computes SHA-256 of the canonical public ML-DSA COSE_Key for the selected registration. */
-    @Throws(CoseException::class)
-    public fun deriveMLDSAKeyId(algorithm: CoseMLDSAAlgorithm, publicKey: ByteArray): ByteArray =
-        deriveKeyId(algorithm.selector, publicKey)
-
-    /** Derives a key identifier for any supported exact registration. */
-    @Throws(CoseException::class)
-    public fun deriveKeyId(algorithm: CoseSign1Algorithm, publicKey: ByteArray): ByteArray =
-        deriveKeyId(algorithm.selector, publicKey)
-
-    /** Returns a signing snapshot that owns copies of all encoded inputs. */
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun prepare(
-        payload: ByteArray,
-        keyId: ByteArray,
-        publicKey: ByteArray,
-        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
-        externalAad: ByteArray = ByteArray(0),
-        options: CoseSign1Options = CoseSign1Options(),
-    ): CosePreparedSign1 = prepareSign1(payload, keyId, publicKey, algorithm, externalAad, options)
-
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun sign(
-        payload: ByteArray,
-        keyId: ByteArray,
-        signer: CoseES256Signer,
-        options: CoseSign1Options,
-        externalAad: ByteArray = ByteArray(0),
-    ): ByteArray =
-        prepare(payload, keyId, signer.publicKeyX963, externalAad = externalAad, options = options)
-            .use { prepared -> complete(prepared, signer::sign) }
-
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun signMLDSA(
-        payload: ByteArray,
-        keyId: ByteArray,
-        algorithm: CoseMLDSAAlgorithm,
-        signer: CoseMLDSASigner,
-        options: CoseSign1Options,
-        externalAad: ByteArray = ByteArray(0),
-    ): ByteArray =
-        prepare(payload, keyId, signer.publicKey, algorithm.mobileAlgorithm, externalAad, options)
-            .use { prepared -> complete(prepared, signer::sign) }
-
-    /** Uses a P-256 private scalar or a 32-byte FIPS 204 seed with the Crypto SDK. */
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun signWithCrypto(
+    @JvmSynthetic
+    internal fun signWithCrypto(
         payload: ByteArray,
         keyId: ByteArray,
         publicKey: ByteArray,
         secretKey: ByteArray,
-        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
-        externalAad: ByteArray = ByteArray(0),
-        options: CoseSign1Options = CoseSign1Options(),
+        algorithm: CoseSign1Algorithm,
+        externalAad: ByteArray,
+        options: CoseSign1Options,
     ): ByteArray {
         if (secretKey.size != SIGNING_SECRET_BYTES) throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
         val cryptoAlgorithm =
@@ -131,7 +32,7 @@ public object CoseSign1 {
                 CoseSign1Algorithm.ML_DSA_87 -> ReallyMeSignatureAlgorithm.ML_DSA_87
             }
         // Finish verifies the provider signature against the caller's enrolled key.
-        return prepare(payload, keyId, publicKey, algorithm, externalAad, options).use { prepared ->
+        return prepareSign1(payload, keyId, publicKey, algorithm, externalAad, options).use { prepared ->
             val key = secretKey.copyOf()
             try {
                 complete(prepared) { message ->
@@ -150,7 +51,8 @@ public object CoseSign1 {
         }
     }
 
-    private fun complete(prepared: CosePreparedSign1, sign: (ByteArray) -> ByteArray): ByteArray {
+    @JvmSynthetic
+    internal fun complete(prepared: CosePreparedSign1, sign: (ByteArray) -> ByteArray): ByteArray {
         val message = prepared.bytesToSign
         try {
             val signature = sign(message)
@@ -164,39 +66,15 @@ public object CoseSign1 {
         }
     }
 
-    /** Verifies an attached or detached Sign1 with an optional expected protected typ. */
-    @JvmOverloads
-    @Throws(CoseException::class)
-    public fun verifyWithMetadata(
-        encoded: ByteArray,
-        publicKey: ByteArray,
-        expectedKeyId: ByteArray,
-        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
-        detachedPayload: ByteArray? = null,
-        externalAad: ByteArray = ByteArray(0),
-        expectedType: CoseSign1Type? = null,
-        requireUntagged: Boolean = true,
-        requireLowS: Boolean = true,
-    ): CoseVerifiedSign1 =
-        verifySign1(
-            encoded,
-            publicKey,
-            expectedKeyId,
-            algorithm,
-            detachedPayload,
-            externalAad,
-            expectedType,
-            requireUntagged,
-            requireLowS,
-        )
-
-    private fun deriveKeyId(algorithm: Int, publicKey: ByteArray): ByteArray {
+    @JvmSynthetic
+    internal fun deriveKeyId(algorithm: CoseSign1Algorithm, publicKey: ByteArray): ByteArray {
         NativeBridge.requireAvailable()
-        return output(KEY_ID_BYTES) { NativeBridge.deriveKidNative(algorithm, publicKey, it) }
+        return output(KEY_ID_BYTES) { NativeBridge.deriveKidNative(algorithm.selector, publicKey, it) }
     }
 
-    private fun create(
-        algorithm: Int,
+    @JvmSynthetic
+    internal fun create(
+        algorithm: CoseSign1Algorithm,
         payload: ByteArray,
         keyId: ByteArray,
         publicKey: ByteArray,
@@ -205,15 +83,26 @@ public object CoseSign1 {
         sign: (ByteArray) -> ByteArray,
     ): ByteArray {
         NativeBridge.requireAvailable()
-        val capacity = NativeBridge.signCapacityNative(algorithm, payload.size)
+        val capacity = NativeBridge.signCapacityNative(algorithm.selector, payload.size)
         checkReceipt(capacity)
         return output(capacity) {
-            NativeBridge.createNative(algorithm, payload, externalAad, publicKey, keyId, tagged, NativeSigner(sign), it)
+            NativeBridge
+                .createNative(
+                    algorithm.selector,
+                    payload,
+                    externalAad,
+                    publicKey,
+                    keyId,
+                    tagged,
+                    NativeSigner(sign),
+                    it,
+                )
         }
     }
 
-    private fun verify(
-        algorithm: Int,
+    @JvmSynthetic
+    internal fun verify(
+        algorithm: CoseSign1Algorithm,
         encoded: ByteArray,
         publicKey: ByteArray,
         expectedKeyId: ByteArray,
@@ -226,7 +115,7 @@ public object CoseSign1 {
         return output(encoded.size) {
             NativeBridge
                 .verifyNative(
-                    algorithm,
+                    algorithm.selector,
                     encoded,
                     externalAad,
                     publicKey,

@@ -72,3 +72,182 @@ public interface CoseMLDSASigner {
     @Throws(CoseException::class)
     public fun sign(message: ByteArray): ByteArray
 }
+
+public object CoseSign1 {
+    /** Sign attached content with the enrolled ES256 key. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun sign(
+        payload: ByteArray,
+        keyId: ByteArray,
+        signer: CoseES256Signer,
+        externalAad: ByteArray = ByteArray(0),
+        tagged: Boolean = false,
+    ): ByteArray =
+        Sign1Operations
+            .create(
+                CoseSign1Algorithm.ES256,
+                payload,
+                keyId,
+                signer.publicKeyX963,
+                externalAad,
+                tagged,
+                signer::sign,
+            )
+
+    /** Sign attached or detached content with the enrolled ES256 key. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun sign(
+        payload: ByteArray,
+        keyId: ByteArray,
+        signer: CoseES256Signer,
+        options: CoseSign1Options,
+        externalAad: ByteArray = ByteArray(0),
+    ): ByteArray =
+        prepare(payload, keyId, signer.publicKeyX963, CoseSign1Algorithm.ES256, externalAad, options)
+            .use { prepared -> Sign1Operations.complete(prepared, signer::sign) }
+
+    /** Authenticate attached ES256 content against the trusted key and expected key ID. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun verify(
+        encoded: ByteArray,
+        publicKeyX963: ByteArray,
+        expectedKeyId: ByteArray,
+        externalAad: ByteArray = ByteArray(0),
+        requireUntagged: Boolean = true,
+        requireLowS: Boolean = true,
+    ): ByteArray =
+        Sign1Operations
+            .verify(
+                CoseSign1Algorithm.ES256,
+                encoded,
+                publicKeyX963,
+                expectedKeyId,
+                externalAad,
+                requireUntagged,
+                requireLowS,
+            )
+
+    /** Derive the SHA-256 identifier of the canonical ES256 COSE_Key. */
+    @Throws(CoseException::class)
+    public fun deriveKeyId(publicKeyX963: ByteArray): ByteArray = deriveKeyId(CoseSign1Algorithm.ES256, publicKeyX963)
+
+    /** Sign attached content with the enrolled ML-DSA key. */
+    @Throws(CoseException::class)
+    public fun signMLDSA(
+        payload: ByteArray,
+        keyId: ByteArray,
+        algorithm: CoseMLDSAAlgorithm,
+        signer: CoseMLDSASigner,
+        externalAad: ByteArray = ByteArray(0),
+        tagged: Boolean = false,
+    ): ByteArray =
+        Sign1Operations
+            .create(
+                algorithm.mobileAlgorithm,
+                payload,
+                keyId,
+                signer.publicKey,
+                externalAad,
+                tagged,
+                signer::sign,
+            )
+
+    /** Sign attached or detached content with the enrolled ML-DSA key. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun signMLDSA(
+        payload: ByteArray,
+        keyId: ByteArray,
+        algorithm: CoseMLDSAAlgorithm,
+        signer: CoseMLDSASigner,
+        options: CoseSign1Options,
+        externalAad: ByteArray = ByteArray(0),
+    ): ByteArray =
+        prepare(payload, keyId, signer.publicKey, algorithm.mobileAlgorithm, externalAad, options)
+            .use { prepared -> Sign1Operations.complete(prepared, signer::sign) }
+
+    /** Authenticate attached ML-DSA content against the trusted key and expected key ID. */
+    @Throws(CoseException::class)
+    public fun verifyMLDSA(
+        encoded: ByteArray,
+        publicKey: ByteArray,
+        expectedKeyId: ByteArray,
+        algorithm: CoseMLDSAAlgorithm,
+        externalAad: ByteArray = ByteArray(0),
+        requireUntagged: Boolean = true,
+    ): ByteArray =
+        Sign1Operations
+            .verify(
+                algorithm.mobileAlgorithm,
+                encoded,
+                publicKey,
+                expectedKeyId,
+                externalAad,
+                requireUntagged,
+                false,
+            )
+
+    /** Derive the SHA-256 identifier of the canonical ML-DSA COSE_Key. */
+    @Throws(CoseException::class)
+    public fun deriveMLDSAKeyId(algorithm: CoseMLDSAAlgorithm, publicKey: ByteArray): ByteArray =
+        deriveKeyId(algorithm.mobileAlgorithm, publicKey)
+
+    /** Derive the canonical key identifier for an exact registration. */
+    @Throws(CoseException::class)
+    public fun deriveKeyId(algorithm: CoseSign1Algorithm, publicKey: ByteArray): ByteArray =
+        Sign1Operations.deriveKeyId(algorithm, publicKey)
+
+    /** Prepare an owned snapshot for external signing. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun prepare(
+        payload: ByteArray,
+        keyId: ByteArray,
+        publicKey: ByteArray,
+        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
+        externalAad: ByteArray = ByteArray(0),
+        options: CoseSign1Options = CoseSign1Options(),
+    ): CosePreparedSign1 = prepareSign1(payload, keyId, publicKey, algorithm, externalAad, options)
+
+    /** Sign with a P-256 private scalar or a pure ML-DSA seed. Assembly verifies the enrolled public key. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun signWithCrypto(
+        payload: ByteArray,
+        keyId: ByteArray,
+        publicKey: ByteArray,
+        secretKey: ByteArray,
+        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
+        externalAad: ByteArray = ByteArray(0),
+        options: CoseSign1Options = CoseSign1Options(),
+    ): ByteArray = Sign1Operations.signWithCrypto(payload, keyId, publicKey, secretKey, algorithm, externalAad, options)
+
+    /** Authenticate attached or detached content and return the protected metadata. */
+    @JvmOverloads
+    @Throws(CoseException::class)
+    public fun verifyWithMetadata(
+        encoded: ByteArray,
+        publicKey: ByteArray,
+        expectedKeyId: ByteArray,
+        algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
+        detachedPayload: ByteArray? = null,
+        externalAad: ByteArray = ByteArray(0),
+        expectedType: CoseSign1Type? = null,
+        requireUntagged: Boolean = true,
+        requireLowS: Boolean = true,
+    ): CoseVerifiedSign1 =
+        verifySign1(
+            encoded,
+            publicKey,
+            expectedKeyId,
+            algorithm,
+            detachedPayload,
+            externalAad,
+            expectedType,
+            requireUntagged,
+            requireLowS,
+        )
+}

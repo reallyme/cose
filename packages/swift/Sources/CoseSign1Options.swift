@@ -29,6 +29,12 @@ public final class CosePreparedSign1 {
         publicKey.resetBytes(in: publicKey.startIndex..<publicKey.endIndex)
     }
 
+    func complete(_ sign: (Data) throws(CoseErrorReason) -> Data) throws(CoseErrorReason) -> Data {
+        var signature = try sign(bytesToSign)
+        defer { signature.resetBytes(in: signature.startIndex..<signature.endIndex) }
+        return try finish(signature)
+    }
+
     /// Finish binds the signature to the original snapshot and enrolled key.
     public func finish(_ signature: Data) throws(CoseErrorReason) -> Data {
         guard signature.count <= messageLimit else { throw .commonResourceLimitExceeded }
@@ -49,9 +55,9 @@ public final class CosePreparedSign1 {
 }
 
 extension CoseSign1 {
-    public static func prepare(
-        payload: Data, externalAAD: Data = Data(), publicKey: Data, keyID: Data,
-        algorithm: CoseSign1Algorithm = .es256, options: CoseSign1Options = CoseSign1Options()
+    static func prepareSign1(
+        _ payload: Data, _ externalAAD: Data, _ publicKey: Data, _ keyID: Data,
+        _ algorithm: CoseSign1Algorithm, _ options: CoseSign1Options
     ) throws(CoseErrorReason) -> CosePreparedSign1 {
         guard options.x5chain.count <= certificateLimit else { throw .commonResourceLimitExceeded }
         try checkBudget([payload, externalAAD, publicKey, keyID], options.x5chain)
@@ -72,33 +78,10 @@ extension CoseSign1 {
         return try CosePreparedSign1(request: request, publicKey: publicKey)
     }
 
-    public static func sign(
-        payload: Data, externalAAD: Data = Data(), keyID: Data, options: CoseSign1Options,
-        using signer: any CoseES256Signer
-    ) throws(CoseErrorReason) -> Data {
-        let prepared = try prepare(
-            payload: payload, externalAAD: externalAAD, publicKey: signer.publicKeyX963, keyID: keyID, options: options)
-        var signature = try signer.sign(message: prepared.bytesToSign)
-        defer { signature.resetBytes(in: signature.startIndex..<signature.endIndex) }
-        return try prepared.finish(signature)
-    }
-
-    public static func signMLDSA(
-        payload: Data, externalAAD: Data = Data(), keyID: Data, algorithm: CoseMLDSAAlgorithm,
-        options: CoseSign1Options, using signer: any CoseMLDSASigner
-    ) throws(CoseErrorReason) -> Data {
-        let prepared = try prepare(
-            payload: payload, externalAAD: externalAAD, publicKey: signer.publicKey,
-            keyID: keyID, algorithm: algorithm.mobileAlgorithm, options: options)
-        var signature = try signer.sign(message: prepared.bytesToSign)
-        defer { signature.resetBytes(in: signature.startIndex..<signature.endIndex) }
-        return try prepared.finish(signature)
-    }
-
-    public static func verifyWithMetadata(
-        _ encoded: Data, detachedPayload: Data? = nil, externalAAD: Data = Data(), publicKey: Data, expectedKeyID: Data,
-        algorithm: CoseSign1Algorithm = .es256, expectedType: CoseSign1Type? = nil,
-        requireUntagged: Bool = true, requireLowS: Bool = true
+    static func verifySign1(
+        _ encoded: Data, _ detachedPayload: Data?, _ externalAAD: Data, _ publicKey: Data, _ expectedKeyID: Data,
+        _ algorithm: CoseSign1Algorithm, _ expectedType: CoseSign1Type?,
+        _ requireUntagged: Bool, _ requireLowS: Bool
     ) throws(CoseErrorReason) -> CoseVerifiedSign1 {
         try checkBudget([encoded, externalAAD, publicKey, expectedKeyID, detachedPayload ?? Data()], [])
         let suite = try registration(algorithm)
@@ -134,14 +117,6 @@ extension CoseSign1 {
         return CoseVerifiedSign1(
             payload: profile.detached ? nil : value.verified.payload, type: actualType,
             x5chain: value.x5Chain.certificatesDer)
-    }
-
-    /// Derives the canonical COSE_Key identifier for any supported registration.
-    public static func deriveKeyID(algorithm: CoseSign1Algorithm, publicKey: Data) throws(CoseErrorReason) -> Data {
-        try checkABI()
-        return try receive(32) { output in
-            publicKey.withUnsafeBytes { rm_cose_derive_kid(algorithm.rawValue, input($0), output) }
-        }
     }
 }
 

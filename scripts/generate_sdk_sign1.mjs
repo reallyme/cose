@@ -127,6 +127,7 @@ export function sign1Models(document, abiVersion, schema) {
   }
   keyRegistrations(document, swift, kotlin);
   signerContracts(document, schema, fields, swift, kotlin);
+  mobileFacade(fields, schema, swift, kotlin);
   return new Map([[sdkPaths[0], swift.join("\n")], [sdkPaths[1], kotlin.join("\n")],
     [sdkPaths[2], wasmContract(schema, fields)]]);
 
@@ -238,4 +239,128 @@ export type Sign1WithCrypto = (
   secretKey: Uint8Array,
 ) => Uint8Array;
 `;
+}
+
+// The two SDKs expose the same operations with different argument labels and
+// default ordering. Select the key, registration and low-S policy together.
+function mobileFacade(fields, schema, swift, kotlin) {
+  for (const [record, names] of [
+    ["CoseSign1PrepareExternalRequest", ["payload", "kid", "external_aad"]],
+    ["CoseSign1VerifyRequest", ["cose_sign1", "public_key", "expected_kid", "external_aad"]],
+    ["CoseSign1VerifyProfileRequest", ["detached_payload"]],
+  ]) {
+    for (const name of names) fields(record, name, "BYTES");
+  }
+  fields("CoseSign1PrepareExternalRequest", "options", "CoseSign1Options");
+  fields("CoseSign1VerifyProfileRequest", "request", "CoseSign1VerifyRequest");
+  const input = fields("CoseOperationRequest", "sign1_verify_external", "CoseSign1VerifyProfileRequest");
+  const output = fields("CoseOperationResult", "sign1_verify_external", "CoseSign1X5ChainResult");
+  if (input.oneof === undefined || output.oneof === undefined || input.number !== output.number) {
+    throw new TypeError("Unpaired mobile verification");
+  }
+  for (const symbol of ["sign1_create", "sign1_verify", "derive_kid", "sign1_protobuf", "public_key_registration"]) {
+    if (!schema.includes('// ABI c_abi: pub unsafe extern "C" fn rm_cose_' + symbol + "(")) {
+      throw new TypeError("Missing mobile ABI " + symbol);
+    }
+  }
+  swift.push("public enum CoseSign1 {");
+  kotlin.push("public object CoseSign1 {");
+  function method(name, note, sw, kt, result = null, overloads = true) {
+    if (swift.at(-1) === "    }") swift.push("");
+    swift.push("    /// " + note, "    public static func " + name + "(",
+      ...sw[0].map(line => "        " + line),
+      "    ) throws(CoseErrorReason) -> " + (result ?? "Data") + " {",
+      ...sw[1].map(line => "        " + line), "    }");
+    kotlin.push("    /** " + note + " */");
+    if (overloads) kotlin.push("    @JvmOverloads");
+    kotlin.push("    @Throws(CoseException::class)");
+    const start = "    public fun " + name.replace(/ID$/u, "Id") + "(";
+    const end = "): " + (result ?? "ByteArray") + " =";
+    let signature = start + kt[0].join(", ") + end;
+    if (signature.length > 120) {
+      kotlin.push(start, ...kt[0].map(field => "        " + field + ","));
+      signature = "    " + end;
+    }
+    const [call, ...rest] = kt[1];
+    if (!rest.length && signature.length + 1 + call.length <= 120) {
+      kotlin.push(signature + " " + call);
+    } else {
+      kotlin.push(signature, ...kt[1].map(line => "        " + line));
+    }
+    kotlin.push("");
+  }
+  function nativeCall(name, args) {
+    return ["Sign1Operations", "    ." + name + "(", ...args.map(arg => "        " + arg + ","), "    )"];
+  }
+  const aad = "externalAad: ByteArray = ByteArray(0)";
+  const suite = "algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256";
+  const options = "options: CoseSign1Options = CoseSign1Options()";
+  const header = "payload: Data, externalAAD: Data = Data(), publicKey: Data, keyID: Data";
+  const defaults = "algorithm: CoseSign1Algorithm = .es256, " + options;
+  const key = "publicKey: ByteArray";
+  const payload = ["payload: ByteArray", "keyId: ByteArray"];
+  const verify = ["encoded: ByteArray", key, "expectedKeyId: ByteArray"];
+  const untagged = "requireUntagged: Boolean = true";
+  const low = "requireLowS: Boolean = true";
+  for (const ml of [false, true]) {
+    const suffix = ml ? "MLDSA" : "";
+    const signer = ml ? "CoseMLDSASigner" : "CoseES256Signer";
+    const point = ml ? "publicKey" : "publicKeyX963";
+    const algorithm = ml ? "algorithm.mobileAlgorithm" : "CoseSign1Algorithm.es256";
+    const selector = ml ? "algorithm.mobileAlgorithm" : "CoseSign1Algorithm.ES256";
+    const explicit = ml ? ["algorithm: CoseMLDSAAlgorithm"] : [];
+    const label = ml ? "ML-DSA" : "ES256";
+    const signArgs = "payload: Data, externalAAD: Data = Data(), keyID: Data, " + (ml ? explicit[0] + "," : "");
+    const ktArgs = [...payload, ...explicit, "signer: " + signer];
+    for (const profile of [false, true]) {
+      const flag = profile ? "options: CoseSign1Options" : "tagged: Bool = false";
+      method("sign" + suffix, "Sign " + (profile ? "attached or detached" : "attached") + " content with the enrolled " + label + " key.",
+        [[signArgs.trimEnd(), flag + ", using signer: any " + signer],
+          profile ? [
+            "let prepared = try prepare(",
+            "    payload: payload, externalAAD: externalAAD, publicKey: signer." + point + ",",
+            "    keyID: keyID, algorithm: " + algorithm + ", options: options)",
+            "return try prepared.complete(signer.sign)",
+          ] : ["try create(" + algorithm + ", payload, externalAAD, signer." + point + ", keyID, tagged, signer.sign)"]],
+        [profile ? [...ktArgs, flag, aad] : [...ktArgs, aad, "tagged: Boolean = false"],
+          profile ? ["prepare(payload, keyId, signer." + point + ", " + selector + ", externalAad, options)",
+            "    .use { prepared -> Sign1Operations.complete(prepared, signer::sign) }"] :
+            nativeCall("create", [selector, "payload", "keyId", "signer." + point, "externalAad", "tagged", "signer::sign"])],
+        null, profile || !ml);
+    }
+    const policy = ml ? "false" : "requireLowS";
+    method("verify" + suffix, "Authenticate attached " + label + " content against the trusted key and expected key ID.",
+      [["_ encoded: Data, externalAAD: Data = Data(), " + point + ": Data, expectedKeyID: Data,",
+        (ml ? explicit[0] + ", " : "") + "requireUntagged: Bool = true" + (ml ? "" : ", requireLowS: Bool = true")],
+        ["try verify(" + algorithm + ", encoded, externalAAD, " + point + ", expectedKeyID, requireUntagged, " + policy + ")"]],
+      [["encoded: ByteArray", point + ": ByteArray", "expectedKeyId: ByteArray", ...explicit, aad, untagged, ...(ml ? [] : [low])],
+        nativeCall("verify", [selector, "encoded", point, "expectedKeyId", "externalAad", "requireUntagged", policy])],
+      null, !ml);
+    method("derive" + suffix + "KeyID", "Derive the SHA-256 identifier of the canonical " + label + " COSE_Key.",
+      [[[point + ": Data", ...explicit].join(", ")], ["try deriveKeyID(algorithm: " + algorithm + ", publicKey: " + point + ")"]],
+      [[...explicit, point + ": ByteArray"], ["deriveKeyId(" + selector + ", " + point + ")"]], null, false);
+  }
+  method("deriveKeyID", "Derive the canonical key identifier for an exact registration.",
+    [["algorithm: CoseSign1Algorithm, publicKey: Data"], ["try deriveKeyID(algorithm, publicKey)"]],
+    [["algorithm: CoseSign1Algorithm", key], ["Sign1Operations.deriveKeyId(algorithm, publicKey)"]], null, false);
+  method("prepare", "Prepare an owned snapshot for external signing.",
+    [[header + ",", defaults], ["try prepareSign1(payload, externalAAD, publicKey, keyID, algorithm, options)"]],
+    [[...payload, key, suite, aad, options], ["prepareSign1(payload, keyId, publicKey, algorithm, externalAad, options)"]],
+    "CosePreparedSign1");
+  method("signWithCrypto", "Sign with a P-256 private scalar or a pure ML-DSA seed. Assembly verifies the enrolled public key.",
+    [[header + ", secretKey: Data,", defaults], ["try signUsingCrypto(payload, externalAAD, publicKey, keyID, secretKey, algorithm, options)"]],
+    [[...payload, key, "secretKey: ByteArray", suite, aad, options],
+      ["Sign1Operations.signWithCrypto(payload, keyId, publicKey, secretKey, algorithm, externalAad, options)"]]);
+  method("verifyWithMetadata", "Authenticate attached or detached content and return the protected metadata.",
+    [["_ encoded: Data, detachedPayload: Data? = nil, externalAAD: Data = Data(), publicKey: Data, expectedKeyID: Data,",
+      "algorithm: CoseSign1Algorithm = .es256, expectedType: CoseSign1Type? = nil,",
+      "requireUntagged: Bool = true, requireLowS: Bool = true"],
+      ["try verifySign1(", "    encoded, detachedPayload, externalAAD, publicKey, expectedKeyID, algorithm, expectedType,",
+        "    requireUntagged, requireLowS)"]],
+    [[...verify, suite, "detachedPayload: ByteArray? = null", aad, "expectedType: CoseSign1Type? = null", untagged, low],
+      ["verifySign1(", ...["encoded", "publicKey", "expectedKeyId", "algorithm", "detachedPayload", "externalAad", "expectedType",
+        "requireUntagged", "requireLowS"].map(name => "    " + name + ","), ")"]], "CoseVerifiedSign1");
+  swift.push("}", "");
+  kotlin.pop();
+  kotlin.push("}", "");
 }

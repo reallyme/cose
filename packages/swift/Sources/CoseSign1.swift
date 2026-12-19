@@ -4,89 +4,42 @@
 import Foundation
 import ReallyMeCoseFFI
 
-public enum CoseSign1 {
-    private static let es256 = CoseSign1Algorithm.es256.rawValue
+extension CoseSign1 {
     private static let keyIDBytes = 32
 
-    /// Signs attached content using ES256 and the caller's enrolled key ID.
-    /// The payload and external AAD are passed through byte for byte.
-    public static func sign(
-        payload: Data, externalAAD: Data = Data(), keyID: Data,
-        tagged: Bool = false, using signer: any CoseES256Signer
-    ) throws(CoseErrorReason) -> Data {
-        try create(es256, payload, externalAAD, signer.publicKeyX963, keyID, tagged, signer.sign)
-    }
-
-    /// Signs attached content with the exact ML-DSA registration supplied by the caller.
-    public static func signMLDSA(
-        payload: Data, externalAAD: Data = Data(), keyID: Data, algorithm: CoseMLDSAAlgorithm,
-        tagged: Bool = false, using signer: any CoseMLDSASigner
-    ) throws(CoseErrorReason) -> Data {
-        try create(algorithm.rawValue, payload, externalAAD, signer.publicKey, keyID, tagged, signer.sign)
-    }
-
-    /// Returns the authenticated attached payload. The caller supplies both the
-    /// trusted uncompressed P-256 point and its enrolled key ID. By default,
-    /// the envelope must be untagged and its ES256 signature must be low-S.
-    public static func verify(
-        _ encoded: Data, externalAAD: Data = Data(), publicKeyX963: Data, expectedKeyID: Data,
-        requireUntagged: Bool = true, requireLowS: Bool = true
-    ) throws(CoseErrorReason) -> Data {
-        try verify(es256, encoded, externalAAD, publicKeyX963, expectedKeyID, requireUntagged, requireLowS)
-    }
-
-    /// Verifies attached ML-DSA content using the caller's trusted key and exact registration.
-    public static func verifyMLDSA(
-        _ encoded: Data, externalAAD: Data = Data(), publicKey: Data, expectedKeyID: Data,
-        algorithm: CoseMLDSAAlgorithm, requireUntagged: Bool = true
-    ) throws(CoseErrorReason) -> Data {
-        try verify(algorithm.rawValue, encoded, externalAAD, publicKey, expectedKeyID, requireUntagged, false)
-    }
-
-    /// Computes SHA-256 of the canonical public ES256 COSE_Key from an uncompressed P-256 point.
-    public static func deriveKeyID(publicKeyX963: Data) throws(CoseErrorReason) -> Data {
-        try deriveKeyID(es256, publicKeyX963)
-    }
-
-    /// Computes SHA-256 of the canonical public ML-DSA COSE_Key for the exact registration.
-    public static func deriveMLDSAKeyID(publicKey: Data, algorithm: CoseMLDSAAlgorithm) throws(CoseErrorReason) -> Data
-    {
-        try deriveKeyID(algorithm.rawValue, publicKey)
-    }
-
-    private static func deriveKeyID(_ algorithm: Int32, _ publicKey: Data) throws(CoseErrorReason) -> Data {
+    static func deriveKeyID(_ algorithm: CoseSign1Algorithm, _ publicKey: Data) throws(CoseErrorReason) -> Data {
         try checkABI()
         return try receive(keyIDBytes) { output in
-            publicKey.withUnsafeBytes { rm_cose_derive_kid(algorithm, input($0), output) }
+            publicKey.withUnsafeBytes { rm_cose_derive_kid(algorithm.rawValue, input($0), output) }
         }
     }
 
-    private static func create(
-        _ algorithm: Int32, _ payload: Data, _ aad: Data, _ publicKey: Data, _ keyID: Data,
+    static func create(
+        _ algorithm: CoseSign1Algorithm, _ payload: Data, _ aad: Data, _ publicKey: Data, _ keyID: Data,
         _ tagged: Bool, _ sign: @escaping (Data) throws(CoseErrorReason) -> Data
     ) throws(CoseErrorReason) -> Data {
         try checkABI()
-        let capacity = rm_cose_sign1_capacity(algorithm, payload.count)
+        let capacity = rm_cose_sign1_capacity(algorithm.rawValue, payload.count)
         guard capacity > 0, aad.count <= rm_cose_sign1_max_aad() else { throw .commonResourceLimitExceeded }
         let callback = SignerContext(sign)
         return try process(payload, aad, publicKey, keyID, capacity) { content, aad, key, kid, output in
             withExtendedLifetime(callback) {
                 rm_cose_sign1_create(
-                    algorithm, content, aad, key, kid, tagged, signMessage,
+                    algorithm.rawValue, content, aad, key, kid, tagged, signMessage,
                     Unmanaged.passUnretained(callback).toOpaque(), output)
             }
         }
     }
 
-    private static func verify(
-        _ algorithm: Int32, _ encoded: Data, _ aad: Data, _ key: Data, _ kid: Data,
+    static func verify(
+        _ algorithm: CoseSign1Algorithm, _ encoded: Data, _ aad: Data, _ key: Data, _ kid: Data,
         _ requireUntagged: Bool, _ requireLowS: Bool
     ) throws(CoseErrorReason) -> Data {
         try checkABI()
         guard encoded.count <= rm_cose_sign1_max_envelope(), aad.count <= rm_cose_sign1_max_aad()
         else { throw .commonResourceLimitExceeded }
         return try process(encoded, aad, key, kid, encoded.count) {
-            rm_cose_sign1_verify(algorithm, $0, $1, $2, $3, requireUntagged, requireLowS, $4)
+            rm_cose_sign1_verify(algorithm.rawValue, $0, $1, $2, $3, requireUntagged, requireLowS, $4)
         }
     }
 }

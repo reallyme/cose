@@ -7,12 +7,9 @@ import ReallyMeCrypto
 private let signingSecretBytes = 32
 
 extension CoseSign1 {
-    /// Uses the Crypto SDK to sign a prepared Sign1 message. Pass a P-256 private
-    /// scalar for ES256 or a 32-byte FIPS 204 seed for a pure ML-DSA suite.
-    /// The COSE core verifies the result against `publicKey` before assembly.
-    public static func signWithCrypto(
-        payload: Data, externalAAD: Data = Data(), publicKey: Data, keyID: Data, secretKey: Data,
-        algorithm: CoseSign1Algorithm = .es256, options: CoseSign1Options = CoseSign1Options()
+    static func signUsingCrypto(
+        _ payload: Data, _ externalAAD: Data, _ publicKey: Data, _ keyID: Data, _ secretKey: Data,
+        _ algorithm: CoseSign1Algorithm, _ options: CoseSign1Options
     ) throws(CoseErrorReason) -> Data {
         guard secretKey.count == signingSecretBytes else { throw .commonInvalidParameter }
         let prepared = try prepare(
