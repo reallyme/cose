@@ -123,3 +123,5 @@ impl CoseMacVerifier for CoseMacKey {
 }
 
 include!("../generated_contract/check_mac0_key.rs");
+
+include!("../generated_contract/callback_cose_mac_verifier.rs");

@@ -160,3 +160,5 @@ pub(crate) fn parse_agreement_key(
 }
 
 include!("../generated_contract/check_containers_agreement_key.rs");
+
+include!("../generated_contract/callback_agreement_key_provider.rs");

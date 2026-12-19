@@ -132,3 +132,5 @@ pub(super) fn describe(
         _ => Err(CoseError::Crypto),
     }
 }
+
+include!("../../generated_contract/callback_provider_transport.rs");

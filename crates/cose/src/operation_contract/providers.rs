@@ -128,3 +128,5 @@ pub(crate) fn capability_handle(
         )),
     }
 }
+
+include!("../generated_contract/callback_operation_providers.rs");

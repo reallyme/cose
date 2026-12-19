@@ -63,6 +63,7 @@ export function nativeContractFiles(root, schema) {
     if (files.has(name)) throw new TypeError("duplicate transport output");
     files.set(name, source);
   }
+  for (const [file, code] of callbackChecks(schema)) files.set(file, code);
   for (const [file, code] of signatureChecks(schema)) {
     if (files.has(file)) throw new TypeError("conflicting Rust signature destination");
     files.set(file, code);
@@ -371,4 +372,44 @@ export function signatureChecks(schema) {
     outputs.set(file, header + checks.join("\n") + "\n");
   }
   return outputs;
+}
+
+// Exercise the trait as a borrowed object. The provider controls the lifetime
+// of returned references, independently of temporary message and key slices.
+export function callbackChecks(schema) {
+  const files = new Map();
+  const lines = schema.split("\n");
+  const ports = new Set(lines.filter(line => line.startsWith("// Rust port: ")).map(line => line.slice("// Rust port: ".length)));
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].startsWith("// Rust callbacks:")) continue;
+    const binding = /^\/\/ Rust callbacks: ([a-z_0-9/]+\.rs)#([A-Z]\w*)$/u.exec(lines[i]);
+    if (!binding || !ports.delete(binding[1] + "#" + binding[2])) throw new TypeError("unknown callback port");
+    const [, path, owner] = binding;
+    const prefix = "// Rust port method: " + path + "#" + owner + ".";
+    const methods = new Set(lines.filter(line => line.startsWith(prefix)).map(line => line.slice(prefix.length).split(" ")[0]));
+    const checks = [];
+    while (lines[i + 1]?.startsWith("//   ")) {
+      const row = /^\/\/   ([a-z]\w*)\(([^()]*)\) -> ([\w&' :,<>[\]();]+)$/u.exec(lines[++i]);
+      if (!row || !methods.delete(row[1])) throw new TypeError("unknown callback method");
+      const [, method, parameters, result] = row;
+      const args = [];
+      const types = ["&'a dyn " + owner];
+      for (const input of parameters ? parameters.split(", ") : []) {
+        const parameter = /^(_?[a-z]\w*): ([\w&' :<>[\]]+)$/u.exec(input);
+        if (!parameter) throw new TypeError("invalid callback argument");
+        args.push(parameter[1].replace(/^_/u, ""));
+        types.push(parameter[2]);
+      }
+      if (result.replaceAll("[u8; 32]", "").includes(";")) throw new TypeError("invalid callback result");
+      const output = result.replaceAll("&", "&'a ").replaceAll("'_", "'a");
+      const alias = "Check" + owner + title(method);
+      checks.push("type " + alias + " = for<'a> fn(" + types.join(", ") + ") -> " + output + ";\n" +
+        "const _: " + alias + " = |" + ["provider", ...args].join(", ") + "| provider." + method + "(" + args.join(", ") + ");");
+    }
+    const file = "callback_" + owner.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase() + ".rs";
+    if (!checks.length || methods.size || files.has(file)) throw new TypeError("incomplete callback checks");
+    files.set(file, header + checks.join("\n") + "\n");
+  }
+  if (ports.size) throw new TypeError("missing callback checks");
+  return files;
 }

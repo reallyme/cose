@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "5f1be86915c0f30ed25648231958e4e7f58fc313a6438cd39c73fb1a1d0ce754"
+      "ce2df1f23d764ae6f1b1d718d52f3d2ef52e0190ee4947633486389d71987e69"
     ],
     [
       "rust-toolchain.toml",
@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "c52a2040299065ddfc7ce6d3bd3ed39f17e70242ce1b531c91ed82012487f4bf"
+      "de331d5ff020c0e8c38cbbbc5fcaf35b19e126160139b4cf605b08fa7eb0c8bd"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
@@ -74,6 +74,46 @@
     [
       "crates/cose/src/generated_contract/api_transport.rs",
       "b27651ee0992fda3c63bcb780895934e2bb05e8dfc3e1a21bff2af7d4d0cdb7b"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_agreement_key_provider.rs",
+      "acacd430ec2fdd276c6d85a7b766ba48dadfd482087cb7c6743f992ba284446b"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_certificate_validator.rs",
+      "ff305e26c6751f54b5876a514d58780efd4409755ec97d16eb784f1775d6333b"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_container_signer.rs",
+      "ddf604eb7f0d2ea142fe4e7f00a433ec564952b39af67b242ccd9a24720790a9"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_cose_mac_verifier.rs",
+      "0025edd04bd1c56d1a443bce855f3aa4427a726b8cf75392adb7eb2fea979a70"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_cose_signer.rs",
+      "181a7144b666c2be8653762ede78d9347c4d1e316bb21a3be37cac1d503a1288"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_iso18013_verifier.rs",
+      "bef8e6867e2ae3ae90c70f610be6ae0f362b39e1a6776a818ddf74443a5b3f1a"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_operation_providers.rs",
+      "8e3cc60be94fb851ab71b712ef93a9dcee4aabbb0cf16438c912123fe3fc6879"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_peer_key_validator.rs",
+      "331dd0489ff0acdd587f3c88258d110704173104292aeecc12fc8a69b5039a90"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_provider_transport.rs",
+      "7cb301588395499664978cb294d96ceb6d5c7b5a69ff6441fe8c6cb6630a4c04"
+    ],
+    [
+      "crates/cose/src/generated_contract/callback_verification_key.rs",
+      "03b6d827092ba0df41f33420b64af71045a0853d072c8f292be5495cb6c66060"
     ],
     [
       "crates/cose/src/generated_contract/certificate_selection.rs",

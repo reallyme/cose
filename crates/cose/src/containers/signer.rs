@@ -53,3 +53,5 @@ impl
         }
     }
 }
+
+include!("../generated_contract/callback_container_signer.rs");

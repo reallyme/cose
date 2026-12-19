@@ -2148,6 +2148,48 @@ enum CoseErrorReason {
 // Rust capability owner: key/owned.rs#CoseKey
 // Rust capability owner: operation_contract/providers.rs#BuiltinProviders
 // Rust capability owner: mac0/key.rs#CoseMacKey
+// Rust callbacks: mac0/key.rs#CoseMacVerifier
+//   algorithm() -> CoseMacAlgorithm
+//   verify(message: &[u8], tag: &[u8]) -> Result<(), CoseMac0Error>
+// Rust callbacks: containers/peer_key.rs#PeerKeyValidator
+//   validate(curve: PeerCurve, usage: PeerKeyUsage, public_material: &[u8]) -> Result<(), ContainerError>
+// Rust callbacks: containers/agreement_key.rs#AgreementKeyProvider
+//   normalize_public_key(curve: PeerCurve, public_material: &[u8]) -> Result<Zeroizing<Vec<u8>>, ContainerError>
+// Rust callbacks: containers/provider.rs#VerificationKey
+//   suite() -> SignatureSuite
+//   public_key() -> &[u8]
+//   context_id() -> &[u8; 32]
+//   verify(message: &[u8], signature: &[u8]) -> Result<(), ContainerError>
+// Rust callbacks: containers/provider.rs#CertificateValidator
+//   resolve(headers: &CertificateHeaders<'_>, algorithm: i64) -> Result<CertificateSelection<'_>, ContainerError>
+// Rust callbacks: containers/signer.rs#ContainerSigner
+//   verification_key() -> &dyn VerificationKey
+//   input_mode() -> SigningMode
+//   signature_encoding() -> SignatureEncoding
+//   sign(input: SigningInput<'_>) -> Result<Zeroizing<Vec<u8>>, ContainerError>
+// Rust callbacks: iso18013/provider.rs#Iso18013Verifier
+//   suite() -> Iso18013SignatureSuite
+//   verify(sig_structure: &[u8], signature: &[u8]) -> Result<(), CoseError>
+// Rust callbacks: sign1/provider.rs#CoseSigner
+//   algorithm() -> Algorithm
+//   cose_algorithm() -> Result<CoseSignatureAlgorithm, CoseSignerError>
+//   sign(sig_structure: &[u8]) -> Result<Zeroizing<Vec<u8>>, CoseSignerError>
+// Rust callbacks: operation_contract/provider_transport/transport.rs#ProviderTransport
+//   registry() -> &contract::CoseProviderRegistry
+//   call(request: contract::CoseProviderCallRequest) -> contract::CoseProviderCallResponse
+// Rust callbacks: operation_contract/providers.rs#OperationProviders
+//   resolve_sign1_key(_handle: u64, _algorithm: CoseSignatureRegistration, _kid: &[u8]) -> Option<Zeroizing<Vec<u8>>>
+//   resolve_x5chain_key(_handle: u64, _algorithm: CoseSignatureRegistration, _placement: crate::api::contract::CoseX5ChainHeaderPlacement, _certificates: &[Vec<u8>]) -> Result<crate::api::contract::CoseProviderCertificateResult, crate::CoseError>
+//   mac_key(_handle: u64) -> Result<&CoseMacKey, ContainerError>
+//   mac_verifier(handle: u64) -> Result<&dyn crate::mac0::CoseMacVerifier, ContainerError>
+//   iso_verifier(_handle: u64) -> Result<&dyn Iso18013Verifier, ContainerError>
+//   verification_key(_handle: u64) -> Result<&dyn VerificationKey, ContainerError>
+//   certificate_validator(_handle: u64) -> Result<&dyn CertificateValidator, ContainerError>
+//   container_signer(_handle: u64) -> Result<&dyn ContainerSigner, ContainerError>
+//   cose_signer(_handle: u64) -> Result<&dyn CoseSigner, ContainerError>
+//   peer_key_validator(_handle: u64) -> Result<&dyn PeerKeyValidator, ContainerError>
+//   agreement_key_provider(_handle: u64) -> Result<&dyn AgreementKeyProvider, ContainerError>
+
 // Native function types are checked with Rust function-pointer assignments.
 // Rust signatures: algorithm/signature.rs
 //   CoseSignatureAlgorithm::crypto_algorithm(self) -> Result<Algorithm, CoseError>

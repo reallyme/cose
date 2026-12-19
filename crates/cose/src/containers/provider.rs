@@ -103,3 +103,7 @@ pub trait CertificateValidator {
 pub use crate::generated_contract::VerificationSource;
 
 include!("../generated_contract/check_containers_provider.rs");
+
+include!("../generated_contract/callback_verification_key.rs");
+
+include!("../generated_contract/callback_certificate_validator.rs");

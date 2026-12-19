@@ -49,3 +49,5 @@ pub trait CoseSigner {
     /// or backend cannot complete the operation.
     fn sign(&self, sig_structure: &[u8]) -> Result<Zeroizing<Vec<u8>>, CoseSignerError>;
 }
+
+include!("../generated_contract/callback_cose_signer.rs");

@@ -87,3 +87,5 @@ impl PeerKeyValidator for CryptoPeerKeyValidator {
 }
 
 include!("../generated_contract/check_containers_peer_key.rs");
+
+include!("../generated_contract/callback_peer_key_validator.rs");

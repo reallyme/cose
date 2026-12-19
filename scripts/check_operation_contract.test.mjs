@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { assertCompleteOperationContract } from "./check_operation_contract.mjs";
-import { sign1CreateAdapters, signatureChecks } from "./generate_native_records.mjs";
+import { callbackChecks, sign1CreateAdapters, signatureChecks } from "./generate_native_records.mjs";
 import { schemaScalarClassifications } from "./schema_contract.mjs";
 import { rustFunctionBody } from "./release-readiness/operation-contract-routing.mjs";
 
@@ -83,5 +83,18 @@ test("Rust signatures require a declared method or operation and a unique destin
   for (const replacement of ["Other::is_iso(self) -> bool", "CoseSignatureAlgorithm::undeclared(self) -> bool",
     "CoseSignatureAlgorithm::is_iso(self) -> bool; pub fn extra() {}", "CoseSignatureAlgorithm::is_iso(self) -> bool\n//   CoseSignatureAlgorithm::is_iso(self) -> bool"]) {
     assert.throws(() => signatureChecks(schema.replace("CoseSignatureAlgorithm::is_iso(self) -> bool", replacement)), TypeError);
+  }
+});
+
+test("every provider port has one compiler check per schema callback", () => {
+  const schema = source.get("crates/proto/proto/reallyme/cose/v1/cose.proto");
+  const checks = callbackChecks(schema);
+  assert.equal(checks.size, 10);
+  assert.match(checks.get("callback_certificate_validator.rs"), /CertificateSelection<'a>/u);
+  assert.match(checks.get("callback_verification_key.rs"), /&'a \[u8; 32\]/u);
+  for (const changed of [schema.replace("//   context_id() -> &[u8; 32]\n", ""),
+    schema.replace("//   mac_key(", "//   unexpected("),
+    schema.replace("// Rust callbacks: mac0/key.rs#", "// Rust callbacks: mac0/other.rs#")]) {
+    assert.throws(() => callbackChecks(changed), TypeError);
   }
 });
