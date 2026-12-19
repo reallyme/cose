@@ -392,8 +392,6 @@ message CoseContainerPolicy {
 }
 
 // Rust view: containers/provider.rs#CryptoVerificationKey
-// Rust view: containers/provider.rs#CertificateSelection
-// Rust borrowed view: containers/provider.rs#CertificateSelection
 message CoseWorkingKey {
   CoseSignatureSuite suite = 1;
   // SENSITIVE: effective validated public key material, never a private key.
@@ -2123,6 +2121,7 @@ enum CoseErrorReason {
 }
 
 // Native lifetime and protected-owner projections of the generated messages.
+// Rust projection: {"binding":"containers/provider.rs#CertificateSelection","message":"CoseProviderCertificateResult","borrowed":true,"fields":[{"name":"key","source":"key","visibility":"public","port":"VerificationKey"},{"name":"end_entity_der","source":"end_entity_der","visibility":"public"}]}
 // Rust projection: {"binding":"containers/agreement_key.rs#AgreementKeyPolicy","message":"CoseAgreementKeyPolicy","fields":[{"name":"allowed_curves","source":"allowed_curves","visibility":"public"},{"name":"optional_parameters","source":"optional_parameters","visibility":"public"},{"name":"ec2_encoding","source":"ec2_encoding","visibility":"public"}],"borrowed":true,"copy":true}
 // Rust projection: {"binding":"mac0/types.rs#CoseMac0VerifyRequest","message":"CoseMac0VerifyRequest","fields":[{"name":"encoded","source":"encoded","visibility":"public"},{"name":"detached_payload","source":"detached_payload","visibility":"public"},{"name":"external_aad","source":"external_aad","visibility":"public"},{"name":"allowed_algorithms","source":"allowed_algorithms","visibility":"public"},{"name":"limits","source":"limits","visibility":"public"},{"name":"profile","source":"profile","visibility":"public"}],"borrowed":true,"omit":[{"fields":["key_algorithm","key_source","key","capability"],"reason":"argument"}]}
 // Rust projection: {"binding":"mac0/types.rs#VerifiedDetachedCoseMac0","message":"CoseMac0VerifyResult","fields":[{"name":"algorithm","source":"algorithm","visibility":"internal"},{"name":"protected_bytes","source":"protected_headers","visibility":"internal"},{"name":"protected_kid","source":"protected_kid","visibility":"internal"}]}

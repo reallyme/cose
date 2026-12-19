@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "66fbfde79e2124337c421f298f6568fe7461c0826593db383c8997d8c9ca9546"
+      "87d99cce7bdbbe448781505e9b99157be828bc5c6b3439db1e98484d8bb4c925"
     ],
     [
       "rust-toolchain.toml",
@@ -31,7 +31,7 @@
     ],
     [
       "scripts/generate_native_projections.mjs",
-      "ab41c275af696de530d9a09ce7b7a8a1754de83b59291209ced13c3892313ac3"
+      "ac028c639ad66c399338b80e2b2c8f9a287817234805a23c2de883f301f20d96"
     ],
     [
       "scripts/generate_native_records.mjs",
@@ -62,6 +62,10 @@
     [
       "crates/cose/src/generated_contract/agreement_key_policy.rs",
       "577eb124ca61b5fdec0c488161c987cce09729b78fdea250c683eafa5f2d03d5"
+    ],
+    [
+      "crates/cose/src/generated_contract/certificate_selection.rs",
+      "8e51cba931f79bba93842933fa6090866fa7cd8e724e6c9866ef191d94ca88ba"
     ],
     [
       "crates/cose/src/generated_contract/constants.rs",
@@ -177,7 +181,7 @@
     ],
     [
       "crates/cose/src/generated_contract/mod.rs",
-      "fa70ab79c0290b02c54c5f9ae855d4a2f3b36fbf5bbcc698549297d620b0357f"
+      "a79a3cdd740df61255743c1892e91a53881aafec37220f0e3ff2ff2d2fb0687d"
     ],
     [
       "crates/cose/src/generated_contract/optional_key_policy.rs",

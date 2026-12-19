@@ -11323,8 +11323,6 @@ pub const __COSE_CONTAINER_POLICY_JSON_ANY: ::buffa::type_registry::JsonAnyEntry
         is_wkt: false,
     };
 /// Rust view: containers/provider.rs#CryptoVerificationKey
-/// Rust view: containers/provider.rs#CertificateSelection
-/// Rust borrowed view: containers/provider.rs#CertificateSelection
 #[derive(Clone, PartialEq, Default, ::serde::Serialize)]
 pub struct CoseWorkingKey {
     /// Field 1: `suite`

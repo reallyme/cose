@@ -80,12 +80,7 @@ impl ZeroizeOnDrop for CryptoVerificationKey {}
 ///
 /// This value is supplied only after the external certificate boundary applies
 /// its chosen generic mdoc or mDL-specific path, usage and authority policy.
-pub struct CertificateSelection<'a> {
-    /// The effective validated working key and parameters, not a header-selected key.
-    pub key: &'a dyn VerificationKey,
-    /// Exact DER certificate actually selected by that boundary.
-    pub end_entity_der: &'a [u8],
-}
+pub use crate::generated_contract::CertificateSelection;
 
 /// Injected certificate-validation boundary; no discovery, networking or X.509 policy here.
 pub trait CertificateValidator {

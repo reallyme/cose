@@ -36,7 +36,17 @@ export function nativeProjections(schema) {
       sources.forEach(claim);
       const field = fieldAt(sources[0]);
       let type;
-      if (entry.view !== undefined) {
+      if (entry.port !== undefined) {
+        // A validated key remains a live provider capability. Never project
+        // it as an owned copy of the untrusted wire description.
+        if (!projection.borrowed || projection.copy || sources.length !== 1 || entry.view !== undefined ||
+            entry.port !== "VerificationKey" || field.type !== "CoseWorkingKey" || field.cardinality !== undefined ||
+            !schema.includes("// Rust port: containers/provider.rs#VerificationKey\n") ||
+            messages.get("CoseProviderDescription")?.get("verification_key")?.type !== field.type) {
+          throw new TypeError("invalid borrowed verification port");
+        }
+        type = "&'a dyn crate::containers::VerificationKey";
+      } else if (entry.view !== undefined) {
         const view = projections.find((value) => value.name === entry.view);
         const borrowed = new RegExp(`// Rust borrowed view: [a-z0-9_/]+\\.rs#${entry.view}\\b`, "u").test(schema);
         // A compound projection can only reuse a schema-declared view. Verify

@@ -33,9 +33,24 @@ assertGuardedBuffaContract({
     encoding:"utf8",env:{...process.env,PATH:""},
   }));
 });
+test("certificate results bind the live verification port and selected DER together",()=>{
+  const selection=nativeProjections(schema).find(value=>value.name==="CertificateSelection");
+  assert.match(selection.source,/pub key: &'a dyn crate::containers::VerificationKey/u);
+  assert.match(selection.source,/pub end_entity_der: &'a \[u8\]/u);
+  for(const changed of [
+    schema.replace('"port":"VerificationKey"','"port":"CertificateValidator"'),
+    schema.replace('message CoseProviderCertificateResult {\n  CoseWorkingKey key','message CoseProviderCertificateResult {\n  bytes key'),
+    schema.replace('bytes end_entity_der = 2;', 'bytes selected_der = 2;'),
+    schema.replace('bytes end_entity_der = 2;', 'bytes end_entity_der = 2;\n  bytes extra = 3;'),
+    schema.replace('// Rust port: containers/provider.rs#VerificationKey\n',''),
+  ]) {
+    assert.notEqual(changed,schema);
+    assert.throws(()=>nativeProjections(changed),/verification port|projection field/u);
+  }
+});
 test("native DTO shapes derive from every canonical field, including real presence",()=>{
   const projections=nativeProjections(schema);
-  assert.equal(projections.length,17);
+  assert.equal(projections.length,18);
   assert.match(projections.find((value)=>value.name==="VerifiedDetachedCoseMac0").source,/Option<zeroize::Zeroizing<Vec<u8>>>/u);
   const changed=nativeProjections(schema.replace("optional bytes protected_kid = 3;","bytes protected_kid = 3;"));
   assert.doesNotMatch(changed.find((value)=>value.name==="VerifiedDetachedCoseMac0").source,/Option</u);

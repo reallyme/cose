@@ -586,8 +586,6 @@ export const CoseContainerPolicySchema: GenMessage<CoseContainerPolicy> = /*@__P
 
 /**
  * Rust view: containers/provider.rs#CryptoVerificationKey
- * Rust view: containers/provider.rs#CertificateSelection
- * Rust borrowed view: containers/provider.rs#CertificateSelection
  *
  * @generated from message reallyme.cose.v1.CoseWorkingKey
  */

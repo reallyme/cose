@@ -3288,8 +3288,6 @@ impl<'a> ::buffa::MessageName for CoseContainerPolicyView<'a> {
 ::buffa::impl_view_reborrow!(CoseContainerPolicyView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CoseContainerPolicyView);
 /// Rust view: containers/provider.rs#CryptoVerificationKey
-/// Rust view: containers/provider.rs#CertificateSelection
-/// Rust borrowed view: containers/provider.rs#CertificateSelection
 #[derive(Clone, Default)]
 pub struct CoseWorkingKeyView<'a> {
     /// Field 1: `suite`

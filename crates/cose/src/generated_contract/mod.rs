@@ -13,6 +13,8 @@ mod agreement_ec2_encoding_policy;
 #[cfg(feature = "cose-crypto")]
 mod agreement_key_policy;
 #[cfg(feature = "cose-crypto")]
+mod certificate_selection;
+#[cfg(feature = "cose-crypto")]
 mod container_content;
 #[cfg(feature = "cose-crypto")]
 mod container_limits;
@@ -97,10 +99,11 @@ mod x5_chain_header_placement;
 #[cfg(feature = "cose-crypto")]
 pub use {
     agreement_ec2_encoding_policy::AgreementEc2EncodingPolicy,
-    agreement_key_policy::AgreementKeyPolicy, container_content::ContainerContent,
-    container_limits::ContainerLimits, container_policy::ContainerPolicy,
-    container_profile::ContainerProfile, container_purpose::ContainerPurpose,
-    container_sign_request::ContainerSignRequest, container_verify_request::ContainerVerifyRequest,
+    agreement_key_policy::AgreementKeyPolicy, certificate_selection::CertificateSelection,
+    container_content::ContainerContent, container_limits::ContainerLimits,
+    container_policy::ContainerPolicy, container_profile::ContainerProfile,
+    container_purpose::ContainerPurpose, container_sign_request::ContainerSignRequest,
+    container_verify_request::ContainerVerifyRequest,
     cose_content_encryption_algorithm::CoseContentEncryptionAlgorithm, cose_curve::CoseCurve,
     cose_mac0_verify_request::CoseMac0VerifyRequest, cose_mac_algorithm::CoseMacAlgorithm,
     cose_ml_kem_algorithm::CoseMlKemAlgorithm,
