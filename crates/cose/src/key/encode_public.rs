@@ -3,7 +3,7 @@
 
 use super::convert::{
     construct_cose_key_from_public, construct_cose_key_from_signature_public, encode_cose_key,
-    extract_cose_key_public, CoseKeyBytesOutput, CoseKeyFromPublicBytesInput, CoseKeyRefInput,
+    extract_cose_key_public, CoseKeyBytesOutput, CoseKeyRefInput,
 };
 use super::profile::{algorithm_for_cose_key, cose_key_signature_algorithm};
 use crate::failure::CoseFailure;
@@ -20,9 +20,7 @@ pub(crate) fn encode_cose_key_public(
     // must not enter an encoding advertised as a public identity projection.
     let mut projected = match registration {
         Some(registration) => construct_cose_key_from_signature_public(registration, &public)?,
-        None => {
-            construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(algorithm, &public))?
-        }
+        None => construct_cose_key_from_public(algorithm, &public)?,
     }
     .into_key();
     if !has_algorithm {

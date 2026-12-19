@@ -465,8 +465,8 @@ assertContains(
   "super::key::parse::result(core::mem::take(&mut **request))",
 );
 for (const semanticRoute of [
-  "construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(",
-  "construct_cose_key_from_private(CoseKeyFromPrivateBytesInput::new(",
+  "construct_cose_key_from_public(algorithm, public_key)",
+  "construct_cose_key_from_private(algorithm, private_key, public_key)",
   "extract_cose_key_public(CoseKeyRefInput::new(",
   "extract_cose_key_private(CoseKeyRefInput::new(",
 ]) {

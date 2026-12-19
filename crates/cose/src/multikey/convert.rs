@@ -9,8 +9,7 @@ use zeroize::Zeroizing;
 
 use crate::failure::CoseFailure;
 use crate::key::convert::{
-    construct_cose_key_from_public, extract_cose_key_public, CoseKeyFromPublicBytesInput,
-    CoseKeyOwnerOutput, CoseKeyRefInput,
+    construct_cose_key_from_public, extract_cose_key_public, CoseKeyOwnerOutput, CoseKeyRefInput,
 };
 use crate::key::profile::algorithm_for_cose_key;
 use crate::{CoseError, CoseKey};
@@ -57,7 +56,7 @@ pub(crate) fn convert_multikey_to_cose_key(
     // Take ownership before algorithm mapping so unsupported codecs still wipe key bytes.
     let public_key = Zeroizing::new(parsed.into_public_key());
     let algorithm = algorithm_for_codec_name(codec_name).map_err(CoseFailure::from)?;
-    construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(algorithm, &public_key))
+    construct_cose_key_from_public(algorithm, &public_key)
 }
 
 /// Convert COSE_Key (public) → multikey string.

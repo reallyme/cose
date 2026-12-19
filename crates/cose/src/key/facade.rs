@@ -16,8 +16,8 @@ use super::convert::{
     construct_cose_key_from_public_with_encoding, construct_cose_key_from_signature_private,
     construct_cose_key_from_signature_public,
     construct_cose_key_from_signature_public_with_encoding, encode_cose_key,
-    extract_cose_key_private, extract_cose_key_public, CoseKeyBytesOutput,
-    CoseKeyFromPrivateBytesInput, CoseKeyFromPublicBytesInput, CoseKeyOwnerOutput, CoseKeyRefInput,
+    extract_cose_key_private, extract_cose_key_public, CoseKeyBytesOutput, CoseKeyOwnerOutput,
+    CoseKeyRefInput,
 };
 use super::encoding::CoseEc2PointEncoding;
 
@@ -63,7 +63,7 @@ pub fn cose_key_from_public_bytes(
     algorithm: Algorithm,
     public_key: &[u8],
 ) -> Result<CoseKey, CoseError> {
-    construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(algorithm, public_key))
+    construct_cose_key_from_public(algorithm, public_key)
         .map(CoseKeyOwnerOutput::into_key)
         .map_err(CoseFailure::into_native_error)
 }
@@ -147,13 +147,9 @@ pub fn cose_key_from_private_bytes(
     private_key: &[u8],
     public_key: Option<&[u8]>,
 ) -> Result<CoseKey, CoseError> {
-    construct_cose_key_from_private(CoseKeyFromPrivateBytesInput::new(
-        algorithm,
-        private_key,
-        public_key,
-    ))
-    .map(CoseKeyOwnerOutput::into_key)
-    .map_err(CoseFailure::into_native_error)
+    construct_cose_key_from_private(algorithm, private_key, public_key)
+        .map(CoseKeyOwnerOutput::into_key)
+        .map_err(CoseFailure::into_native_error)
 }
 
 /// Build a private COSE_Key with an exact signature-algorithm registration.

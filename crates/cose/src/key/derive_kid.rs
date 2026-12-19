@@ -8,7 +8,7 @@ use crate::failure::CoseFailure;
 use crate::key::convert::canonical_ml_kem_public_key_bytes;
 use crate::key::convert::{
     construct_cose_key_from_public, construct_cose_key_from_signature_public, encode_cose_key,
-    extract_cose_key_public, CoseKeyFromPublicBytesInput, CoseKeyRefInput,
+    extract_cose_key_public, CoseKeyRefInput,
 };
 use crate::key::profile::{algorithm_for_cose_key, cose_key_signature_algorithm};
 use crate::{CoseError, CoseKey};
@@ -79,11 +79,7 @@ pub(crate) fn derive_cose_key_public_kid(
                         construct_cose_key_from_signature_public(signature, &public_bytes)?
                             .into_key()
                     }
-                    None => construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(
-                        algorithm,
-                        &public_bytes,
-                    ))?
-                    .into_key(),
+                    None => construct_cose_key_from_public(algorithm, &public_bytes)?.into_key(),
                 };
                 let canonical =
                     encode_cose_key(CoseKeyRefInput::new(&public_key))?.into_zeroizing();

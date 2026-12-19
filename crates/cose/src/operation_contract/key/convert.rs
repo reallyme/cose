@@ -11,8 +11,7 @@ use crate::key::convert::{
     construct_cose_key_from_public_with_encoding, construct_cose_key_from_signature_private,
     construct_cose_key_from_signature_public,
     construct_cose_key_from_signature_public_with_encoding, extract_cose_key_private,
-    extract_cose_key_public, CoseKeyFromPrivateBytesInput, CoseKeyFromPublicBytesInput,
-    CoseKeyRefInput,
+    extract_cose_key_public, CoseKeyRefInput,
 };
 use crate::key::derive_kid::derive_cose_key_public_kid;
 use crate::key::{parse_cose_key, CoseKeyParseInput, CoseKeyParseOutput};
@@ -51,7 +50,7 @@ pub(crate) fn from_public_bytes_result(
             construct_cose_key_from_signature_public(algorithm, &public_key)
         }
         (KeyAlgorithmInput::Crypto(algorithm), None) => {
-            construct_cose_key_from_public(CoseKeyFromPublicBytesInput::new(algorithm, &public_key))
+            construct_cose_key_from_public(algorithm, &public_key)
         }
         (KeyAlgorithmInput::Crypto(algorithm), Some(point_encoding)) => {
             construct_cose_key_from_public_with_encoding(algorithm, &public_key, point_encoding)
@@ -79,9 +78,9 @@ pub(crate) fn from_private_bytes_result(
         KeyAlgorithmInput::Signature(algorithm) => {
             construct_cose_key_from_signature_private(algorithm, &private_key, public_key)
         }
-        KeyAlgorithmInput::Crypto(algorithm) => construct_cose_key_from_private(
-            CoseKeyFromPrivateBytesInput::new(algorithm, &private_key, public_key),
-        ),
+        KeyAlgorithmInput::Crypto(algorithm) => {
+            construct_cose_key_from_private(algorithm, &private_key, public_key)
+        }
     }
     .map_err(boundary_error_from_failure)?;
     result::from_private_key(output)

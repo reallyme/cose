@@ -19,40 +19,29 @@ use crate::wire::{
 };
 use buffa::EnumValue;
 
-struct Policy {
-    curves: Vec<PeerCurve>,
-    encoding: AgreementEc2EncodingPolicy,
-    optional: crate::containers::OptionalKeyPolicy,
-}
-impl Policy {
-    fn parse(value: Option<&CoseAgreementKeyPolicy>) -> Result<Self, ContainerError> {
-        let value = value.ok_or(Reason::Profile)?;
-        AgreementKeyPolicy::check_allowlist_size(value.allowed_curves.len())?;
-        let mut curves = Vec::new();
-        curves
-            .try_reserve_exact(value.allowed_curves.len())
-            .map_err(|_| Reason::Limit)?;
-        for id in &value.allowed_curves {
-            id.as_known().ok_or(Reason::Algorithm)?;
-            let curve = PeerCurve::from_identifier(i64::from(id.to_i32()))?;
-            curves.push(curve);
-        }
-        let encoding = AgreementEc2EncodingPolicy::try_from(value.ec2_encoding)?;
-        let policy = Self {
-            curves,
-            encoding,
-            optional: optional(value.optional_parameters)?,
-        };
-        policy.view().validate()?;
-        Ok(policy)
+// Keep only the converted curve storage local. The generated policy view
+// borrows it for the operation, so no second policy owner can diverge.
+fn parse_policy<'a>(
+    value: Option<&CoseAgreementKeyPolicy>,
+    curves: &'a mut Vec<PeerCurve>,
+) -> Result<AgreementKeyPolicy<'a>, ContainerError> {
+    let value = value.ok_or(Reason::Profile)?;
+    AgreementKeyPolicy::check_allowlist_size(value.allowed_curves.len())?;
+    curves.clear();
+    curves
+        .try_reserve_exact(value.allowed_curves.len())
+        .map_err(|_| Reason::Limit)?;
+    for id in &value.allowed_curves {
+        id.as_known().ok_or(Reason::Algorithm)?;
+        curves.push(PeerCurve::from_identifier(i64::from(id.to_i32()))?);
     }
-    fn view(&self) -> AgreementKeyPolicy<'_> {
-        AgreementKeyPolicy {
-            allowed_curves: &self.curves,
-            optional_parameters: self.optional,
-            ec2_encoding: self.encoding,
-        }
-    }
+    let policy = AgreementKeyPolicy {
+        allowed_curves: curves,
+        ec2_encoding: AgreementEc2EncodingPolicy::try_from(value.ec2_encoding)?,
+        optional_parameters: optional(value.optional_parameters)?,
+    };
+    policy.validate()?;
+    Ok(policy)
 }
 
 pub(crate) fn create(
@@ -63,7 +52,9 @@ pub(crate) fn create(
         request.capability.as_option(),
         crate::api::contract::CoseProviderKind::AgreementKeyNormalizer,
     )?;
-    let policy = Policy::parse(request.policy.as_option()).map_err(boundary_error_from_failure)?;
+    let mut curves = Vec::new();
+    let policy = parse_policy(request.policy.as_option(), &mut curves)
+        .map_err(boundary_error_from_failure)?;
     request
         .curve
         .as_known()
@@ -79,14 +70,8 @@ pub(crate) fn create(
             .agreement_key_provider(provider_handle)
             .map_err(boundary_error_from_failure)?
     };
-    let key = construct_agreement_key(
-        curve,
-        &request.public_key,
-        encoding,
-        policy.view(),
-        provider,
-    )
-    .map_err(boundary_error_from_failure)?;
+    let key = construct_agreement_key(curve, &request.public_key, encoding, policy, provider)
+        .map_err(boundary_error_from_failure)?;
     Ok(super::profile_result::operation(
         Branch::AgreementKeyCreate(Box::new(message(key).map_err(boundary_error_from_failure)?)),
     ))
@@ -100,7 +85,9 @@ pub(crate) fn parse(
         request.capability.as_option(),
         crate::api::contract::CoseProviderKind::AgreementKeyNormalizer,
     )?;
-    let policy = Policy::parse(request.policy.as_option()).map_err(boundary_error_from_failure)?;
+    let mut curves = Vec::new();
+    let policy = parse_policy(request.policy.as_option(), &mut curves)
+        .map_err(boundary_error_from_failure)?;
     let provider = if provider_handle == 0 {
         &CryptoAgreementKeyProvider
     } else {
@@ -108,7 +95,7 @@ pub(crate) fn parse(
             .agreement_key_provider(provider_handle)
             .map_err(boundary_error_from_failure)?
     };
-    let key = parse_agreement_key(&request.cose_key, policy.view(), provider)
+    let key = parse_agreement_key(&request.cose_key, policy, provider)
         .map_err(boundary_error_from_failure)?;
     Ok(super::profile_result::operation(Branch::AgreementKeyParse(
         Box::new(message(key).map_err(boundary_error_from_failure)?),

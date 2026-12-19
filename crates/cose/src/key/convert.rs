@@ -30,40 +30,6 @@ use super::profile::{
 };
 use super::validate_material::{validate_private_public_pair, validate_public_key};
 
-pub(crate) struct CoseKeyFromPublicBytesInput<'a> {
-    algorithm: Algorithm,
-    public_key: &'a [u8],
-}
-
-impl<'a> CoseKeyFromPublicBytesInput<'a> {
-    pub(crate) const fn new(algorithm: Algorithm, public_key: &'a [u8]) -> Self {
-        Self {
-            algorithm,
-            public_key,
-        }
-    }
-}
-
-pub(crate) struct CoseKeyFromPrivateBytesInput<'a> {
-    algorithm: Algorithm,
-    private_key: &'a [u8],
-    public_key: Option<&'a [u8]>,
-}
-
-impl<'a> CoseKeyFromPrivateBytesInput<'a> {
-    pub(crate) const fn new(
-        algorithm: Algorithm,
-        private_key: &'a [u8],
-        public_key: Option<&'a [u8]>,
-    ) -> Self {
-        Self {
-            algorithm,
-            private_key,
-            public_key,
-        }
-    }
-}
-
 #[must_use]
 pub(crate) struct CoseKeyOwnerOutput {
     key: CoseKey,
@@ -115,9 +81,10 @@ impl CoseKeyBytesOutput {
 }
 
 pub(crate) fn construct_cose_key_from_public(
-    input: CoseKeyFromPublicBytesInput<'_>,
+    algorithm: Algorithm,
+    public_key: &[u8],
 ) -> Result<CoseKeyOwnerOutput, CoseFailure> {
-    construct_cose_key_from_public_impl(input.algorithm, None, input.public_key)
+    construct_cose_key_from_public_impl(algorithm, None, public_key)
         .map(|key| CoseKeyOwnerOutput { key })
         .map_err(CoseFailure::from)
 }
@@ -152,9 +119,11 @@ pub(crate) fn construct_cose_key_from_signature_public_with_encoding(
 }
 
 pub(crate) fn construct_cose_key_from_private(
-    input: CoseKeyFromPrivateBytesInput<'_>,
+    algorithm: Algorithm,
+    private_key: &[u8],
+    public_key: Option<&[u8]>,
 ) -> Result<CoseKeyOwnerOutput, CoseFailure> {
-    construct_cose_key_from_private_impl(input.algorithm, None, input.private_key, input.public_key)
+    construct_cose_key_from_private_impl(algorithm, None, private_key, public_key)
         .map(|key| CoseKeyOwnerOutput { key })
         .map_err(CoseFailure::from)
 }
