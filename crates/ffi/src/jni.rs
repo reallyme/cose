@@ -370,17 +370,26 @@ fn wipe_byte_array(env: &Env<'_>, array: &JByteArray<'_>, len: usize) -> bool {
     }
     let mut offset = 0usize;
     while offset < len {
-        let chunk = (len - offset).min(ZERO_CHUNK.len());
+        let Some(remaining) = len.checked_sub(offset) else {
+            return false;
+        };
+        let chunk = remaining.min(ZERO_CHUNK.len());
+        let Some(zeros) = ZERO_CHUNK.get(..chunk) else {
+            return false;
+        };
         let Ok(start) = jni::sys::jsize::try_from(offset) else {
             return false;
         };
-        if array.set_region(env, start, &ZERO_CHUNK[..chunk]).is_err() {
+        if array.set_region(env, start, zeros).is_err() {
             if env.exception_check() {
                 env.exception_clear();
             }
             return false;
         }
-        offset += chunk;
+        let Some(next) = offset.checked_add(chunk) else {
+            return false;
+        };
+        offset = next;
     }
     true
 }
