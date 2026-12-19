@@ -506,3 +506,71 @@ fn only_a_public_signature_key_releases_a_registration() {
     assert!(registration(&[0; MAX_ENCODED_KEY + 1]).is_err());
     assert!(registration(&[]).is_err());
 }
+
+#[test]
+fn external_verify_preserves_authoritative_cose_errors_before_profile_checks() {
+    use buffa::{Message, MessageField};
+    use reallyme_cose::api::contract::{
+        cose_operation_request::Operation, CoseOperationRequest, CoseSign1VerifyProfileRequest,
+        CoseSign1VerifyRequest, CoseSignatureAlgorithm as Registration,
+    };
+
+    let public_key = fixture("public_key");
+    let kid = fixture("kid");
+    let make_verify = |cose_sign1: Vec<u8>| {
+        CoseOperationRequest {
+            operation: Some(Operation::Sign1VerifyExternal(Box::new(
+                CoseSign1VerifyProfileRequest {
+                    request: MessageField::some(CoseSign1VerifyRequest {
+                        cose_sign1: cose_sign1.into(),
+                        public_key: public_key.clone().into(),
+                        expected_kid: kid.clone().into(),
+                        public_key_algorithm: Registration::Es256.into(),
+                        require_kid: true,
+                        allowed_algorithms: vec![Registration::Es256.into()].into(),
+                        external_aad: Default::default(),
+                        max_cose_sign1_bytes: 0,
+                        max_detached_payload_bytes: 0,
+                        require_tagged_sign1: false,
+                        expected_type: Default::default(),
+                    }),
+                    capability: Default::default(),
+                    policy: Default::default(),
+                    detached: false,
+                    detached_payload: Default::default(),
+                    allow_unprotected_x5chain: false,
+                },
+            ))),
+        }
+        .encode_to_vec()
+    };
+
+    // Wrong CBOR tag (99) wrapping a valid envelope must report UnexpectedCborTag, not InvalidFormat.
+    let mut wrong_tag = vec![0xd8, 99];
+    wrong_tag.extend_from_slice(&fixture("envelope"));
+    assert_eq!(
+        crate::external::run(
+            &make_verify(wrong_tag),
+            VerificationChecks {
+                require_untagged: true,
+                require_low_s: true,
+            }
+        )
+        .unwrap_err(),
+        CoseError::UnexpectedCborTag
+    );
+
+    // A 2-entry CBOR map must report InvalidFormat, not InvalidSignatureEncoding.
+    let map = vec![0xa2, 0x01, 0x02, 0x03, 0x04];
+    assert_eq!(
+        crate::external::run(
+            &make_verify(map),
+            VerificationChecks {
+                require_untagged: false,
+                require_low_s: true,
+            }
+        )
+        .unwrap_err(),
+        CoseError::InvalidFormat
+    );
+}

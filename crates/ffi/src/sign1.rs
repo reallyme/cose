@@ -176,6 +176,9 @@ impl VerificationChecks {
         let mut envelope = frame_exact(encoded, limits, LengthPolicy::DefiniteOnly)
             .map_err(|_| CoseError::InvalidFormat)?;
         if envelope.header().major_type() == MajorType::Tag {
+            if envelope.header().argument() != Some(18) {
+                return Err(CoseError::UnexpectedCborTag);
+            }
             if self.require_untagged {
                 return Err(CoseError::InvalidFormat);
             }
@@ -185,6 +188,11 @@ impl VerificationChecks {
                 .next()
                 .ok_or(CoseError::InvalidFormat)?
                 .map_err(|_| CoseError::InvalidFormat)?;
+        }
+        if envelope.header().major_type() != MajorType::Array
+            || envelope.header().argument() != Some(4)
+        {
+            return Err(CoseError::InvalidFormat);
         }
         if require_low_s {
             let signature = envelope

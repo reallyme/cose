@@ -350,14 +350,36 @@ fn sign(
             signature.iter().map(|byte| byte.to_ne_bytes()[0]).collect(),
         ))
     });
-    // The managed trampoline wipes the message on return. Also wipe it here
-    // in case the JVM could not enter that trampoline.
-    let wiped_message = message.set_region(env, 0, &vec![0; message_len]);
-    let wiped_output = output.set_region(env, 0, &vec![0; max_signature]);
-    wiped_message
-        .and(wiped_output)
-        .map_err(|_| Reason::BackendInternal)?;
+    // The managed trampoline wipes the message on return. Also wipe both arrays
+    // here using a fixed stack buffer, clearing any pending JNI exception first.
+    let wiped_message = wipe_byte_array(env, &message, message_len);
+    let wiped_output = wipe_byte_array(env, &output, max_signature);
+    if !wiped_message || !wiped_output {
+        return Err(Reason::BackendInternal.into());
+    }
     signature.map_err(Into::into)
+}
+
+fn wipe_byte_array(env: &Env<'_>, array: &JByteArray<'_>, len: usize) -> bool {
+    const ZERO_CHUNK: [jbyte; 4096] = [0; 4096];
+    if env.exception_check() {
+        env.exception_clear();
+    }
+    let mut offset = 0usize;
+    while offset < len {
+        let chunk = (len - offset).min(ZERO_CHUNK.len());
+        let Ok(start) = jni::sys::jsize::try_from(offset) else {
+            return false;
+        };
+        if array.set_region(env, start, &ZERO_CHUNK[..chunk]).is_err() {
+            if env.exception_check() {
+                env.exception_clear();
+            }
+            return false;
+        }
+        offset += chunk;
+    }
+    true
 }
 
 #[no_mangle]

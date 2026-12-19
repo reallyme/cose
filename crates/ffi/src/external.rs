@@ -40,6 +40,7 @@ pub(crate) fn run(
         return Err(Reason::CommonMalformedProtobuf.into());
     }
     drop(canonical);
+    let mut verify_check: Option<(Suite, Zeroizing<Vec<u8>>)> = None;
     match request.operation.as_mut() {
         Some(Operation::Sign1PrepareExternal(input)) => {
             validate_prepared(input)?;
@@ -52,10 +53,6 @@ pub(crate) fn run(
             let suite = validate_prepared(prepared)?;
             suite.validate_public_key(&input.public_key)?;
             suite.check_signature(&input.signature)?;
-            if suite.is_es256() {
-                let mut normalized = sign1::normalize_der(&input.signature)?;
-                input.signature = core::mem::take(&mut *normalized).into();
-            }
         }
         Some(Operation::Sign1VerifyExternal(profile)) => {
             let input = profile
@@ -79,13 +76,18 @@ pub(crate) fn run(
                 kid: &input.expected_kid,
             }
             .validate(suite, MAX_ENVELOPE)?;
-            policy.check_received(suite, &input.cose_sign1)?;
+            // Defer tag/low-S policy checks until after authoritative COSE verification
+            // so malformed or unauthenticated envelopes surface COSE error reasons.
+            verify_check = Some((suite, Zeroizing::new(input.cose_sign1.as_slice().to_vec())));
         }
         _ => return Err(Reason::CommonInvalidParameter.into()),
     }
     let result = CoseOperationResult {
         result: Some(sign1::result_branch(execute(request))?),
     };
+    if let Some((suite, envelope)) = verify_check {
+        policy.check_received(suite, &envelope)?;
+    }
     if usize::try_from(
         result
             .try_encoded_len()
