@@ -31,5 +31,6 @@ multi-recipient Encrypt are unavailable. KeySet parsing is structural, not
 mathematical key validation.
 
 Certificate trust, identity authorization, reader protocols and network key
-discovery remain caller responsibilities. This repository ships Rust and
-protobuf crates, not mobile SDKs.
+discovery remain caller responsibilities. The full message-family surface above
+ships in the Rust and protobuf crates; mobile and TypeScript packages expose
+the Sign1 subset documented in the README.

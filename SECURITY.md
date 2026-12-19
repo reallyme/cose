@@ -12,14 +12,20 @@ third-party deployments.
 
 ## Supported Versions
 
-Only the latest published versions of `reallyme-cose` and
-`reallyme-cose-proto` receive security fixes.
+Only the latest published versions of the crates and SDK packages shipped from
+this repository (`reallyme-cose`, `reallyme-cose-proto`, `ReallyMeCose`,
+`me.really:cose`, `me.really:cose-android`, and `@reallyme/cose`) receive
+security fixes.
 
 ## Scope
 
-This policy covers the `reallyme-cose` and `reallyme-cose-proto` crates in this
-repository. Issues in `reallyme-crypto`, `reallyme-codec`, or other dependencies
-should be reported to their respective repositories.
+This policy covers the Rust workspace crates (`reallyme-cose`,
+`reallyme-cose-proto`, and the internal `reallyme-cose-ffi` and
+`reallyme-cose-wasm` bridges) and the platform packages (`ReallyMeCose` for
+SwiftPM, `me.really:cose` and `me.really:cose-android` for Kotlin/Android, and
+`@reallyme/cose` for TypeScript/WASM) in this repository. Issues in
+`reallyme-crypto`, `reallyme-codec`, or other dependencies should be reported
+to their respective repositories.
 
 ## Memory ownership and dependency limits
 

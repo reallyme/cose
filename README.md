@@ -217,8 +217,10 @@ assert_eq!(
 
 For P-256 integrations, use `allow_cose_algorithm(CoseSignatureAlgorithm::Es256)`
 or `allow_cose_algorithm(CoseSignatureAlgorithm::Esp256)` to restrict the exact
-registration. `allow_algorithm(Algorithm::P256)` permits both registrations;
-when both allow-lists are populated, an input must satisfy both.
+registration. `CosePolicy` maintains a single exact-registration allow-list:
+`allow_algorithm(Algorithm::P256)` adds both `Es256` and `Esp256` to that list,
+so use `with_allowed_cose_algorithms(...)` (or start from `CosePolicy::new()`)
+when narrowing to a single registration.
 
 ### Non-exportable signing keys
 
@@ -226,8 +228,9 @@ Applications that keep private keys in a secure enclave, keystore, HSM, or
 another provider-owned boundary implement `CoseSigner` and call
 `cose_sign1_with_signer` or `cose_sign1_detached_with_signer`. The provider
 receives the exact, bounded COSE `Sig_structure`; private key bytes never enter
-the COSE API. Provider failures use the fixed `CoseSignerError` enum, and the
-COSE layer validates and normalizes the returned signature before encoding it.
+the COSE API. Provider failures use `CoseSignerError` (a type alias for
+`CoseError`), and the COSE layer validates and normalizes the returned signature
+before encoding it.
 
 The provider declares its primitive through `CoseSigner::algorithm` and can
 override `CoseSigner::cose_algorithm` when the exact registration differs from
@@ -460,7 +463,7 @@ an unsorted protected header map.
 
 ## Protobuf Wire Boundary
 
-The protobuf schema defines every public operation. ReallyMe Buffa 0.1.3 generates its
+The protobuf schema defines every public operation. ReallyMe Buffa 0.1.4 generates its
 request/result types, policy selectors, operation discriminants and error codes.
 Use `api::contract` for those definitions and `api::execute` for typed Rust
 execution. `api::execute_with_providers` accepts explicit application-local
@@ -469,7 +472,7 @@ registry and callback messages for non-Rust implementations. Borrowed Rust reade
 to the same semantic operations.
 
 See the [operation and migration matrix](https://github.com/reallyme/cose/blob/main/docs/generated-operation-contract.md)
-for all 49 operations, preserved wire identifiers, callback/handle contracts,
+for all 53 operations, preserved wire identifiers, callback/handle contracts,
 ownership and parity coverage.
 
 The 0.3.0 [presence migration](https://github.com/reallyme/cose/blob/main/docs/protobuf-presence-migration.md)
@@ -481,17 +484,17 @@ types live in the low-level `reallyme-cose-proto` workspace crate, under
 `crates/proto`; that crate owns the generated public contract separately from the handwritten
 implementation and its lint posture. After editing the schema, regenerate and
 format the generated files using the commands in Development Checks, then keep
-them checked in. COSE does not currently publish Swift, Kotlin, or
-TypeScript packages from this repository. The schema's Swift metadata allows
-generated Swift protobuf consumers to use the same wire contract independently.
+them checked in. The schema's Swift metadata also allows generated Swift
+protobuf consumers to use the same wire contract independently.
 
 The wire lane has two layers:
 
 - `reallyme-cose-proto` owns generated request, result, and error message
   types and policy selectors. These are the authoritative public definitions.
-  Its generated Rust is hardened after
-  `buf generate` so request, result, key, payload, AAD, and `kid` byte fields
-  are redacted from `Debug`, zeroized by `clear`, and zeroized on drop. Buffa
+  ReallyMe Buffa 0.1.4 emits `SecretBytes` / `SecretString` storage and native
+  `ZeroizeOnDrop` / `Drop` cleanup directly during `buf generate`, so request,
+  result, key, payload, AAD, and `kid` fields are redacted from `Debug`,
+  zeroized by `clear`, and zeroized on drop. Buffa
   requires generated messages to remain `Clone`; each clone is therefore an
   explicit transient owner with the same wipe-on-drop behavior.
 - `reallyme-cose::api` provides typed execution; `reallyme-cose::wire` retains
@@ -900,15 +903,15 @@ bash scripts/install_external_type_checker.sh .local-tools
 node scripts/run_pinned_release_readiness.mjs
 ```
 
-Protobuf regeneration requires Buf 1.76.0 and the ReallyMe Buffa 0.1.3 runtime
+Protobuf regeneration requires Buf 1.76.0 and the ReallyMe Buffa 0.1.4 runtime
 and tools. See the [Buffa integration](docs/buffa-migration.md) for the generated
 ownership contract.
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
-test "$(protoc-gen-reallyme-buffa --version)" = "protoc-gen-reallyme-buffa 0.1.3"
-test "$(protoc-gen-reallyme-buffa-packaging --version)" = "protoc-gen-reallyme-buffa-packaging 0.1.3"
+cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
+test "$(protoc-gen-reallyme-buffa --version)" = "protoc-gen-reallyme-buffa 0.1.4"
+test "$(protoc-gen-reallyme-buffa-packaging --version)" = "protoc-gen-reallyme-buffa-packaging 0.1.4"
 node scripts/generate_cose_contract.mjs
 node scripts/run_pinned_release_readiness.mjs --generated-freshness
 ```

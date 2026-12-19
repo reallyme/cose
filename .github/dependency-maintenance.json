@@ -8,7 +8,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     },
     {
       "kind": "crate",
@@ -17,7 +17,7 @@
       "current": "0.3.8",
       "latest": "0.3.9",
       "reason": "wasm-bindgen-test 0.3.80 requires exactly 0.3.8 for its WASM coverage build.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     },
     {
       "kind": "crate",
@@ -26,7 +26,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     },
     {
       "kind": "crate",
@@ -35,7 +35,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     },
     {
       "kind": "crate",
@@ -44,7 +44,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "crypto-common 0.1.7 requires exactly 0.14.7. The graph needs an upstream update before it can resolve 0.14.9.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     }
   ],
   "cargoCaretExceptions": [
@@ -55,7 +55,7 @@
       "package": "ciborium",
       "requirement": "=0.2.2",
       "reason": "The pinned CBOR implementation is covered by the protected-header validation and byte-level wire vectors.",
-      "expires": "2026-12-19"
+      "expires": "2027-03-19"
     }
   ]
 }
