@@ -216,7 +216,10 @@ class ConsumerTest : Instrumentation() {
     }
 
     private fun runHardware(protection: AndroidKeystoreSigner.Protection) {
-        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        // The signer must attest the requested hardware security level before use.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            throw CoseException(CoseErrorReason.PROVIDER_UNAVAILABLE)
+        }
         val alias = "reallyme-cose-instrumentation-${UUID.randomUUID()}"
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         try {
