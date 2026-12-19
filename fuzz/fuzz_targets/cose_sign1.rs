@@ -13,8 +13,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = reallyme_cose::cose_verify1(data, |_, _| None);
     let _ = reallyme_cose::cose_verify1(data, |_, kid| Some(kid.to_vec()));
 
-    if let Some((split_byte, rest)) = data.split_first() {
-        let split = usize::from(*split_byte) % rest.len().saturating_add(1);
+    if let Some((split_bytes, rest)) = data.split_first_chunk::<2>() {
+        let split = usize::from(u16::from_le_bytes(*split_bytes)) % rest.len().saturating_add(1);
         let (cose_bytes, payload) = rest.split_at(split);
         let _ = reallyme_cose::cose_verify1_detached(cose_bytes, payload, |_, _| None);
         let _ =

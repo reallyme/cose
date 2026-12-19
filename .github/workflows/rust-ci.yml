@@ -115,6 +115,9 @@ jobs:
       - name: Lint release COSE stack tests
         run: cargo clippy --release --locked --package reallyme-cose --no-default-features --features native --test stack_limits -- -D warnings
 
+      - name: Test vector audit tool
+        run: cargo test --locked --manifest-path tools/vector-audit/Cargo.toml
+
       - name: Independent vector audit
         run: cargo run --locked --manifest-path tools/vector-audit/Cargo.toml --bin reallyme-cose-vector-audit -- .
 

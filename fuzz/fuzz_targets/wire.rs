@@ -106,8 +106,37 @@ fuzz_target!(|data: &[u8]| {
             key_algorithm: CoseContentEncryptionAlgorithm::Aes128Gcm.into(),
             key: data.to_vec().into(),
             allowed_algorithms: vec![CoseContentEncryptionAlgorithm::Aes128Gcm.into()].into(),
-            base_iv: None,
+            base_iv: Some(data.iter().copied().take(12).collect::<Vec<_>>().into()),
             envelope: reallyme_cose::api::contract::CoseEnvelopePolicy::Either.into(),
+        },
+    )));
+    let rsa_suite = reallyme_cose::api::contract::CoseSignatureSuite {
+        registration: CoseSignatureAlgorithm::Ps256.into(),
+        curve: reallyme_cose::api::contract::CoseNamedCurve::Unspecified.into(),
+    };
+    execute(Operation::RsaSign1Verify(Box::new(
+        reallyme_cose::api::contract::CoseRsaSign1VerifyRequest {
+            encoded: data.to_vec().into(),
+            envelope: reallyme_cose::api::contract::CoseEnvelopePolicy::Either.into(),
+            key: buffa::MessageField::some(reallyme_cose::api::contract::CoseSignKeyBinding {
+                signature_index: 0,
+                suite: buffa::MessageField::some(rsa_suite.clone()),
+                public_key: data.to_vec().into(),
+            }),
+            allowed_suites: vec![rsa_suite].into(),
+            detached_payload: None,
+            external_aad: Vec::new().into(),
+            expected_kid: None,
+        },
+    )));
+    execute(Operation::Sign1VerifyExternal(Box::new(
+        reallyme_cose::api::contract::CoseSign1VerifyProfileRequest {
+            request: buffa::MessageField::some(sign1_verify_request(data, signature_algorithm)),
+            capability: Default::default(),
+            policy: Default::default(),
+            detached: false,
+            detached_payload: Vec::new().into(),
+            allow_unprotected_x5chain: false,
         },
     )));
     execute(Operation::MacVerify(Box::new(
@@ -124,6 +153,7 @@ fuzz_target!(|data: &[u8]| {
             recipient_key: data.to_vec().into(),
             allowed_recipient_algorithms: vec![
                 reallyme_cose::api::contract::CoseRecipientAlgorithm::Direct.into(),
+                reallyme_cose::api::contract::CoseRecipientAlgorithm::A128kw.into(),
             ]
             .into(),
             envelope: reallyme_cose::api::contract::CoseEnvelopePolicy::Either.into(),
@@ -164,6 +194,35 @@ fuzz_target!(|data: &[u8]| {
         target:buffa::MessageField::some(counter_target),
         signature:Some(reallyme_cose::api::contract::__buffa::oneof::cose_counter_signature_attach_request::Signature::Full(data.to_vec().into())),
     })));
+    // Also fuzz arbitrary untrusted CounterSignature targets rather than only a fixed template.
+    let raw_counter_target = reallyme_cose::api::contract::CoseCounterSignatureTarget {
+        encoded: data.to_vec().into(),
+        kind: reallyme_cose::api::contract::CoseCounterSignatureTargetKind::Sign1.into(),
+        envelope: reallyme_cose::api::contract::CoseEnvelopePolicy::Either.into(),
+        detached_content: None,
+    };
+    execute(Operation::CounterSignatureVerify(Box::new(
+        reallyme_cose::api::contract::CoseCounterSignatureVerifyRequest {
+            target: buffa::MessageField::some(raw_counter_target),
+            key: buffa::MessageField::some(reallyme_cose::api::contract::CoseSignKeyBinding {
+                signature_index: 0,
+                suite: buffa::MessageField::some(reallyme_cose::api::contract::CoseSignatureSuite {
+                    registration: reallyme_cose::api::contract::CoseSignatureAlgorithm::Eddsa.into(),
+                    curve: reallyme_cose::api::contract::CoseNamedCurve::Ed25519.into(),
+                }),
+                public_key: data.to_vec().into(),
+            }),
+            allowed_suites: vec![reallyme_cose::api::contract::CoseSignatureSuite {
+                registration: reallyme_cose::api::contract::CoseSignatureAlgorithm::Eddsa.into(),
+                curve: reallyme_cose::api::contract::CoseNamedCurve::Ed25519.into(),
+            }]
+            .into(),
+            external_aad: Vec::new().into(),
+            signature: Some(
+                reallyme_cose::api::contract::__buffa::oneof::cose_counter_signature_verify_request::Signature::HeaderIndex(0),
+            ),
+        },
+    )));
     // Sign1 operation tags are equally sparse. Exercise attached and detached
     // creation and verification through both transports on every iteration.
     execute(Operation::Sign1Create(Box::new(sign1_create_request(

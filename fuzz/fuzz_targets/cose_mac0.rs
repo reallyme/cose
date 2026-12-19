@@ -40,11 +40,11 @@ fuzz_target!(|data: &[u8]| {
                 },
                 &key,
             );
-            if let Some((split_byte, rest)) = data.split_first() {
+            if let Some((split_bytes, rest)) = data.split_first_chunk::<2>() {
                 let Some(modulus) = rest.len().checked_add(1) else {
                     return;
                 };
-                let split = usize::from(*split_byte) % modulus;
+                let split = usize::from(u16::from_le_bytes(*split_bytes)) % modulus;
                 let (encoded, payload) = rest.split_at(split);
                 let _ = cose_verify_mac0_detached(
                     CoseMac0VerifyRequest {

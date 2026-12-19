@@ -153,14 +153,20 @@ fn audit_sign1(case: &Sign1Case) -> AuditResult<()> {
     )?;
 
     match case.expected_error.as_deref() {
-        None => audit_happy_sign1(case, algorithm, &kid, &parsed, declared_signature_ok),
+        None => audit_happy_sign1(
+            case,
+            algorithm,
+            &kid,
+            &payload,
+            &parsed,
+            signature_ok && declared_signature_ok,
+        ),
         Some("InvalidSignature" | "InvalidSignatureEncoding") => ensure(
             !declared_signature_ok,
             AuditReason::InvalidSignatureVerified,
         ),
-        Some("MissingKid") | Some("KeyNotResolved") => {
-            audit_key_resolution_negative(&kid, &parsed, signature_ok)
-        }
+        Some("MissingKid") => audit_missing_kid_negative(&parsed, signature_ok),
+        Some("KeyNotResolved") => audit_key_resolution_negative(&kid, &parsed, signature_ok),
         Some("UnsupportedAlgorithm") => audit_unsupported_algorithm_negative(&parsed),
         Some("UnsupportedCriticalHeader") => ensure(
             map_get(&parsed.protected_map, 2).is_some(),
@@ -218,10 +224,17 @@ fn audit_happy_sign1(
     case: &Sign1Case,
     algorithm: Algorithm,
     expected_kid: &[u8],
+    expected_payload: &[u8],
     parsed: &ParsedSign1,
     signature_ok: bool,
 ) -> AuditResult<()> {
     ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+    if let Some(attached) = parsed.payload.as_deref() {
+        ensure(
+            attached == expected_payload,
+            AuditReason::AttachedPayloadMismatch,
+        )?;
+    }
     ensure(
         parsed.signature.len() == algorithm.signature_width()?,
         AuditReason::SignatureWidth,
@@ -259,6 +272,16 @@ fn audit_happy_sign1(
         ensure(matches_chain, AuditReason::ProtectedX5ChainMismatch)?;
     }
     Ok(())
+}
+
+fn audit_missing_kid_negative(parsed: &ParsedSign1, signature_ok: bool) -> AuditResult<()> {
+    let missing_or_empty = match map_get(&parsed.protected_map, 4) {
+        None => true,
+        Some(Value::Bytes(bytes)) => bytes.is_empty(),
+        Some(_) => false,
+    };
+    ensure(missing_or_empty, AuditReason::ProtectedKidUnexpectedlyPresent)?;
+    ensure(signature_ok, AuditReason::ResolverNegativeSignatureInvalid)
 }
 
 fn audit_key_resolution_negative(
@@ -402,11 +425,12 @@ fn audit_ec2_key(
             out
         }
         Some(Value::Bytes(y)) => {
-            let capacity = x
-                .len()
-                .checked_add(y.len())
+            let capacity = 1_usize
+                .checked_add(x.len())
+                .and_then(|n| n.checked_add(y.len()))
                 .ok_or_else(|| general(AuditReason::IntegerConversion))?;
             let mut out = Vec::with_capacity(capacity);
+            out.push(0x04);
             out.extend_from_slice(x);
             out.extend_from_slice(y);
             out

@@ -79,16 +79,18 @@ fuzz_target!(|data: &[u8]| {
     let decrypt = CoseMlKemDecryptRequest::new(&encoded, &private_key, &kid, Some(SUPP_PRIV_INFO));
     let _ = cose_decrypt_ml_kem_with_external_aad(&decrypt, EXTERNAL_AAD);
 
-    // Mutate a valid object so libFuzzer reaches recipient/header/KDF/AEAD
-    // rejection paths that uniform random bytes would almost never discover.
+    // Mutate a valid object across its full byte range (including ek, wrapped CEK,
+    // ciphertext, and tag) using a 16-bit offset so libFuzzer reaches deep paths.
     let mut mutated = Zeroizing::new(encoded.to_vec());
-    let (mutations, _) = data[plaintext_end..].as_chunks::<2>();
+    let (mutations, _) = data[plaintext_end..].as_chunks::<3>();
     for mutation in mutations {
         if mutated.is_empty() {
             break;
         }
-        let index = usize::from(mutation[0]) % mutated.len();
-        mutated[index] ^= mutation[1];
+        let offset = usize::from(u16::from_le_bytes([mutation[0], mutation[1]]));
+        let index = offset % mutated.len();
+        let mask = if mutation[2] == 0 { 1 } else { mutation[2] };
+        mutated[index] ^= mask;
     }
     let mutated_request =
         CoseMlKemDecryptRequest::new(&mutated, &private_key, &kid, Some(SUPP_PRIV_INFO));

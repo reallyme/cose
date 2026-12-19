@@ -106,6 +106,8 @@ enum AuditReason {
     Sign1SignatureShape,
     #[error("attached vector does not carry an attached payload")]
     AttachedPayloadMissing,
+    #[error("attached vector payload bytes do not match declared payload_hex")]
+    AttachedPayloadMismatch,
     #[error("detached vector carries an attached payload")]
     DetachedPayloadPresent,
     #[error("happy-path vector failed independent signature verification")]
@@ -126,6 +128,8 @@ enum AuditReason {
     ProtectedX5ChainMismatch,
     #[error("missing protected kid")]
     ProtectedKidMissing,
+    #[error("MissingKid negative vector unexpectedly carries a protected kid")]
+    ProtectedKidUnexpectedlyPresent,
     #[error("key-resolution negative vector has matching resolver kid")]
     ResolverKidUnexpectedlyMatches,
     #[error("key-resolution negative vector signature is invalid")]
