@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,23 +11,46 @@ export const errorPaths = [
   "packages/kotlin/src/main/kotlin/me/really/cose/CoseErrorReason.kt",
 ];
 
-export function mobileErrors(source) {
-  const body = /^enum CoseErrorReason \{\n([\s\S]*?)^\}/mu.exec(source)?.[1];
-  if (body === undefined) throw new TypeError("Missing CoseErrorReason schema");
-  const entries = [...body.matchAll(/^  COSE_ERROR_REASON_([A-Z0-9_]+) = ([0-9]+);$/gmu)]
-    .map(([, name, number]) => ({ name, number }));
-  if (entries.length !== body.split("\n").filter((line) => line.trimStart().startsWith("COSE_ERROR_REASON_")).length ||
-      entries.length === 0) {
-    throw new TypeError("Incomplete CoseErrorReason schema");
-  }
+const supported = ["ES256", "ML_DSA_44", "ML_DSA_65", "ML_DSA_87"];
 
+function enumValues(file, type, prefix) {
+  const definitions = file.enumType.filter(item => item.name === type);
+  if (definitions.length !== 1 || definitions[0].value[0]?.name !== prefix + "UNSPECIFIED" ||
+      definitions[0].value[0].number !== 0 || definitions[0].value.length < 2) {
+    throw new TypeError("Missing or invalid SDK enum " + type);
+  }
+  const numbers = new Set();
+  const values = new Map();
+  for (const {name, number, options} of definitions[0].value) {
+    const key = name.slice(prefix.length);
+    if (!name.startsWith(prefix) || !/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u.test(key) ||
+        !Number.isInteger(number) || number < 0 || number > 0x7fff_ffff ||
+        numbers.has(number) || values.has(key)) {
+      throw new TypeError("Invalid or ambiguous SDK selector in " + type);
+    }
+    numbers.add(number);
+    values.set(key, {name: key, number, deprecated: options?.deprecated === true});
+  }
+  return values;
+}
+
+export function mobileErrors(document) {
+  const files = document.file.filter(file => file.package === "reallyme.cose.v1" &&
+    file.name === "reallyme/cose/v1/cose.proto");
+  if (files.length !== 1) throw new TypeError("Missing canonical COSE descriptor");
+  const reasons = enumValues(files[0], "CoseErrorReason", "COSE_ERROR_REASON_");
+  const selectors = enumValues(files[0], "CoseSignatureAlgorithm", "COSE_SIGNATURE_ALGORITHM_");
+  const algorithms = supported.map(name => {
+    const value = selectors.get(name);
+    if (!value || value.deprecated) throw new TypeError("Missing current mobile signing algorithm");
+    return value;
+  });
+  return render([...reasons.values()], algorithms);
+}
+
+function render(entries, algorithms) {
   const license = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated from CoseErrorReason in cose.proto.\n";
   const camelCase = (name) => name.toLowerCase().replace(/_([a-z0-9])/gu, (_, letter) => letter.toUpperCase());
-  const algorithms = ["ES256", "ML_DSA_44", "ML_DSA_65", "ML_DSA_87"].map((name) => {
-    const number = new RegExp(`^  COSE_SIGNATURE_ALGORITHM_${name} = ([0-9]+);$`, "mu").exec(source)?.[1];
-    if (number === undefined) throw new TypeError("Missing mobile signing algorithm");
-    return { name, number };
-  });
   const mlDsa = algorithms.filter(({ name }) => name.startsWith("ML_DSA_"));
   const swift = `${license}
 /// A stable protobuf reason code. Unknown code values survive transport.
@@ -88,10 +112,27 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     throw new TypeError("Expected no arguments or --check");
   }
   const root = new URL("../", import.meta.url);
-  const source = readFileSync(new URL("crates/proto/proto/reallyme/cose/v1/cose.proto", root), "utf8");
-  for (const [path, generated] of mobileErrors(source)) {
-    const destination = new URL(path, root);
-    if (args.length === 0) writeFileSync(destination, generated);
-    else if (readFileSync(destination, "utf8") !== generated) throw new TypeError("Stale mobile error bindings");
+  if (args.length === 0) {
+    // Regenerate the entire projection set so the inventory stays consistent.
+    execFileSync(process.execPath, ["scripts/generate_cose_contract.mjs"], { cwd: root, stdio: "inherit" });
+  } else {
+    // Policy-only CI has no Buf installation. Cross-check the published
+    // selectors independently without permitting this path to write output.
+    const source = readFileSync(new URL("crates/proto/proto/reallyme/cose/v1/cose.proto", root), "utf8");
+    const body = /^enum CoseErrorReason \{\n([\s\S]*?)^\}/mu.exec(source)?.[1];
+    if (!body) throw new TypeError("Missing CoseErrorReason schema");
+    const reasons = [...body.matchAll(/^  COSE_ERROR_REASON_([A-Z0-9_]+) = ([0-9]+);$/gmu)]
+      .map(([, name, number]) => ({ name, number }));
+    if (!reasons.length || reasons.length !== body.match(/^\s*COSE_ERROR_REASON_/gmu)?.length) {
+      throw new TypeError("Incomplete CoseErrorReason schema");
+    }
+    const algorithms = supported.map(name => {
+      const number = new RegExp(`^  COSE_SIGNATURE_ALGORITHM_${name} = ([0-9]+);$`, "mu").exec(source)?.[1];
+      if (!number) throw new TypeError("Missing mobile signing algorithm");
+      return { name, number };
+    });
+    for (const [path, generated] of render(reasons, algorithms)) {
+      if (readFileSync(new URL(path, root), "utf8") !== generated) throw new TypeError("Stale mobile error bindings");
+    }
   }
 }

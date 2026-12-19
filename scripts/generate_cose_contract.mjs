@@ -90,7 +90,7 @@ ${equalityExtensions(schema)}
 `;
   const files=nativeContractFiles(root,schema);
   const descriptor=JSON.parse(run("buf",["build","--as-file-descriptor-set","--exclude-imports","--exclude-source-info","-o","-#format=json"],root));
-  for(const [path,source] of mobileErrors(schema)) files.set(join(root,path),source);
+  for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
   for(const [path,source] of sign1Models(descriptor)) files.set(join(root,path),source);
   for(const adapter of nativeAdapterBindings(schema)) {
     const source=join(root,"crates/proto/src/generated/buffa",adapter.file);

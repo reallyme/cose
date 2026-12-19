@@ -23,11 +23,11 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "732722fe251b3416ef2a2060333136f9509d696d3d070e1547fa5256fdf8e52c"
+      "8a33f885c8ca3006343775a5aaad7d401d37004d5e826ae9e72b980895212de8"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
-      "7f43c8fb450b614c4411c7ea1d137a0db1bdd3aac50d209e0abba8eca9be2973"
+      "76fc18d7445cb05e0a820f4aad713d89594de3c79a8176ffec45614cb7a00e91"
     ],
     [
       "scripts/generate_native_projections.mjs",
