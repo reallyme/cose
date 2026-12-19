@@ -15,7 +15,7 @@ permissions:
 
 env:
   WASM_BINDGEN_CLI_VERSION: 0.2.130
-  WASM_PACK_VERSION: 0.15.1
+  WASM_PACK_VERSION: 0.15.2
 
 jobs:
   package:

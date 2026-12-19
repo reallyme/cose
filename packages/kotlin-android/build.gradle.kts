@@ -62,7 +62,7 @@ dependencies {
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")
-            prefer("2.4.21")
+            prefer("2.5.0")
         }
     }
 }

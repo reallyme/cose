@@ -8,7 +8,7 @@ val dependencyVersions =
     mapOf(
         // Lint reflects over the selected standard library while constructing its
         // detectors; an older reflection runtime cannot resolve the newer metadata.
-        "org.jetbrains.kotlin:kotlin-reflect" to "2.4.21",
+        "org.jetbrains.kotlin:kotlin-reflect" to "2.5.0",
         "org.bitbucket.b_c:jose4j" to "0.9.7",
         "org.jdom:jdom2" to "2.0.6.1",
         "com.google.auto.value:auto-value-annotations" to "1.11.1",
@@ -22,14 +22,22 @@ val dependencyVersions =
         "net.sf.jopt-simple:jopt-simple" to "5.0.4",
         "org.checkerframework:checker-qual" to "4.5.0",
         "org.jetbrains:annotations" to "26.1.0",
-        "org.jetbrains.kotlin:kotlin-stdlib-jdk7" to "2.4.21",
-        "org.jetbrains.kotlin:kotlin-stdlib-jdk8" to "2.4.21",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk7" to "2.5.0",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk8" to "2.5.0",
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom" to "1.11.0",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core" to "1.11.0",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm" to "1.11.0",
+        "org.jetbrains.kotlinx:kotlinx-io-core" to "0.9.3",
+        "org.jetbrains.kotlinx:kotlinx-io-bytestring" to "0.9.3",
+        "org.jetbrains.kotlinx:kotlinx-serialization-bom" to "1.13.0",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json" to "1.13.0",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-io" to "1.13.0",
+        "com.github.ben-manes.caffeine:caffeine" to "3.3.1",
+        "one.util:streamex" to "0.9.0",
+        "io.vavr:vavr" to "1.1.0",
         "org.ow2.asm:asm-util" to "9.11.1",
-        "ch.qos.logback:logback-classic" to "1.6.8",
-        "ch.qos.logback:logback-core" to "1.6.8",
+        "ch.qos.logback:logback-classic" to "1.6.10",
+        "ch.qos.logback:logback-core" to "1.6.10",
         "com.google.guava:guava" to "33.8.0-jre",
         "org.apache.commons:commons-lang3" to "3.22.0",
         "org.apache.httpcomponents:httpclient" to "4.5.14",
@@ -46,13 +54,14 @@ val dependencyVersions =
         "com.github.ajalt.colormath:colormath-jvm" to "3.7.1",
         "com.google.code.findbugs:jsr305" to "3.0.2",
         "com.google.code.gson:gson" to "2.15.0",
-        "com.google.errorprone:error_prone_annotations" to "2.53.0",
+        "com.google.errorprone:error_prone_annotations" to "2.54.0",
         "com.google.jimfs:jimfs" to "1.3.2",
         "commons-codec:commons-codec" to "1.23.0",
         "commons-io:commons-io" to "2.22.0",
         "commons-logging:commons-logging" to "1.4.0",
-        "io.opentelemetry:opentelemetry-api" to "1.68.0",
-        "io.opentelemetry:opentelemetry-context" to "1.68.0",
+        "io.opentelemetry:opentelemetry-api" to "1.69.1",
+        "io.opentelemetry:opentelemetry-common" to "1.69.1",
+        "io.opentelemetry:opentelemetry-context" to "1.69.1",
         "net.java.dev.jna:jna" to "5.19.1",
         "net.java.dev.jna:jna-platform" to "5.19.1",
         "org.apache.commons:commons-compress" to "1.28.0",
@@ -74,7 +83,7 @@ gradle.beforeProject {
         rootProject.name in setOf("reallyme-cose-android", "reallyme-cose-android-consumer")
     val reviewedDependencies =
         if (androidBuild) {
-            dependencyVersions + ("org.jetbrains.kotlin:kotlin-gradle-plugin" to "2.4.21")
+            dependencyVersions + ("org.jetbrains.kotlin:kotlin-gradle-plugin" to "2.5.0")
         } else {
             dependencyVersions
         }
@@ -82,7 +91,7 @@ gradle.beforeProject {
         Action<org.gradle.api.artifacts.Configuration> {
             resolutionStrategy.dependencySubstitution {
                 // The maintained fork supplies the same Java API and fixes security defects in the archived artifact.
-                substitute(module("org.lz4:lz4-java")).using(module("at.yawk.lz4:lz4-java:1.15.0"))
+                substitute(module("org.lz4:lz4-java")).using(module("at.yawk.lz4:lz4-java:1.16.0"))
             }
             resolutionStrategy.eachDependency {
                 val selected =
