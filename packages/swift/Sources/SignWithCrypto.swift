@@ -13,8 +13,8 @@ extension CoseSign1 {
     public static func signWithCrypto(
         payload: Data, externalAAD: Data = Data(), publicKey: Data, keyID: Data, secretKey: Data,
         algorithm: CoseSign1Algorithm = .es256, options: CoseSign1Options = CoseSign1Options()
-    ) throws(CoseError) -> Data {
-        guard secretKey.count == signingSecretBytes else { throw .invalidParameter }
+    ) throws(CoseErrorReason) -> Data {
+        guard secretKey.count == signingSecretBytes else { throw .commonInvalidParameter }
         let prepared = try prepare(
             payload: payload, externalAAD: externalAAD, publicKey: publicKey,
             keyID: keyID, algorithm: algorithm, options: options)
@@ -26,7 +26,7 @@ extension CoseSign1 {
         do {
             signature = try ReallyMeCrypto().sign(algorithm.cryptoAlgorithm, message: message, secretKey: key)
         } catch .invalidInput {
-            throw .invalidParameter
+            throw .commonInvalidParameter
         } catch {
             throw .providerUnavailable
         }

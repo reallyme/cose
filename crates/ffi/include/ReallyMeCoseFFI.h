@@ -18,9 +18,10 @@ typedef rm_cose_receipt (*rm_cose_signer)(void *, rm_cose_input, rm_cose_output)
 int32_t rm_cose_abi_version(void);
 /* Returns the positive signature registration or a negative CoseErrorReason. */
 int32_t rm_cose_public_key_registration(rm_cose_input input);
-/* Private split Sign1 transport. Packet and output must be disjoint. */
-rm_cose_receipt rm_cose_sign1_external(int32_t phase, int32_t algorithm, uint32_t flags,
-    rm_cose_input packet, rm_cose_output output);
+/* CoseOperationRequest in, CoseOperationResult out. Disjoint buffers only.
+ * The additional verification restrictions are local to this adapter. */
+rm_cose_receipt rm_cose_sign1_protobuf(bool require_untagged, bool require_low_s,
+    rm_cose_input request, rm_cose_output output);
 size_t rm_cose_sign1_max_payload(int32_t algorithm);
 size_t rm_cose_sign1_max_aad(void);
 size_t rm_cose_sign1_max_envelope(void);

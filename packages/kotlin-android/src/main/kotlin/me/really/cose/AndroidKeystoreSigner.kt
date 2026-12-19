@@ -41,7 +41,7 @@ public class AndroidKeystoreSigner private constructor(
             try {
                 ReallyMeP256Ecdsa.normalizeDerSignatureLowS(signature)
             } catch (_: ReallyMeCryptoException) {
-                throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
+                throw CoseException(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING)
             } finally {
                 signature.fill(0)
             }

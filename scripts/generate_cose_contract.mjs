@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { createHash } from "node:crypto";
+import { errorPaths, mobileErrors } from "./generate_mobile_errors.mjs";
 import {spawnSync} from "node:child_process";
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {sdkPaths,sign1Models} from "./generate_sdk_sign1.mjs";
+import {statSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -11,7 +14,11 @@ import {generateErrorAliases,nativeContractFiles} from "./generate_native_record
 import {nativeAdapterBindings} from "./native_adapter_bindings.mjs";
 import {equalityExtensions} from "./schema_contract.mjs";
 
+const inventoryPath = "gen/projections/cose.json";
 export const generatedPaths = [
+  inventoryPath,
+  ...errorPaths,
+  ...sdkPaths,
   "crates/proto/src/generated", "crates/proto/src/contract_extensions.rs",
   "crates/cose/src/generated_contract",
 ];
@@ -35,8 +42,34 @@ export function checkGeneratorVersions(root) {
 
 export function filesUnder(root,path) {
   if(!existsSync(join(root,path))) return [];
+  if(statSync(join(root,path)).isFile()) return [path];
   return readdirSync(join(root,path),{withFileTypes:true}).flatMap(entry=>
     entry.isDirectory()?filesUnder(root,join(path,entry.name)):[join(path,entry.name)]);
+}
+
+// Only staged, freshly generated files enter the inventory. The policy job
+// can check drift without executing a generator from the candidate branch.
+function writeProjectionInventory(root) {
+  const scripts = [
+    "generate_cose_contract", "generate_mobile_errors", "generate_native_projections",
+    "generate_native_records", "generate_sdk_sign1", "native_adapter_bindings",
+    "schema_contract", "release-readiness/operation-contract-routing",
+  ].map(name => "scripts/" + name + ".mjs");
+  const inputs = [
+    "buf.yaml", "buf.gen.yaml", "rust-toolchain.toml", ...scripts,
+    ...filesUnder(root, "crates/proto/proto").filter(path => path.endsWith(".proto")),
+  ];
+  const outputs = [
+    ...sdkPaths, ...errorPaths, "crates/proto/src/contract_extensions.rs",
+    ...filesUnder(root, "crates/cose/src/generated_contract"),
+  ];
+  const entries = paths => paths.sort().map(path => {
+    const source = path.startsWith("scripts/") ? new URL("../" + path, import.meta.url) : join(root, path);
+    return [path, createHash("sha256").update(readFileSync(source)).digest("hex")];
+  });
+  const data = { version: 1, inputs: entries(inputs), outputs: entries(outputs) };
+  mkdirSync(dirname(join(root, inventoryPath)), { recursive: true });
+  writeFileSync(join(root, inventoryPath), JSON.stringify(data, null, 2) + "\n");
 }
 
 function generateInPlace(root) {
@@ -56,6 +89,9 @@ ${generateErrorAliases(schema).proto}
 ${equalityExtensions(schema)}
 `;
   const files=nativeContractFiles(root,schema);
+  const descriptor=JSON.parse(run("buf",["build","--as-file-descriptor-set","--exclude-imports","--exclude-source-info","-o","-#format=json"],root));
+  for(const [path,source] of mobileErrors(schema)) files.set(join(root,path),source);
+  for(const [path,source] of sign1Models(descriptor)) files.set(join(root,path),source);
   for(const adapter of nativeAdapterBindings(schema)) {
     const source=join(root,"crates/proto/src/generated/buffa",adapter.file);
     const bytes=readFileSync(source);
@@ -67,6 +103,7 @@ ${equalityExtensions(schema)}
   for(const [path,source] of files) {mkdirSync(dirname(path),{recursive:true});writeFileSync(path,source);}
   const rust=generatedPaths.flatMap(path=>path.endsWith(".rs")?[path]:filesUnder(root,path)).filter(path=>path.endsWith(".rs"));
   run("rustfmt",["--edition","2021","--config","skip_children=true",...rust],root);
+  writeProjectionInventory(root);
 }
 
 function inStaging(root,callback) {

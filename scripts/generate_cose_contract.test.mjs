@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -36,6 +37,23 @@ test("native generation is repeatable and freshness cannot repair its evidence",
   writeFileSync(join(root,path),changed);
   assert.throws(()=>checkFreshness(root),/stale generated contract/u);
   assert.equal(readFileSync(join(root,path),"utf8"),changed);
+}));
+
+test("a matching inventory digest cannot authorize a modified SDK projection",()=>fixture(root=>{
+  generate(root);
+  const inventory=join(root,"gen/projections/cose.json");
+  const data=JSON.parse(readFileSync(inventory,"utf8"));
+  const entry=data.outputs.find(([path])=>path.endsWith("/Sign1Contract.swift"));
+  assert.ok(entry);
+  const target=join(root,entry[0]);
+  const changed=readFileSync(target,"utf8")+"\n// stale output\n";
+  writeFileSync(target,changed);
+  entry[1]=createHash("sha256").update(changed).digest("hex");
+  const altered=JSON.stringify(data,null,2)+"\n";
+  writeFileSync(inventory,altered);
+  assert.throws(()=>checkFreshness(root),/stale generated contract/u);
+  assert.equal(readFileSync(inventory,"utf8"),altered);
+  assert.equal(readFileSync(target,"utf8"),changed);
 }));
 
 test("native selectors fail closed for incomplete cleanup and shadowed JSON policy",()=>fixture(root=>{

@@ -48,19 +48,31 @@ internal fun main(args: Array<String>) {
         check(prepared.bytesToSign.contentEquals(fixture.getValue("sig_structure")))
         check(prepared.finish(fixture.getValue("high_s_signature_der")).contentEquals(envelope))
     }
-    expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.verify(fixture.getValue("tampered_envelope"), key, kid) }
+    expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) {
+        CoseSign1.verify(fixture.getValue("tampered_envelope"), key, kid)
+    }
     check(CoseSign1.verify(envelope, key, kid).contentEquals(payload))
-    expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.verify(highS, key, kid) }
-    expect(CoseErrorReason.INVALID_FORMAT) { CoseSign1.verify(tagged, key, kid) }
+    expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verify(highS, key, kid) }
+    expect(CoseErrorReason.COMMON_INVALID_FORMAT) { CoseSign1.verify(tagged, key, kid) }
     check(CoseSign1.verify(highS, key, kid, requireLowS = false).contentEquals(payload))
     check(CoseSign1.verify(tagged, key, kid, requireUntagged = false).contentEquals(payload))
+    expect(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED) {
+        CoseSign1.prepare(payload, kid, key, options = CoseSign1Options(x5chain = List(9) { ByteArray(1) }))
+    }
+    expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verifyWithMetadata(highS, key, kid) }
+    expect(CoseErrorReason.COMMON_INVALID_FORMAT) { CoseSign1.verifyWithMetadata(tagged, key, kid) }
+    check(CoseSign1.verifyWithMetadata(envelope, key, kid).payload.contentEquals(payload))
+    expect(CoseErrorReason.COMMON_INVALID_FORMAT) {
+        val malformed = CoseSign1Type.MediaType("text/\uD800")
+        CoseSign1.prepare(payload, kid, key, options = CoseSign1Options(type = malformed))
+    }
     val invalidSigner =
         object : CoseES256Signer {
             override val publicKeyX963 = key
 
             override fun sign(message: ByteArray): ByteArray = byteArrayOf(0x30, 0)
         }
-    expect(CoseErrorReason.INVALID_SIGNATURE_ENCODING) { CoseSign1.sign(payload, kid, invalidSigner) }
+    expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) { CoseSign1.sign(payload, kid, invalidSigner) }
 
     val pair =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
@@ -83,7 +95,7 @@ internal fun main(args: Array<String>) {
         val aad = byteArrayOf(length.toByte())
         val signed = CoseSign1.sign(content, kid, jcaSigner, aad)
         check(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid, aad).contentEquals(content))
-        expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid) }
+        expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid) }
     }
     val type = CoseSign1Type.ContentFormat(61u)
     val chain = listOf(byteArrayOf(0x30, 0, 1), byteArrayOf(0x30, 0, 2))
@@ -101,7 +113,7 @@ internal fun main(args: Array<String>) {
     try {
         val signed = CoseSign1.signWithCrypto(payload, kid, jcaSigner.publicKeyX963, secret)
         check(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid).contentEquals(payload))
-        expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.signWithCrypto(payload, kid, key, secret) }
+        expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.signWithCrypto(payload, kid, key, secret) }
         expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { CoseSign1.signWithCrypto(payload, kid, key, ByteArray(0)) }
     } finally {
         secret.fill(0)
@@ -153,21 +165,23 @@ private fun withMLDSAVectors(fixture: String) {
                 override fun sign(message: ByteArray): ByteArray =
                     field("cose_sign1_hex", "tampered-signature").takeLast(signatureBytes).toByteArray()
             }
-        expect(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.signMLDSA(payload, kid, algorithm, wrongSigner) }
+        expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.signMLDSA(payload, kid, algorithm, wrongSigner) }
         CoseSign1.prepare(payload, kid, key, registration).use { prepared ->
             check(prepared.finish(signature).contentEquals(envelope))
-            expect(CoseErrorReason.INVALID_SIGNATURE_ENCODING) { prepared.finish(signature.copyOf(signature.size - 1)) }
-            expect(CoseErrorReason.INVALID_SIGNATURE_ENCODING) { prepared.finish(signature + byteArrayOf(1)) }
+            expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) {
+                prepared.finish(signature.copyOf(signature.size - 1))
+            }
+            expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) { prepared.finish(signature + byteArrayOf(1)) }
         }
         for ((suffix, reason) in listOf(
-            "tampered-signature" to CoseErrorReason.INVALID_SIGNATURE,
-            "wrong-payload" to CoseErrorReason.INVALID_SIGNATURE,
-            "truncated-signature" to CoseErrorReason.INVALID_SIGNATURE_ENCODING,
-            "extended-signature" to CoseErrorReason.INVALID_SIGNATURE_ENCODING,
+            "tampered-signature" to CoseErrorReason.SIGN1_INVALID_SIGNATURE,
+            "wrong-payload" to CoseErrorReason.SIGN1_INVALID_SIGNATURE,
+            "truncated-signature" to CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING,
+            "extended-signature" to CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING,
         )) {
             expect(reason) { CoseSign1.verifyMLDSA(field("cose_sign1_hex", suffix), key, kid, algorithm) }
         }
-        expect(CoseErrorReason.INVALID_SIGNATURE) {
+        expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) {
             CoseSign1.verifyMLDSA(envelope, key, kid, algorithm, externalAad = byteArrayOf(1))
         }
     }

@@ -3,7 +3,7 @@
 
 #![allow(unsafe_code)]
 
-use crate::sign1::{self, Bytes, VerifyPolicy, MAX_AAD, MAX_ENVELOPE, MAX_KID};
+use crate::sign1::{self, Bytes, VerificationChecks, MAX_AAD, MAX_ENVELOPE, MAX_KID};
 use crate::suite::{Suite, KEY_ID_BYTES, MAX_ES256_DER_BYTES};
 use buffa::Enumeration;
 use jni::objects::{JByteArray, JObject, JValue};
@@ -21,23 +21,26 @@ pub extern "system" fn Java_me_really_cose_NativeBridge_abiVersionNative(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_me_really_cose_NativeBridge_externalNative<'local>(
+pub extern "system" fn Java_me_really_cose_NativeBridge_sign1ProtobufNative<'local>(
     env: EnvUnowned<'local>,
     _receiver: JObject<'local>,
-    phase: jint,
-    algorithm: jint,
-    flags: jint,
-    packet: JByteArray<'local>,
+    require_untagged: jboolean,
+    require_low_s: jboolean,
+    request: JByteArray<'local>,
     output: JByteArray<'local>,
 ) -> jint {
     boundary(env, |env| {
-        let suite = Suite::from_wire(algorithm)?;
-        let flags = u32::try_from(flags).map_err(|_| Reason::CommonInvalidParameter)?;
-        let bound = crate::external::PACKET_LIMIT;
+        let bound = crate::external::MESSAGE_LIMIT;
         let capacity = array_len(env, &output, bound)?;
-        reject_alias(env, &packet, &output)?;
-        let packet = read(env, &packet, bound)?;
-        let result = crate::external::run(phase, suite, flags, &packet)?;
+        reject_alias(env, &request, &output)?;
+        let request = read(env, &request, bound)?;
+        let result = crate::external::run(
+            &request,
+            VerificationChecks {
+                require_untagged,
+                require_low_s,
+            },
+        )?;
         write(env, &output, capacity, &result)
     })
 }
@@ -120,7 +123,7 @@ pub extern "system" fn Java_me_really_cose_NativeBridge_verifyNative<'local>(
         let verified = sign1::verify(
             suite,
             input.borrow(),
-            VerifyPolicy {
+            VerificationChecks {
                 require_untagged,
                 require_low_s,
             },

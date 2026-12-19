@@ -3,7 +3,7 @@
 
 #![allow(unsafe_code)]
 
-use crate::sign1::{self, Bytes, VerifyPolicy, MAX_AAD, MAX_ENVELOPE, MAX_KID};
+use crate::sign1::{self, Bytes, VerificationChecks, MAX_AAD, MAX_ENVELOPE, MAX_KID};
 use crate::suite::{Suite, KEY_ID_BYTES, MAX_ES256_DER_BYTES};
 use buffa::Enumeration;
 use core::ffi::c_void;
@@ -31,7 +31,7 @@ pub struct Receipt {
 }
 
 type Callback = unsafe extern "C" fn(*mut c_void, Input, Output) -> Receipt;
-const ABI_VERSION: i32 = 5;
+const ABI_VERSION: i32 = 6;
 
 #[no_mangle]
 pub extern "C" fn rm_cose_abi_version() -> i32 {
@@ -41,23 +41,27 @@ pub extern "C" fn rm_cose_abi_version() -> i32 {
 /// Execute a split-signing or metadata-verification operation.
 ///
 /// # Safety
-/// The caller owns the immutable packet and exclusive output for the entire
+/// The caller owns the immutable request and exclusive output for the entire
 /// call. Both ranges must be valid and disjoint. No pointers are retained.
 #[no_mangle]
-pub unsafe extern "C" fn rm_cose_sign1_external(
-    phase: i32,
-    algorithm: i32,
-    flags: u32,
-    packet: Input,
+pub unsafe extern "C" fn rm_cose_sign1_protobuf(
+    require_untagged: bool,
+    require_low_s: bool,
+    request: Input,
     output: Output,
 ) -> Receipt {
     guard(|| {
-        let suite = Suite::from_wire(algorithm)?;
-        let bound = crate::external::PACKET_LIMIT;
+        let bound = crate::external::MESSAGE_LIMIT;
         let output_range = checked_range(output.data.addr(), output.capacity, bound)?;
-        check_disjoint(packet, bound, &output_range)?;
-        // SAFETY: The caller keeps the validated packet readable and immutable.
-        let result = crate::external::run(phase, suite, flags, unsafe { read(packet) })?;
+        check_disjoint(request, bound, &output_range)?;
+        // SAFETY: The caller keeps the validated request readable and immutable.
+        let result = crate::external::run(
+            unsafe { read(request) },
+            VerificationChecks {
+                require_untagged,
+                require_low_s,
+            },
+        )?;
         // SAFETY: The exclusive checked output cannot overlap the owned result.
         unsafe { write_output(output, &result) }
     })
@@ -165,7 +169,7 @@ pub unsafe extern "C" fn rm_cose_sign1_verify(
         let payload = sign1::verify(
             suite,
             bytes,
-            VerifyPolicy {
+            VerificationChecks {
                 require_untagged,
                 require_low_s,
             },

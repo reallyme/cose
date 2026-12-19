@@ -99,7 +99,7 @@ assertSwiftSourcePolicy({
   generatedPrefixes: ["packages/swift/Sources/Generated/cose.pb.swift"],
   auditedConcurrencyBridges: [{
     path: "packages/swift/Sources/SecureEnclaveSigner.swift",
-    digest: "0c46d41d570c2d03508ab4f3187e07e44451529c01d0bcacba4f488c6eacb4bd",
+    digest: "1bc79196efae476e1f8af464c17c1c96d55f6ec3c2f08ee7bbe7965e20592dc9",
     reason: "Security.framework exposes SecKey without Sendable. The private adapter retains the handle and serializes every signing call through its lock.",
     tokens: ["@unchecked Sendable"],
   }],
@@ -1128,7 +1128,7 @@ assertCargoMetadataPolicy({
 
 const validationCommands = [
   ["node", ["--test", "scripts/publish_crates_in_order.test.mjs"]],
-  ["node", ["--test", "scripts/generate_cose_contract.test.mjs"]],
+  ["node", ["--test", "scripts/generate_cose_contract.test.mjs", "scripts/generate_sdk_sign1.test.mjs"]],
   ["node", ["--test", "scripts/release-readiness/operation-contract-routing.test.mjs"]],
   ["node", ["--test", "scripts/check_operation_contract.test.mjs", "scripts/check_type_contract.test.mjs"]],
   ["node", ["--check", "scripts/run_pinned_release_readiness.mjs"]],

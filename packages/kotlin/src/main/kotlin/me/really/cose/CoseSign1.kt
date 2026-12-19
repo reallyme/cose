@@ -21,13 +21,6 @@ public interface CoseES256Signer {
     public fun sign(message: ByteArray): ByteArray
 }
 
-/** Exact COSE registrations for pure ML-DSA as defined in the protobuf contract. */
-public enum class CoseMLDSAAlgorithm(internal val selector: Int) {
-    ML_DSA_44(1000),
-    ML_DSA_65(1010),
-    ML_DSA_87(1020),
-}
-
 /** Sign the complete COSE Sig_structure using pure ML-DSA and an empty FIPS 204 context. */
 public interface CoseMLDSASigner {
     public val publicKey: ByteArray
@@ -39,7 +32,7 @@ public interface CoseMLDSASigner {
 
 public object CoseSign1 {
     private const val MAX_ENVELOPE_BYTES = 65_536
-    private const val ES256 = 201
+    private val ES256 = CoseSign1Algorithm.ES256.selector
     private const val KEY_ID_BYTES = 32
     private const val SIGNING_SECRET_BYTES = 32
 
@@ -112,28 +105,7 @@ public object CoseSign1 {
         algorithm: CoseSign1Algorithm = CoseSign1Algorithm.ES256,
         externalAad: ByteArray = ByteArray(0),
         options: CoseSign1Options = CoseSign1Options(),
-    ): CosePreparedSign1 {
-        val (typeFlag, typ) = options.type.encodeSign1Type()
-        val flags = typeFlag or (if (options.detached) 2 else 0) or (if (options.tagged) 1 else 0)
-        val chain = encodeSign1Fields(options.x5chain)
-        val packet =
-            try {
-                encodeSign1Fields(listOf(payload, externalAad, publicKey, keyId, typ, chain, ByteArray(0)))
-            } finally {
-                chain.fill(0)
-            }
-        try {
-            return CosePreparedSign1(
-                algorithm,
-                flags,
-                packet,
-                externalSign1(Sign1Phase.PREPARE, algorithm, flags, packet),
-            )
-        } catch (error: CoseException) {
-            packet.fill(0)
-            throw error
-        }
-    }
+    ): CosePreparedSign1 = prepareSign1(payload, keyId, publicKey, algorithm, externalAad, options)
 
     @JvmOverloads
     @Throws(CoseException::class)
@@ -227,34 +199,18 @@ public object CoseSign1 {
         expectedType: CoseSign1Type? = null,
         requireUntagged: Boolean = true,
         requireLowS: Boolean = true,
-    ): CoseVerifiedSign1 {
-        val (typeFlag, typ) = expectedType.encodeSign1Type()
-        val flags =
-            typeFlag or (if (detachedPayload != null) 2 else 0) or
-                (if (requireUntagged) 4 else 0) or (if (requireLowS) 8 else 0)
-        val packet =
-            encodeSign1Fields(
-                listOf(
-                    encoded,
-                    externalAad,
-                    publicKey,
-                    expectedKeyId,
-                    typ,
-                    ByteArray(0),
-                    detachedPayload ?: ByteArray(0),
-                ),
-            )
-        try {
-            val result = externalSign1(Sign1Phase.VERIFY, algorithm, flags, packet)
-            try {
-                return decodeSign1Result(result, detachedPayload != null)
-            } finally {
-                result.fill(0)
-            }
-        } finally {
-            packet.fill(0)
-        }
-    }
+    ): CoseVerifiedSign1 =
+        verifySign1(
+            encoded,
+            publicKey,
+            expectedKeyId,
+            algorithm,
+            detachedPayload,
+            externalAad,
+            expectedType,
+            requireUntagged,
+            requireLowS,
+        )
 
     private fun deriveKeyId(algorithm: Int, publicKey: ByteArray): ByteArray {
         NativeBridge.requireAvailable()
@@ -287,7 +243,7 @@ public object CoseSign1 {
         requireUntagged: Boolean,
         requireLowS: Boolean,
     ): ByteArray {
-        if (encoded.size > MAX_ENVELOPE_BYTES) throw CoseException(CoseErrorReason.RESOURCE_LIMIT)
+        if (encoded.size > MAX_ENVELOPE_BYTES) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
         NativeBridge.requireAvailable()
         return output(encoded.size) {
             NativeBridge
@@ -309,7 +265,7 @@ public object CoseSign1 {
         try {
             val count = operation(output)
             checkReceipt(count)
-            if (count > capacity) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
+            if (count > capacity) throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
             return output.copyOf(count)
         } finally {
             output.fill(0)
@@ -321,18 +277,10 @@ public object CoseSign1 {
     }
 }
 
-private val CoseMLDSAAlgorithm.mobileAlgorithm: CoseSign1Algorithm
-    get() =
-        when (this) {
-            CoseMLDSAAlgorithm.ML_DSA_44 -> CoseSign1Algorithm.ML_DSA_44
-            CoseMLDSAAlgorithm.ML_DSA_65 -> CoseSign1Algorithm.ML_DSA_65
-            CoseMLDSAAlgorithm.ML_DSA_87 -> CoseSign1Algorithm.ML_DSA_87
-        }
-
 internal object NativeBridge {
     private val loaded: Boolean by lazy {
         try {
-            loadNativeLibrary() && abiVersionNative() == 5
+            loadNativeLibrary() && abiVersionNative() == 6
         } catch (_: LinkageError) {
             false
         } catch (_: SecurityException) {
@@ -348,7 +296,12 @@ internal object NativeBridge {
 
     external fun publicKeyRegistrationNative(input: ByteArray): Int
 
-    external fun externalNative(phase: Int, algorithm: Int, flags: Int, packet: ByteArray, output: ByteArray): Int
+    external fun sign1ProtobufNative(
+        requireUntagged: Boolean,
+        requireLowS: Boolean,
+        request: ByteArray,
+        output: ByteArray,
+    ): Int
 
     external fun signCapacityNative(algorithm: Int, payloadLength: Int): Int
 
@@ -390,8 +343,10 @@ internal class NativeSigner(private val signMessage: (ByteArray) -> ByteArray) {
             }
         } catch (error: CoseException) {
             when (error.reason) {
-                CoseErrorReason.PROVIDER_UNAVAILABLE, CoseErrorReason.INVALID_SIGNATURE_ENCODING -> -error.reason.number
-                else -> -CoseErrorReason.BACKEND_FAILURE.number
+                CoseErrorReason.PROVIDER_UNAVAILABLE,
+                CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING,
+                -> -error.reason.number
+                else -> -CoseErrorReason.BACKEND_INTERNAL.number
             }
         } finally {
             message.fill(0)

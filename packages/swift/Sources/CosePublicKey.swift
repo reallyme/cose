@@ -10,12 +10,12 @@ public struct CosePublicKey: Equatable, Sendable {
     public let signatureRegistration: Int32
     private static let maxEncodedKey = 4096
 
-    public init(inspecting encoded: Data) throws(CoseError) {
-        guard encoded.count <= Self.maxEncodedKey else { throw .resourceLimit }
+    public init(inspecting encoded: Data) throws(CoseErrorReason) {
+        guard encoded.count <= Self.maxEncodedKey else { throw .commonResourceLimitExceeded }
         try checkABI()
         let registration = encoded.withUnsafeBytes { rm_cose_public_key_registration(input($0)) }
-        guard registration != 0, registration != Int32.min else { throw .backendFailure }
-        guard registration > 0 else { throw CoseError(reason: -registration) }
+        guard registration != 0, registration != Int32.min else { throw .backendInternal }
+        guard registration > 0 else { throw CoseErrorReason(rawValue: -registration) }
         signatureRegistration = registration
     }
 }

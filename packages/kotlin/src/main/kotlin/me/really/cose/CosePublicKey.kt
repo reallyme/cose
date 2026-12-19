@@ -15,7 +15,7 @@ public class CosePublicKey private constructor(public val signatureRegistration:
             if (encoded.size > MAX_ENCODED_KEY) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
             NativeBridge.requireAvailable()
             val result = NativeBridge.publicKeyRegistrationNative(encoded)
-            if (result == 0 || result == Int.MIN_VALUE) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
+            if (result == 0 || result == Int.MIN_VALUE) throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
             if (result < 0) throw CoseException(CoseErrorReason(-result))
             return CosePublicKey(result)
         }

@@ -19,7 +19,7 @@ public struct SecureEnclaveSigner: CoseES256Signer {
     private let key: Key
     public let publicKeyX963: Data
 
-    public init(key: SecKey) throws(CoseError) {
+    public init(key: SecKey) throws(CoseErrorReason) {
         let attributes = SecKeyCopyAttributes(key) as? [String: Any]
         guard attributes?[kSecAttrTokenID as String] as? String == kSecAttrTokenIDSecureEnclave as String,
             SecKeyIsAlgorithmSupported(key, .sign, .ecdsaSignatureMessageX962SHA256),
@@ -40,13 +40,13 @@ public struct SecureEnclaveSigner: CoseES256Signer {
 
     /// Adopts a signing handle issued by `ReallyMeP256SecureEnclaveEcdsa`.
     /// Crypto retains ownership of the enrolled key and its access control.
-    public init(cryptoKeyHandle: Data, authenticationPrompt: String? = nil) throws(CoseError) {
+    public init(cryptoKeyHandle: Data, authenticationPrompt: String? = nil) throws(CoseErrorReason) {
         let handle = try CryptoKeyHandle(cryptoKeyHandle, authenticationPrompt: authenticationPrompt)
         self.key = .crypto(handle)
         self.publicKeyX963 = handle.publicKeyX963
     }
 
-    public func sign(message: Data) throws(CoseError) -> Data {
+    public func sign(message: Data) throws(CoseErrorReason) -> Data {
         var der: Data
         switch key {
         case .crypto(let handle):
@@ -61,7 +61,7 @@ public struct SecureEnclaveSigner: CoseES256Signer {
         do {
             return Data(try ReallyMeP256EcdsaSignature.normalizeDerLowS(Array(der)))
         } catch {
-            throw .invalidSignatureEncoding
+            throw .sign1InvalidSignatureEncoding
         }
     }
 }
@@ -73,8 +73,8 @@ private final class CryptoKeyHandle: Sendable {
     private let authenticationPrompt: String?
     let publicKeyX963: Data
 
-    init(_ handle: Data, authenticationPrompt: String?) throws(CoseError) {
-        guard !handle.isEmpty, handle.count <= Self.maximumHandleBytes else { throw .invalidParameter }
+    init(_ handle: Data, authenticationPrompt: String?) throws(CoseErrorReason) {
+        guard !handle.isEmpty, handle.count <= Self.maximumHandleBytes else { throw .commonInvalidParameter }
         var bytes = Array(handle)
         do {
             let compressed = try ReallyMeP256SecureEnclaveEcdsa.derivePublicKey(privateKeyHandle: bytes)
@@ -93,7 +93,7 @@ private final class CryptoKeyHandle: Sendable {
         }
     }
 
-    func sign(_ message: Data) throws(CoseError) -> Data {
+    func sign(_ message: Data) throws(CoseErrorReason) -> Data {
         do {
             return try state.withLock { handle in
                 var signingInput = Array(message)

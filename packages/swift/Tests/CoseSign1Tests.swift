@@ -14,8 +14,8 @@ private struct FixtureSigner: CoseES256Signer {
     let expectedMessage: Data
     let der: Data
 
-    func sign(message: Data) throws(CoseError) -> Data {
-        guard message == expectedMessage else { throw .invalidParameter }
+    func sign(message: Data) throws(CoseErrorReason) -> Data {
+        guard message == expectedMessage else { throw .commonInvalidParameter }
         return der
     }
 }
@@ -25,8 +25,8 @@ private struct CryptoKitSigner: CoseES256Signer {
 
     var publicKeyX963: Data { key.publicKey.x963Representation }
 
-    func sign(message: Data) throws(CoseError) -> Data {
-        do { return try key.signature(for: message).derRepresentation } catch { throw .backendFailure }
+    func sign(message: Data) throws(CoseErrorReason) -> Data {
+        do { return try key.signature(for: message).derRepresentation } catch { throw .backendInternal }
     }
 }
 
@@ -34,7 +34,7 @@ private struct MLDSAFixtureSigner: CoseMLDSASigner {
     let publicKey: Data
     let signature: Data
 
-    func sign(message: Data) throws(CoseError) -> Data { signature }
+    func sign(message: Data) throws(CoseErrorReason) -> Data { signature }
 }
 
 private struct PQVectors: Decodable {
@@ -70,13 +70,21 @@ private func vectorURL(_ name: String) -> URL {
     #expect(encoded == expected)
     #expect(try CoseSign1.verify(encoded, publicKeyX963: key, expectedKeyID: kid) == payload)
     let tagged = try CoseSign1.sign(payload: payload, keyID: kid, tagged: true, using: signer)
+    #expect(throws: CoseErrorReason.commonInvalidFormat) {
+        try CoseSign1.verifyWithMetadata(tagged, publicKey: key, expectedKeyID: kid)
+    }
+    #expect(throws: CoseErrorReason.commonResourceLimitExceeded) {
+        try CoseSign1.prepare(
+            payload: payload, publicKey: key, keyID: kid,
+            options: CoseSign1Options(x5chain: Array(repeating: Data([1]), count: 9)))
+    }
     #expect(tagged == Data([0xd2]) + expected)
-    #expect(throws: CoseError.invalidFormat) {
+    #expect(throws: CoseErrorReason.commonInvalidFormat) {
         try CoseSign1.verify(tagged, publicKeyX963: key, expectedKeyID: kid)
     }
     #expect(try CoseSign1.verify(tagged, publicKeyX963: key, expectedKeyID: kid, requireUntagged: false) == payload)
     let highS = try field("high_s_envelope", in: fixture)
-    #expect(throws: CoseError.invalidSignature) {
+    #expect(throws: CoseErrorReason.sign1InvalidSignature) {
         try CoseSign1.verify(highS, publicKeyX963: key, expectedKeyID: kid)
     }
     #expect(try CoseSign1.verify(highS, publicKeyX963: key, expectedKeyID: kid, requireLowS: false) == payload)
@@ -87,7 +95,7 @@ private func vectorURL(_ name: String) -> URL {
     let prepared = try CoseSign1.prepare(payload: payload, publicKey: key, keyID: kid)
     #expect(prepared.bytesToSign == (try field("sig_structure", in: fixture)))
     #expect(try prepared.finish(field("high_s_signature_der", in: fixture)) == expected)
-    #expect(throws: CoseError.invalidSignature) {
+    #expect(throws: CoseErrorReason.sign1InvalidSignature) {
         try CoseSign1.verify(field("tampered_envelope", in: fixture), publicKeyX963: key, expectedKeyID: kid)
     }
 }
@@ -116,7 +124,7 @@ private func vectorURL(_ name: String) -> URL {
         let verified = try CoseSign1.verifyWithMetadata(
             restored, publicKey: publicKey, expectedKeyID: kid, algorithm: algorithm)
         #expect(verified.payload == payload)
-        #expect(throws: CoseError.invalidParameter) {
+        #expect(throws: CoseErrorReason.commonInvalidParameter) {
             try CoseSign1.signWithCrypto(
                 payload: payload, publicKey: publicKey, keyID: kid, secretKey: Data(), algorithm: algorithm)
         }
@@ -124,8 +132,8 @@ private func vectorURL(_ name: String) -> URL {
 }
 
 @Test func rejectsAnInvalidCryptoSecureEnclaveHandle() {
-    #expect(throws: CoseError.invalidParameter) { try SecureEnclaveSigner(cryptoKeyHandle: Data()) }
-    #expect(throws: CoseError.providerUnavailable) { try SecureEnclaveSigner(cryptoKeyHandle: Data([0])) }
+    #expect(throws: CoseErrorReason.commonInvalidParameter) { try SecureEnclaveSigner(cryptoKeyHandle: Data()) }
+    #expect(throws: CoseErrorReason.providerUnavailable) { try SecureEnclaveSigner(cryptoKeyHandle: Data([0])) }
 }
 
 @Test func mlDsaSign1AndKeyIDsMatchRustVectors() throws {
@@ -152,17 +160,17 @@ private func vectorURL(_ name: String) -> URL {
         let tampered = try #require(vectors.first { $0.id == "cose-sign1-ml-dsa-\(number)-tampered-signature" })
         let wrongSigner = try MLDSAFixtureSigner(
             publicKey: key, signature: Data(hexData(tampered.coseSign1Hex).suffix(signatureSize)))
-        #expect(throws: CoseError.invalidSignature) {
+        #expect(throws: CoseErrorReason.sign1InvalidSignature) {
             try CoseSign1.signMLDSA(payload: payload, keyID: kid, algorithm: algorithm, using: wrongSigner)
         }
-        #expect(throws: CoseError.invalidSignatureEncoding) { try prepared.finish(signature.dropLast()) }
-        #expect(throws: CoseError.invalidSignatureEncoding) { try prepared.finish(signature + Data([1])) }
+        #expect(throws: CoseErrorReason.sign1InvalidSignatureEncoding) { try prepared.finish(signature.dropLast()) }
+        #expect(throws: CoseErrorReason.sign1InvalidSignatureEncoding) { try prepared.finish(signature + Data([1])) }
         let prefix = "cose-sign1-ml-dsa-\(number)-"
         for (suffix, error) in [
-            ("tampered-signature", CoseError.invalidSignature),
-            ("wrong-payload", .invalidSignature),
-            ("truncated-signature", .invalidSignatureEncoding),
-            ("extended-signature", .invalidSignatureEncoding),
+            ("tampered-signature", CoseErrorReason.sign1InvalidSignature),
+            ("wrong-payload", .sign1InvalidSignature),
+            ("truncated-signature", .sign1InvalidSignatureEncoding),
+            ("extended-signature", .sign1InvalidSignatureEncoding),
         ] {
             let negative = try #require(vectors.first { $0.id == prefix + suffix })
             #expect(throws: error) {
@@ -170,7 +178,7 @@ private func vectorURL(_ name: String) -> URL {
                     hexData(negative.coseSign1Hex), publicKey: key, expectedKeyID: kid, algorithm: algorithm)
             }
         }
-        #expect(throws: CoseError.invalidSignature) {
+        #expect(throws: CoseErrorReason.sign1InvalidSignature) {
             try CoseSign1.verifyMLDSA(
                 envelope, externalAAD: Data([1]), publicKey: key, expectedKeyID: kid, algorithm: algorithm)
         }
@@ -190,14 +198,14 @@ private func vectorURL(_ name: String) -> URL {
         options: CoseSign1Options(detached: true, type: typ, x5chain: chain))
     let wrongKey = P256.Signing.PrivateKey()
     let wrongSignature = try wrongKey.signature(for: prepared.bytesToSign).derRepresentation
-    #expect(throws: CoseError.invalidSignature) { try prepared.finish(wrongSignature) }
+    #expect(throws: CoseErrorReason.sign1InvalidSignature) { try prepared.finish(wrongSignature) }
     let encoded = try prepared.finish(key.signature(for: prepared.bytesToSign).derRepresentation)
     let verified = try CoseSign1.verifyWithMetadata(
         encoded, detachedPayload: payload, externalAAD: aad, publicKey: point, expectedKeyID: kid, expectedType: typ)
     #expect(verified.type == typ)
     #expect(verified.payload == nil)
     #expect(verified.x5chain == chain)
-    #expect(throws: CoseError.invalidSignature) {
+    #expect(throws: CoseErrorReason.sign1InvalidSignature) {
         try CoseSign1.verifyWithMetadata(
             encoded, detachedPayload: Data([9]), externalAAD: aad, publicKey: point, expectedKeyID: kid,
             expectedType: typ)
@@ -248,7 +256,7 @@ func signsWithACryptoSecureEnclaveHandle() throws {
         kSecAttrKeySizeInBits: 256,
     ]
     let key = try #require(SecKeyCreateRandomKey(attributes as CFDictionary, nil))
-    #expect(throws: CoseError.providerUnavailable) { try SecureEnclaveSigner(key: key) }
+    #expect(throws: CoseErrorReason.providerUnavailable) { try SecureEnclaveSigner(key: key) }
 }
 
 @Test func verifiesCryptoKitOutputAndRejectsWrongContext() throws {
@@ -261,13 +269,13 @@ func signsWithACryptoSecureEnclaveHandle() throws {
             encoded, externalAAD: aad, publicKeyX963: signer.publicKeyX963,
             expectedKeyID: kid
         ).isEmpty)
-    #expect(throws: CoseError.self) {
+    #expect(throws: CoseErrorReason.self) {
         try CoseSign1.verify(encoded, publicKeyX963: signer.publicKeyX963, expectedKeyID: kid)
     }
-    #expect(throws: CoseError.resourceLimit) {
+    #expect(throws: CoseErrorReason.commonResourceLimitExceeded) {
         try CoseSign1.sign(payload: Data(count: 65_537), keyID: kid, using: signer)
     }
-    #expect(throws: CoseError.invalidParameter) {
+    #expect(throws: CoseErrorReason.commonInvalidParameter) {
         try CoseSign1.sign(payload: Data(), keyID: Data(), using: signer)
     }
 }
@@ -301,7 +309,7 @@ private func hexData(_ value: some StringProtocol) throws -> Data {
     #expect(try CosePublicKey(inspecting: encoded).signatureRegistration == 201)
     encoded[0] = 0xa6
     encoded.append(contentsOf: [1, 2])
-    #expect(throws: CoseError.self) { try CosePublicKey(inspecting: encoded) }
-    #expect(throws: CoseError.resourceLimit) { try CosePublicKey(inspecting: Data(count: 4097)) }
-    #expect(throws: CoseError.self) { try CosePublicKey(inspecting: Data()) }
+    #expect(throws: CoseErrorReason.self) { try CosePublicKey(inspecting: encoded) }
+    #expect(throws: CoseErrorReason.commonResourceLimitExceeded) { try CosePublicKey(inspecting: Data(count: 4097)) }
+    #expect(throws: CoseErrorReason.self) { try CosePublicKey(inspecting: Data()) }
 }

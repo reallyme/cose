@@ -116,28 +116,30 @@ class ConsumerTest : Instrumentation() {
             check(prepared.bytesToSign.contentEquals(fixture.getValue("sig_structure")))
             check(prepared.finish(fixture.getValue("signature_der")).contentEquals(encoded))
         }
-        expectRejection(CoseErrorReason.INVALID_SIGNATURE) {
+        expectRejection(CoseErrorReason.SIGN1_INVALID_SIGNATURE) {
             CoseSign1.verify(fixture.getValue("tampered_envelope"), signer.publicKeyX963, kid)
         }
         val tagged = CoseSign1.sign(payload, kid, signer, tagged = true)
         check(tagged.contentEquals(byteArrayOf(0xd2.toByte()) + encoded))
-        expectRejection(CoseErrorReason.INVALID_FORMAT) { CoseSign1.verify(tagged, signer.publicKeyX963, kid) }
+        expectRejection(CoseErrorReason.COMMON_INVALID_FORMAT) { CoseSign1.verify(tagged, signer.publicKeyX963, kid) }
         check(CoseSign1.verify(tagged, signer.publicKeyX963, kid, requireUntagged = false).contentEquals(payload))
         val highS = fixture.getValue("high_s_envelope")
-        expectRejection(CoseErrorReason.INVALID_SIGNATURE) { CoseSign1.verify(highS, signer.publicKeyX963, kid) }
+        expectRejection(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verify(highS, signer.publicKeyX963, kid) }
         check(CoseSign1.verify(highS, signer.publicKeyX963, kid, requireLowS = false).contentEquals(payload))
         expectRejection(CoseErrorReason(400)) { CoseSign1.verify(encoded, signer.publicKeyX963, byteArrayOf(9)) }
-        expectRejection(CoseErrorReason.RESOURCE_LIMIT) { CoseSign1.sign(ByteArray(65_537), kid, signer) }
+        expectRejection(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED) {
+            CoseSign1.sign(ByteArray(65_537), kid, signer)
+        }
         expectRejection(CoseErrorReason.PROVIDER_UNAVAILABLE) {
             AndroidKeystoreSigner.load("missing-${UUID.randomUUID()}", AndroidKeystoreSigner.Protection.STRONGBOX)
         }
-        expectRejection(CoseErrorReason.INVALID_SIGNATURE_ENCODING) {
+        expectRejection(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) {
             val invalid =
                 object : CoseES256Signer {
                     override val publicKeyX963: ByteArray get() = signer.publicKeyX963
 
                     override fun sign(message: ByteArray): ByteArray =
-                        throw CoseException(CoseErrorReason.INVALID_SIGNATURE_ENCODING)
+                        throw CoseException(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING)
                 }
             CoseSign1.sign(payload, kid, invalid)
         }
@@ -206,7 +208,7 @@ class ConsumerTest : Instrumentation() {
             CoseSign1.prepare(payload, kid, key, registration).use { prepared ->
                 val signature = envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
                 check(prepared.finish(signature).contentEquals(envelope))
-                expectRejection(CoseErrorReason.INVALID_SIGNATURE_ENCODING) {
+                expectRejection(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) {
                     prepared.finish(signature + byteArrayOf(1))
                 }
             }

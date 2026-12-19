@@ -30,7 +30,7 @@ const MAX_OPEN_CONTAINERS: usize = 33;
 const MAX_COLLECTION_ENTRIES: usize = 1_024;
 
 #[derive(Clone, Copy)]
-pub(crate) struct VerifyPolicy {
+pub(crate) struct VerificationChecks {
     pub(crate) require_untagged: bool,
     pub(crate) require_low_s: bool,
 }
@@ -122,7 +122,7 @@ pub(crate) fn sign(
 pub(crate) fn verify(
     suite: Suite,
     bytes: Bytes<'_>,
-    policy: VerifyPolicy,
+    policy: VerificationChecks,
 ) -> Result<Zeroizing<Vec<u8>>, CoseError> {
     bytes.validate(suite, MAX_ENVELOPE)?;
     let request = contract::CoseSign1VerifyRequest {
@@ -142,13 +142,7 @@ pub(crate) fn verify(
         operation: Some(Operation::Sign1Verify(Box::new(request))),
     }))? {
         ResultBranch::Sign1Verify(value) => {
-            check_received_profile(
-                bytes.content,
-                VerifyPolicy {
-                    require_low_s: policy.require_low_s && suite.is_es256(),
-                    ..policy
-                },
-            )?;
+            policy.check_received(suite, bytes.content)?;
             Ok(core::mem::take(&mut value.payload).into_zeroizing())
         }
         _ => Err(Reason::BackendInternal.into()),
@@ -164,50 +158,52 @@ pub(crate) fn normalize_der(signature: &[u8]) -> Result<Zeroizing<Vec<u8>>, Cose
         .map_err(|_| CoseError::InvalidSignatureEncoding)
 }
 
-pub(crate) fn check_received_profile(
-    encoded: &[u8],
-    policy: VerifyPolicy,
-) -> Result<(), CoseError> {
-    if !policy.require_untagged && !policy.require_low_s {
-        return Ok(());
-    }
-    // The shared verifier already authenticated this exact envelope and enforced
-    // its COSE structure. Borrow the original signature to check canonicality
-    // without re-encoding protected headers or returning an unauthenticated payload.
-    let limits = Limits::default()
-        .with_depth(MAX_OPEN_CONTAINERS)
-        .and_then(|limits| limits.with_entries(MAX_COLLECTION_ENTRIES))
-        .map_err(|_| CoseError::ResourceLimitExceeded)?;
-    let mut envelope = frame_exact(encoded, limits, LengthPolicy::DefiniteOnly)
-        .map_err(|_| CoseError::InvalidFormat)?;
-    if envelope.header().major_type() == MajorType::Tag {
-        if policy.require_untagged {
-            return Err(CoseError::InvalidFormat);
+impl VerificationChecks {
+    pub(crate) fn check_received(self, suite: Suite, encoded: &[u8]) -> Result<(), CoseError> {
+        // Only ES256 signatures have an S component. Keep both ABI paths from
+        // applying a P-256 encoding check to a different signature family.
+        let require_low_s = self.require_low_s && suite.is_es256();
+        if !self.require_untagged && !require_low_s {
+            return Ok(());
         }
-        envelope = envelope
-            .children()
-            .map_err(|_| CoseError::InvalidFormat)?
-            .next()
-            .ok_or(CoseError::InvalidFormat)?
+        // Inspect the received bytes without re-encoding protected headers.
+        // This profile check alone never authenticates a payload. Both adapters
+        // also require the generated verification operation to succeed.
+        let limits = Limits::default()
+            .with_depth(MAX_OPEN_CONTAINERS)
+            .and_then(|limits| limits.with_entries(MAX_COLLECTION_ENTRIES))
+            .map_err(|_| CoseError::ResourceLimitExceeded)?;
+        let mut envelope = frame_exact(encoded, limits, LengthPolicy::DefiniteOnly)
             .map_err(|_| CoseError::InvalidFormat)?;
-    }
-    if policy.require_low_s {
-        let signature = envelope
-            .children()
-            .map_err(|_| CoseError::InvalidFormat)?
-            .nth(SIGN1_SIGNATURE_INDEX)
-            .ok_or(CoseError::InvalidFormat)?
-            .and_then(|frame| frame.as_bytes())
-            .map_err(|_| CoseError::InvalidSignatureEncoding)?;
-        let canonical = Zeroizing::new(
-            normalize_p256_ecdsa_jose_low_s(signature)
-                .map_err(|_| CoseError::InvalidSignatureEncoding)?,
-        );
-        if signature != canonical.as_slice() {
-            return Err(CoseError::InvalidSignature);
+        if envelope.header().major_type() == MajorType::Tag {
+            if self.require_untagged {
+                return Err(CoseError::InvalidFormat);
+            }
+            envelope = envelope
+                .children()
+                .map_err(|_| CoseError::InvalidFormat)?
+                .next()
+                .ok_or(CoseError::InvalidFormat)?
+                .map_err(|_| CoseError::InvalidFormat)?;
         }
+        if require_low_s {
+            let signature = envelope
+                .children()
+                .map_err(|_| CoseError::InvalidFormat)?
+                .nth(SIGN1_SIGNATURE_INDEX)
+                .ok_or(CoseError::InvalidFormat)?
+                .and_then(|frame| frame.as_bytes())
+                .map_err(|_| CoseError::InvalidSignatureEncoding)?;
+            let canonical = Zeroizing::new(
+                normalize_p256_ecdsa_jose_low_s(signature)
+                    .map_err(|_| CoseError::InvalidSignatureEncoding)?,
+            );
+            if !reallyme_crypto::operations::constant_time::equal(signature, canonical.as_slice()) {
+                return Err(CoseError::InvalidSignature);
+            }
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 pub(crate) fn result_branch(

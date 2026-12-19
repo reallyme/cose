@@ -3,14 +3,20 @@
 
 #![allow(clippy::unwrap_used)]
 
-use crate::sign1::{self, Bytes, VerifyPolicy, MAX_AAD, MAX_KID};
+use crate::sign1::{self, Bytes, VerificationChecks, MAX_AAD, MAX_KID};
 use crate::suite::Suite;
+use buffa::{Message, MessageField};
+use reallyme_cose::api::contract::{
+    cose_operation_request::Operation, cose_operation_result::Result as Branch, CoseContentMode,
+    CoseOperationRequest, CoseOperationResult, CoseSign1FinishExternalRequest, CoseSign1Options,
+    CoseSign1PrepareExternalRequest, CoseX5ChainHeaderPlacement,
+};
 use reallyme_cose::{api::contract::CoseErrorReason as Reason, CoseError};
 use reallyme_crypto::{core::Algorithm, dispatch};
 use std::cell::Cell;
 use zeroize::Zeroizing;
 
-const STRICT: VerifyPolicy = VerifyPolicy {
+const STRICT: VerificationChecks = VerificationChecks {
     require_untagged: true,
     require_low_s: true,
 };
@@ -30,29 +36,69 @@ fn split_signing_matches_vector_and_rejects_a_signature_from_another_message() {
     let kid = fixture("kid");
     let payload = fixture("payload");
     let signature = fixture("high_s_signature_der");
-    let packet = |message: &[u8], extra: &[u8]| {
-        let mut frame = Zeroizing::new(Vec::new());
-        for field in [
-            message,
-            &[],
-            key.as_slice(),
-            kid.as_slice(),
-            &[],
-            &[],
-            extra,
-        ] {
-            frame.extend(u32::try_from(field.len()).unwrap().to_be_bytes());
-            frame.extend_from_slice(field);
-        }
-        frame
+    let prepare = |message: &[u8]| CoseSign1PrepareExternalRequest {
+        algorithm: Suite::ES256.registration().into(),
+        mode: CoseContentMode::Attached.into(),
+        payload: message.to_vec().into(),
+        kid: kid.clone().into(),
+        options: MessageField::some(CoseSign1Options {
+            x5chain_header_placement: CoseX5ChainHeaderPlacement::Protected.into(),
+            tag: false,
+            max_cose_sign1_bytes: 0,
+            x5chain: MessageField::default(),
+            protected_type: MessageField::default(),
+            limits: MessageField::default(),
+        }),
+        external_aad: Default::default(),
     };
-    let message = crate::external::run(0, Suite::ES256, 0, &packet(&payload, &[])).unwrap();
-    assert_eq!(*message, fixture("sig_structure"));
-    let envelope = crate::external::run(1, Suite::ES256, 0, &packet(&payload, &signature)).unwrap();
-    assert_eq!(*envelope, fixture("envelope"));
+    let finish = |message: &[u8]| {
+        Operation::Sign1FinishExternal(Box::new(CoseSign1FinishExternalRequest {
+            prepared: MessageField::some(prepare(message)),
+            signature: signature.clone().into(),
+            public_key: key.clone().into(),
+        }))
+    };
+    let request = |operation| {
+        Zeroizing::new(
+            CoseOperationRequest {
+                operation: Some(operation),
+            }
+            .encode_to_vec(),
+        )
+    };
+    let encoded = request(Operation::Sign1PrepareExternal(Box::new(prepare(&payload))));
+    let message = crate::external::run(&encoded, STRICT).unwrap();
+    let result = CoseOperationResult::decode_from_slice(&message).unwrap();
+    assert!(matches!(
+        result.result.as_ref(),
+        Some(Branch::Sign1PrepareExternal(value))
+            if value.signature_structure.as_slice() == fixture("sig_structure")
+    ));
+    let envelope = crate::external::run(&request(finish(&payload)), STRICT).unwrap();
+    let result = CoseOperationResult::decode_from_slice(&envelope).unwrap();
+    assert!(matches!(
+        result.result.as_ref(),
+        Some(Branch::Sign1FinishExternal(value))
+            if value.cose_sign1.as_slice() == fixture("envelope")
+    ));
     assert_eq!(
-        crate::external::run(1, Suite::ES256, 0, &packet(b"substituted", &signature)).unwrap_err(),
-        CoseError::InvalidSignature,
+        crate::external::run(&request(finish(b"substituted")), STRICT).unwrap_err(),
+        CoseError::InvalidSignature
+    );
+    let duplicate = [encoded.as_slice(), encoded.as_slice()].concat();
+    for malformed in [&duplicate[..], &encoded[..encoded.len() - 1], &[0x08, 1]] {
+        assert_eq!(
+            crate::external::run(malformed, STRICT).unwrap_err(),
+            CoseError::from(Reason::CommonMalformedProtobuf)
+        );
+    }
+    assert_eq!(
+        crate::external::run(&[], STRICT).unwrap_err(),
+        CoseError::from(Reason::CommonInvalidParameter)
+    );
+    assert_eq!(
+        crate::external::run(&vec![0; crate::external::MESSAGE_LIMIT + 1], STRICT).unwrap_err(),
+        CoseError::ResourceLimitExceeded
     );
     let signed = sign1::sign(
         Suite::ES256,
@@ -107,7 +153,7 @@ fn fixed_signature_matches_the_existing_es256_vector_byte_for_byte() {
                     public_key: &public_key,
                     kid: &kid
                 },
-                VerifyPolicy {
+                VerificationChecks {
                     require_untagged: !tag,
                     ..STRICT
                 }
@@ -189,7 +235,7 @@ fn verification_enforces_tag_and_low_s_independently() {
     assert_eq!(
         verify(
             &tagged,
-            VerifyPolicy {
+            VerificationChecks {
                 require_untagged: false,
                 ..STRICT
             }
@@ -200,7 +246,7 @@ fn verification_enforces_tag_and_low_s_independently() {
     assert_eq!(
         *verify(
             &high_s,
-            VerifyPolicy {
+            VerificationChecks {
                 require_low_s: false,
                 ..STRICT
             }
@@ -211,7 +257,7 @@ fn verification_enforces_tag_and_low_s_independently() {
     assert_eq!(
         *verify(
             &tagged,
-            VerifyPolicy {
+            VerificationChecks {
                 require_untagged: false,
                 require_low_s: false
             }
@@ -346,7 +392,7 @@ fn largest_mobile_payload_and_aad_round_trip_under_the_envelope_limit() {
             public_key: &public_key,
             kid: &kid,
         },
-        VerifyPolicy {
+        VerificationChecks {
             require_untagged: false,
             ..STRICT
         },

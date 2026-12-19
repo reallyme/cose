@@ -4,7 +4,7 @@
 // Generated from CoseErrorReason in cose.proto.
 
 /// A stable protobuf reason code. Unknown code values survive transport.
-public struct CoseErrorReason: RawRepresentable, Equatable, Sendable {
+public struct CoseErrorReason: RawRepresentable, Error, Equatable, Sendable {
     public let rawValue: Int32
 
     public init(rawValue: Int32) { self.rawValue = rawValue }
@@ -68,4 +68,19 @@ public enum CoseSign1Algorithm: Int32, Sendable {
     case mlDsa44 = 1000
     case mlDsa65 = 1010
     case mlDsa87 = 1020
+}
+
+/// Pure ML-DSA registrations accepted by the external signer.
+public enum CoseMLDSAAlgorithm: Int32, Sendable {
+    case mlDsa44 = 1000
+    case mlDsa65 = 1010
+    case mlDsa87 = 1020
+
+    var mobileAlgorithm: CoseSign1Algorithm {
+        switch self {
+        case .mlDsa44: .mlDsa44
+        case .mlDsa65: .mlDsa65
+        case .mlDsa87: .mlDsa87
+        }
+    }
 }

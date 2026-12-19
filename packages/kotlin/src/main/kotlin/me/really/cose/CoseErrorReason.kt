@@ -60,12 +60,6 @@ public value class CoseErrorReason(public val number: Int) {
         public val CONTAINER_CERTIFICATE_MISMATCH: CoseErrorReason = CoseErrorReason(910)
         public val CONTAINER_THUMBPRINT_LENGTH: CoseErrorReason = CoseErrorReason(912)
         public val CONTAINER_SIGNING_INPUT: CoseErrorReason = CoseErrorReason(915)
-
-        public val INVALID_FORMAT: CoseErrorReason = COMMON_INVALID_FORMAT
-        public val RESOURCE_LIMIT: CoseErrorReason = COMMON_RESOURCE_LIMIT_EXCEEDED
-        public val BACKEND_FAILURE: CoseErrorReason = BACKEND_INTERNAL
-        public val INVALID_SIGNATURE: CoseErrorReason = SIGN1_INVALID_SIGNATURE
-        public val INVALID_SIGNATURE_ENCODING: CoseErrorReason = SIGN1_INVALID_SIGNATURE_ENCODING
     }
 }
 
@@ -75,4 +69,14 @@ public enum class CoseSign1Algorithm(internal val selector: Int) {
     ML_DSA_44(1000),
     ML_DSA_65(1010),
     ML_DSA_87(1020),
+}
+
+/** Pure ML-DSA registrations accepted by the external signer. */
+public enum class CoseMLDSAAlgorithm(internal val mobileAlgorithm: CoseSign1Algorithm) {
+    ML_DSA_44(CoseSign1Algorithm.ML_DSA_44),
+    ML_DSA_65(CoseSign1Algorithm.ML_DSA_65),
+    ML_DSA_87(CoseSign1Algorithm.ML_DSA_87),
+    ;
+
+    internal val selector: Int get() = mobileAlgorithm.selector
 }

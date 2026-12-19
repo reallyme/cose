@@ -11,3 +11,8 @@
 -keepclassmembers class * implements me.really.cose.CoseMLDSASigner {
     byte[] sign(byte[]);
 }
+
+# The lite runtime resolves generated fields by name.
+-keepclassmembers class me.really.cose.internal.wire.Sign1Proto$* extends com.google.protobuf.GeneratedMessageLite {
+    <fields>;
+}

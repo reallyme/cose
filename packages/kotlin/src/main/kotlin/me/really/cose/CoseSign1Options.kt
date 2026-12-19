@@ -3,36 +3,22 @@
 
 package me.really.cose
 
-import java.nio.ByteBuffer
+import com.google.protobuf.ByteString
+import com.google.protobuf.InvalidProtocolBufferException
+import me.really.cose.internal.wire.Sign1Proto
+import me.really.cose.internal.wire.Sign1Proto.CoseContentMode
+import me.really.cose.internal.wire.Sign1Proto.CoseOperationRequest
+import me.really.cose.internal.wire.Sign1Proto.CoseOperationResult
+import me.really.cose.internal.wire.Sign1Proto.CoseX5ChainHeaderPlacement
 
-/** A protected RFC 9596 typ. */
-public sealed interface CoseSign1Type {
-    public data class MediaType(public val value: String) : CoseSign1Type
-
-    public data class ContentFormat(public val value: ULong) : CoseSign1Type
-}
-
-/** The certificate chain is leaf-first DER and goes in the protected header. */
-public class CoseSign1Options(
-    public val detached: Boolean = false,
-    public val tagged: Boolean = false,
-    public val type: CoseSign1Type? = null,
-    public val x5chain: List<ByteArray> = emptyList(),
-)
-
-public class CoseVerifiedSign1 internal constructor(
-    /** Null denotes detached content. A zero-length array denotes an empty attached payload. */
-    public val payload: ByteArray?,
-    public val type: CoseSign1Type?,
-    /** Signature-protected certificate bytes. Certificate trust belongs to the caller. */
-    public val x5chain: List<ByteArray>,
-)
+private const val MESSAGE_LIMIT = 204_800
+private const val CERTIFICATE_LIMIT = 8
+private const val MEDIA_TYPE_LIMIT = 256
 
 /** Holds an immutable signing snapshot until closed. Use with Kotlin's use block. */
 public class CosePreparedSign1 internal constructor(
-    private val algorithm: CoseSign1Algorithm,
-    private val flags: Int,
-    private val packet: ByteArray,
+    private val prepared: ByteArray,
+    private val publicKey: ByteArray,
     private val message: ByteArray,
 ) : AutoCloseable {
     private var closed = false
@@ -48,22 +34,31 @@ public class CosePreparedSign1 internal constructor(
     @Throws(CoseException::class)
     public fun finish(signature: ByteArray): ByteArray {
         checkOpen()
-        if (signature.size > PACKET_LIMIT - packet.size) throw CoseException(CoseErrorReason.RESOURCE_LIMIT)
-        val input = packet.copyOf(packet.size + signature.size)
-        try {
-            val writer = ByteBuffer.wrap(input)
-            writer.position(packet.size - Int.SIZE_BYTES)
-            writer.putInt(signature.size).put(signature)
-            return externalSign1(Sign1Phase.FINISH, algorithm, flags, input)
-        } finally {
-            input.fill(0)
+        checkBudget(listOf(prepared, publicKey, signature))
+        val snapshot =
+            try {
+                Sign1Proto.CoseSign1PrepareExternalRequest.parseFrom(prepared)
+            } catch (_: InvalidProtocolBufferException) {
+                throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+            }
+        val input =
+            Sign1Proto.CoseSign1FinishExternalRequest
+                .newBuilder()
+                .setPrepared(snapshot)
+                .setPublicKey(ByteString.copyFrom(publicKey))
+                .setSignature(ByteString.copyFrom(signature))
+        val result = externalSign1(CoseOperationRequest.newBuilder().setSign1FinishExternal(input).build())
+        if (!result.hasSign1FinishExternal() || result.sign1FinishExternal.coseSign1.isEmpty) {
+            throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
         }
+        return result.sign1FinishExternal.coseSign1.toByteArray()
     }
 
     @Synchronized
     override fun close() {
         if (closed) return
-        packet.fill(0)
+        prepared.fill(0)
+        publicKey.fill(0)
         message.fill(0)
         closed = true
     }
@@ -73,92 +68,164 @@ public class CosePreparedSign1 internal constructor(
     }
 }
 
-internal enum class Sign1Phase(val selector: Int) {
-    PREPARE(0),
-    FINISH(1),
-    VERIFY(2),
+internal fun prepareSign1(
+    payload: ByteArray,
+    keyId: ByteArray,
+    publicKey: ByteArray,
+    algorithm: CoseSign1Algorithm,
+    externalAad: ByteArray,
+    options: CoseSign1Options,
+): CosePreparedSign1 {
+    val chain = options.x5chain.take(CERTIFICATE_LIMIT + 1)
+    if (chain.size > CERTIFICATE_LIMIT) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
+    checkBudget(listOf(payload, keyId, publicKey, externalAad) + chain)
+    val headers =
+        Sign1Proto.CoseSign1Options
+            .newBuilder()
+            .setTag(options.tagged)
+            .setX5ChainHeaderPlacement(CoseX5ChainHeaderPlacement.COSE_X5_CHAIN_HEADER_PLACEMENT_PROTECTED)
+    if (chain.isNotEmpty()) {
+        headers
+            .setX5Chain(
+                Sign1Proto.CoseX5Chain.newBuilder().addAllCertificatesDer(chain.map { ByteString.copyFrom(it) }),
+            )
+    }
+    options.type?.let { headers.setProtectedType(it.toProto()) }
+    val input =
+        Sign1Proto.CoseSign1PrepareExternalRequest
+            .newBuilder()
+            .setAlgorithmValue(algorithm.selector)
+            .setMode(
+                if (options.detached) {
+                    CoseContentMode.COSE_CONTENT_MODE_DETACHED
+                } else {
+                    CoseContentMode.COSE_CONTENT_MODE_ATTACHED
+                },
+            ).setPayload(ByteString.copyFrom(payload))
+            .setKid(ByteString.copyFrom(keyId))
+            .setExternalAad(ByteString.copyFrom(externalAad))
+            .setOptions(headers)
+            .build()
+    // The prepare operation has no key field. Validate the snapshot before
+    // exposing bytes to the signer, then bind the same key at finish.
+    val enrolled = publicKey.copyOf()
+    try {
+        CoseSign1.deriveKeyId(algorithm, enrolled).fill(0)
+        val result = externalSign1(CoseOperationRequest.newBuilder().setSign1PrepareExternal(input).build())
+        if (!result.hasSign1PrepareExternal() || result.sign1PrepareExternal.signatureStructure.isEmpty) {
+            throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+        }
+        return CosePreparedSign1(
+            input.toByteArray(),
+            enrolled,
+            result.sign1PrepareExternal.signatureStructure.toByteArray(),
+        )
+    } catch (error: CoseException) {
+        enrolled.fill(0)
+        throw error
+    }
 }
 
-private const val PACKET_LIMIT = 3 * 65_536 + 8192
-private const val HAS_TYPE = 64
-private const val NUMERIC_TYPE = 32
-
-internal fun externalSign1(
-    phase: Sign1Phase,
+internal fun verifySign1(
+    encoded: ByteArray,
+    publicKey: ByteArray,
+    expectedKeyId: ByteArray,
     algorithm: CoseSign1Algorithm,
-    flags: Int,
-    packet: ByteArray,
-): ByteArray {
+    detachedPayload: ByteArray?,
+    externalAad: ByteArray,
+    expectedType: CoseSign1Type?,
+    requireUntagged: Boolean,
+    requireLowS: Boolean,
+): CoseVerifiedSign1 {
+    checkBudget(listOfNotNull(encoded, publicKey, expectedKeyId, detachedPayload, externalAad))
+    val input =
+        Sign1Proto.CoseSign1VerifyRequest
+            .newBuilder()
+            .setCoseSign1(ByteString.copyFrom(encoded))
+            .setExternalAad(ByteString.copyFrom(externalAad))
+            .setPublicKey(ByteString.copyFrom(publicKey))
+            .setExpectedKid(ByteString.copyFrom(expectedKeyId))
+            .setRequireKid(true)
+            .setPublicKeyAlgorithmValue(algorithm.selector)
+            .addAllowedAlgorithmsValue(algorithm.selector)
+    expectedType?.let { input.setExpectedType(it.toProto()) }
+    val profile = Sign1Proto.CoseSign1VerifyProfileRequest.newBuilder().setRequest(input)
+    if (detachedPayload != null) profile.setDetached(true).setDetachedPayload(ByteString.copyFrom(detachedPayload))
+    val request = CoseOperationRequest.newBuilder().setSign1VerifyExternal(profile).build()
+    val result = externalSign1(request, requireUntagged, requireLowS)
+    val value = result.sign1VerifyExternal
+    val placement =
+        if (value.hasX5Chain()) {
+            CoseX5ChainHeaderPlacement.COSE_X5_CHAIN_HEADER_PLACEMENT_PROTECTED
+        } else {
+            CoseX5ChainHeaderPlacement.COSE_X5_CHAIN_HEADER_PLACEMENT_UNSPECIFIED
+        }
+    if (!result.hasSign1VerifyExternal() || !value.hasVerified() ||
+        value.verified.exactSignatureAlgorithmValue != algorithm.selector ||
+        value.placement != placement || value.hasX5Chain() != (value.x5Chain.certificatesDerCount > 0)
+    ) {
+        throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+    }
+    val type = value.verified.protectedType
+    val actualType =
+        when {
+            !value.verified.hasProtectedType() -> null
+            type.hasMediaType() -> CoseSign1Type.MediaType(type.mediaType)
+            type.hasContentFormat() -> CoseSign1Type.ContentFormat(type.contentFormat.toULong())
+            else -> throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+        }
+    return CoseVerifiedSign1(
+        if (detachedPayload == null) value.verified.payload.toByteArray() else null,
+        actualType,
+        value.x5Chain.certificatesDerList.map { it.toByteArray() },
+    )
+}
+
+private fun checkBudget(fields: List<ByteArray>) {
+    var remaining = MESSAGE_LIMIT
+    for (field in fields) {
+        if (field.size > remaining) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
+        remaining -= field.size
+    }
+}
+
+private fun CoseSign1Type.toProto(): Sign1Proto.CoseType {
+    val type = Sign1Proto.CoseType.newBuilder()
+    when (this) {
+        is CoseSign1Type.ContentFormat -> type.setContentFormat(value.toLong())
+        is CoseSign1Type.MediaType -> {
+            if (value.length > MEDIA_TYPE_LIMIT) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
+            // Protobuf replaces unpaired surrogates during serialization.
+            // Never sign a different media type from the one supplied.
+            if (!Charsets.UTF_8.newEncoder().canEncode(value)) {
+                throw CoseException(CoseErrorReason.COMMON_INVALID_FORMAT)
+            }
+            val encoded = ByteString.copyFromUtf8(value)
+            if (encoded.size() > MEDIA_TYPE_LIMIT) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
+            type.setMediaTypeBytes(encoded)
+        }
+    }
+    return type.build()
+}
+
+private fun externalSign1(
+    request: CoseOperationRequest,
+    requireUntagged: Boolean = false,
+    requireLowS: Boolean = false,
+): CoseOperationResult {
+    if (request.serializedSize > MESSAGE_LIMIT) throw CoseException(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
     NativeBridge.requireAvailable()
-    val output = ByteArray(minOf(PACKET_LIMIT, packet.size + 8192))
+    val output = ByteArray(MESSAGE_LIMIT)
+    val encoded = request.toByteArray()
     try {
-        val size = NativeBridge.externalNative(phase.selector, algorithm.selector, flags, packet, output)
-        if (size < 0) throw CoseException(CoseErrorReason(-size))
-        if (size > output.size) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-        return output.copyOf(size)
+        val count = NativeBridge.sign1ProtobufNative(requireUntagged, requireLowS, encoded, output)
+        if (count < 0 && count != Int.MIN_VALUE) throw CoseException(CoseErrorReason(-count))
+        if (count !in 1..output.size) throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+        return CoseOperationResult.parser().parseFrom(output, 0, count)
+    } catch (_: InvalidProtocolBufferException) {
+        throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
     } finally {
+        encoded.fill(0)
         output.fill(0)
     }
-}
-
-internal fun encodeSign1Fields(fields: List<ByteArray>): ByteArray {
-    var size = 0
-    for (field in fields) {
-        if (field.size > PACKET_LIMIT - size - Int.SIZE_BYTES) throw CoseException(CoseErrorReason.RESOURCE_LIMIT)
-        size += Int.SIZE_BYTES + field.size
-    }
-    val output = ByteBuffer.allocate(size)
-    for (field in fields) output.putInt(field.size).put(field)
-    return output.array()
-}
-
-internal fun CoseSign1Type?.encodeSign1Type(): Pair<Int, ByteArray> =
-    when (this) {
-        is CoseSign1Type.MediaType -> HAS_TYPE to value.encodeToByteArray()
-        is CoseSign1Type.ContentFormat ->
-            (HAS_TYPE or NUMERIC_TYPE) to
-                ByteBuffer.allocate(Long.SIZE_BYTES).putLong(value.toLong()).array()
-        null -> 0 to ByteArray(0)
-    }
-
-internal fun decodeSign1Result(encoded: ByteArray, detached: Boolean): CoseVerifiedSign1 {
-    val source = ByteBuffer.wrap(encoded)
-    if (!source.hasRemaining()) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    val placement = source.get().toInt()
-    if (placement !in 0..1) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    val payload = source.readSign1Field()
-    if (!source.hasRemaining()) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    val type =
-        when (source.get().toInt()) {
-            0 -> {
-                null
-            }
-
-            1 -> {
-                CoseSign1Type.MediaType(source.readSign1Field().decodeToString())
-            }
-
-            2 -> {
-                val value = source.readSign1Field()
-                if (value.size != Long.SIZE_BYTES) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-                CoseSign1Type.ContentFormat(ByteBuffer.wrap(value).long.toULong())
-            }
-
-            else -> {
-                throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-            }
-        }
-    val chain =
-        buildList {
-            while (source.hasRemaining()) add(source.readSign1Field())
-        }
-    if ((placement == 0) != chain.isEmpty()) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    return CoseVerifiedSign1(if (detached) null else payload, type, chain)
-}
-
-private fun ByteBuffer.readSign1Field(): ByteArray {
-    if (remaining() < Int.SIZE_BYTES) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    val count = int
-    if (count < 0 || count > remaining()) throw CoseException(CoseErrorReason.BACKEND_FAILURE)
-    return ByteArray(count).also { get(it) }
 }
