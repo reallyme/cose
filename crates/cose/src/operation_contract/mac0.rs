@@ -78,20 +78,9 @@ pub(crate) fn verify(
             &owned
         }
         Some(CoseKeySource::Provider) if key_handle != 0 && request.key.is_empty() => {
-            let key = providers.mac_verifier(key_handle).map_err(|error| {
-                let reason = match error.reason() {
-                    crate::containers::ContainerErrorReason::Provider => {
-                        Reason::ProviderUnavailable
-                    }
-                    crate::containers::ContainerErrorReason::Algorithm => {
-                        Reason::UnsupportedAlgorithm
-                    }
-                    crate::containers::ContainerErrorReason::Key => Reason::KeyAlgorithmMismatch,
-                    crate::containers::ContainerErrorReason::Limit => Reason::ResourceLimitExceeded,
-                    _ => Reason::BackendFailure,
-                };
-                boundary_error_from_failure(reason.into())
-            })?;
+            let key = providers
+                .mac_verifier(key_handle)
+                .map_err(|error| boundary_error_from_failure(error.into()))?;
             if key.algorithm() != key_algorithm {
                 return Err(boundary_error_from_failure(
                     Reason::KeyAlgorithmMismatch.into(),

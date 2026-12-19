@@ -196,3 +196,50 @@ fn canonical_policy_has_one_allowlist_and_explicit_empty_denial() -> Result<(), 
     assert_eq!(output.payload, b"policy");
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn mac0_provider_registry_error_preserves_primitive_branch_and_reason() -> Result<(), CoseError> {
+    struct InvalidRegistry(wire::CoseProviderRegistry);
+    impl api::ProviderTransport for InvalidRegistry {
+        fn registry(&self) -> &wire::CoseProviderRegistry {
+            &self.0
+        }
+        fn call(
+            &self,
+            _request: wire::CoseProviderCallRequest,
+        ) -> wire::CoseProviderCallResponse {
+            wire::CoseProviderCallResponse::default()
+        }
+    }
+    let bad_cap = wire::CoseProviderCapability {
+        handle: 0,
+        kind: wire::CoseProviderKind::MacVerifier.into(),
+    };
+    let transport = InvalidRegistry(wire::CoseProviderRegistry {
+        capabilities: vec![bad_cap].into(),
+    });
+    let mut mac0 = wire::CoseMac0VerifyRequest::default();
+    mac0.profile = wire::CoseContainerProfile::IsoEdition2Dis.into();
+    mac0.key_source = wire::CoseKeySource::Provider.into();
+    mac0.key_algorithm = wire::CoseMacAlgorithm::Hmac256256.into();
+    mac0.allowed_algorithms = vec![wire::CoseMacAlgorithm::Hmac256256.into()].into();
+    mac0.capability = field(wire::CoseProviderCapability {
+        handle: 1,
+        kind: wire::CoseProviderKind::MacVerifier.into(),
+    });
+    let response = api::execute_with_provider_transport(
+        request(Operation::Mac0VerifyDetached(Box::new(mac0))),
+        &transport,
+    );
+    assert!(matches!(
+        response.outcome,
+        Some(wire::cose_operation_response_v2::Outcome::Error(ref err))
+            if matches!(
+                err.error,
+                Some(wire::cose_error::Error::Primitive(ref primitive))
+                    if primitive.reason == wire::CoseErrorReason::CommonInvalidParameter
+            )
+    ));
+    Ok(())
+}
