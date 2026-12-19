@@ -51,6 +51,17 @@ fn split_sign1_contract_checks_the_external_signature() -> Result<(), CoseError>
         return Err(CoseError::InvalidFormat);
     };
     assert_eq!(result.cose_sign1.as_slice(), fixture("envelope")?);
+    let high_s_response = codec_parity(Operation::Sign1FinishExternal(Box::new(
+        CoseSign1FinishExternalRequest {
+            prepared: MessageField::some(prepared.clone()),
+            public_key: fixture("public_key")?.into(),
+            signature: fixture("high_s_signature_der")?.into(),
+        },
+    )))?;
+    let Branch::Sign1FinishExternal(high_s_result) = &success(high_s_response) else {
+        return Err(CoseError::InvalidFormat);
+    };
+    assert_eq!(high_s_result.cose_sign1.as_slice(), fixture("envelope")?);
     prepared.payload = b"altered".to_vec().into();
     assert_eq!(
         reason(&finish(prepared)?),

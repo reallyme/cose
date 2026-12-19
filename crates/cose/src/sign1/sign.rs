@@ -142,9 +142,22 @@ pub(crate) fn finish_external(
     options: CoseSign1EncodeOptions,
 ) -> Result<Zeroizing<Vec<u8>>, CoseError> {
     let algorithm = algorithm.crypto_algorithm()?;
+    let normalized_der;
+    let verified_signature = if algorithm == Algorithm::P256 {
+        // Normalize external P-256 DER signatures to canonical low-S so Rust,
+        // WASM, and FFI lanes emit byte-identical non-malleable envelopes.
+        normalized_der = Zeroizing::new(
+            reallyme_crypto::operations::signature::normalize_p256_ecdsa_der_low_s(signature)
+                .map_err(|_| CoseError::InvalidSignatureEncoding)?,
+        );
+        normalized_der.as_slice()
+    } else {
+        signature
+    };
     // Own the converted signature before invoking the verifier so error paths wipe it.
-    cose.inner_mut().signature = cose_signature_from_backend(algorithm, signature.to_vec())?;
-    reallyme_crypto::dispatch::verify(algorithm, public_key, message, signature)
+    cose.inner_mut().signature =
+        cose_signature_from_backend(algorithm, verified_signature.to_vec())?;
+    reallyme_crypto::dispatch::verify(algorithm, public_key, message, verified_signature)
         .map_err(crate::error::signature_error_from_algorithm_error)?;
     cose.inner_mut().payload = attached_payload.map(<[u8]>::to_vec);
     encode_cose_sign1(core::mem::take(cose.inner_mut()), options)
