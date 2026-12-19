@@ -117,22 +117,34 @@ private fun loadBundledLibrary(): Boolean {
 
 private fun privateExtractionDirectory(): Path? {
     val root = Paths.get(System.getProperty("java.io.tmpdir") ?: return null).toRealPath()
-    val currentUser = System.getProperty("user.name") ?: return null
-    // Private contents are insufficient if another user can replace a path
-    // component before the JVM opens the library by absolute path.
-    for (path in generateSequence(root) { it.parent }) {
-        if (!Files.isDirectory(path, NOFOLLOW_LINKS)) return null
-        val owner = Files.getOwner(path, NOFOLLOW_LINKS).name
-        val mode = Files.getAttribute(path, "unix:mode", NOFOLLOW_LINKS) as? Int ?: return null
-        if ((owner != currentUser && owner != "root" && owner != "0") ||
-            ((mode and GROUP_OR_OTHER_WRITE) != 0 && (mode and STICKY) == 0)
-        ) {
-            return null
+    val directory =
+        Files.createTempDirectory(
+            root,
+            "reallyme-cose-native-",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+        )
+    var accepted = false
+    try {
+        // Derive the process UID from the kernel-owned temp directory so numeric-UID
+        // containers without an /etc/passwd entry still validate ancestor ownership.
+        val currentUid = Files.getAttribute(directory, "unix:uid", NOFOLLOW_LINKS) as? Int ?: return null
+        // Private contents are insufficient if another user can replace a path
+        // component before the JVM opens the library by absolute path.
+        for (path in generateSequence(root) { it.parent }) {
+            if (!Files.isDirectory(path, NOFOLLOW_LINKS)) return null
+            val ownerUid = Files.getAttribute(path, "unix:uid", NOFOLLOW_LINKS) as? Int ?: return null
+            val mode = Files.getAttribute(path, "unix:mode", NOFOLLOW_LINKS) as? Int ?: return null
+            if ((ownerUid != currentUid && ownerUid != 0) ||
+                ((mode and GROUP_OR_OTHER_WRITE) != 0 && (mode and STICKY) == 0)
+            ) {
+                return null
+            }
+        }
+        accepted = true
+        return directory
+    } finally {
+        if (!accepted) {
+            Files.deleteIfExists(directory)
         }
     }
-    return Files.createTempDirectory(
-        root,
-        "reallyme-cose-native-",
-        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
-    )
 }

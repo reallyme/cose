@@ -43,6 +43,10 @@ internal object Sign1Operations {
                         throw CoseException(CoseErrorReason.COMMON_INVALID_PARAMETER)
                     } catch (_: ReallyMeCryptoException) {
                         throw CoseException(CoseErrorReason.PROVIDER_UNAVAILABLE)
+                    } catch (_: LinkageError) {
+                        throw CoseException(CoseErrorReason.PROVIDER_UNAVAILABLE)
+                    } catch (_: SecurityException) {
+                        throw CoseException(CoseErrorReason.PROVIDER_UNAVAILABLE)
                     }
                 }
             } finally {
