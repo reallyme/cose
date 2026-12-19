@@ -966,7 +966,7 @@ for (const workflow of loadTrackedFiles().filter((file) => /^\.github\/workflows
     if (inputs.get("repository") !== "reallyme/release-readiness") {
       continue;
     }
-    assertWorkflowUsesStepPinnedTo(workflow, step.name, "actions/checkout");
+    assertWorkflowUsesStepPinnedTo(workflow, step.name, "actions/checkout", step.job);
     if (step.condition !== null ||
         inputs.get("ref") !== expectedReleaseReadinessRevision ||
         inputs.get("path") !== ".release-readiness" ||
