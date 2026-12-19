@@ -527,3 +527,39 @@ fn parsed_ec2_key_rejects_modified_y_with_unchanged_parity() {
         Err(CoseError::InvalidKeyMaterial)
     ));
 }
+
+#[test]
+fn policy_allowlist_replaces_primitive_expansion_when_narrowed_to_exact_es256() {
+    let keypair = gen_p256();
+    let es256 = cose_sign1_with_signature_algorithm(
+        CoseSignatureAlgorithm::Es256,
+        b"payload",
+        &keypair.private,
+        None,
+    )
+    .expect("ES256 must sign");
+    let esp256 = cose_sign1_with_signature_algorithm(
+        CoseSignatureAlgorithm::Esp256,
+        b"payload",
+        &keypair.private,
+        None,
+    )
+    .expect("ESP256 must sign");
+
+    let broad = CosePolicy::new()
+        .allow_algorithm(Algorithm::P256)
+        .expect("P-256 primitive allowlist must fit");
+    assert!(cose_verify1_with_policy(&es256, &broad, |_, _| Some(keypair.public.clone())).is_ok());
+    assert!(cose_verify1_with_policy(&esp256, &broad, |_, _| Some(keypair.public.clone())).is_ok());
+
+    let narrowed = broad
+        .with_allowed_cose_algorithms([CoseSignatureAlgorithm::Es256])
+        .expect("exact replacement must fit");
+    assert!(
+        cose_verify1_with_policy(&es256, &narrowed, |_, _| Some(keypair.public.clone())).is_ok()
+    );
+    assert_eq!(
+        cose_verify1_with_policy(&esp256, &narrowed, |_, _| Some(keypair.public.clone())).err(),
+        Some(CoseError::UnsupportedAlgorithm)
+    );
+}

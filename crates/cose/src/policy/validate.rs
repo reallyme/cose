@@ -135,8 +135,8 @@ impl CosePolicy {
         self.contract.require_kid = value;
         self
     }
-    /// Replace the allowlist with the exact registrations for these primitives.
-    /// An empty input denies all registrations.
+    /// Replace the single exact-registration allowlist with every registration
+    /// backed by these primitives. An empty input denies all registrations.
     ///
     /// # Errors
     /// Rejects unsupported primitives and expansions beyond the schema limit.
@@ -148,23 +148,40 @@ impl CosePolicy {
         self.contract.allow_any_algorithm = false;
         values.into_iter().try_fold(self, Self::allow_algorithm)
     }
-    /// Add every exact registration for one primitive.
+    /// Append every exact registration backed by one primitive to the single
+    /// allowlist (additive union).
+    ///
+    /// To restrict P-256 to one registration such as `Es256` without `Esp256`,
+    /// call [`Self::allow_cose_algorithm`] directly or replace the allowlist
+    /// with [`Self::with_allowed_cose_algorithms`].
     ///
     /// # Errors
     /// Rejects unsupported primitives and expansions beyond the schema limit.
     pub fn allow_algorithm(mut self, primitive: Algorithm) -> Result<Self, CoseError> {
-        let previous = self.contract.allowed_algorithms.len();
+        let count = CoseSignatureAlgorithm::ALL
+            .iter()
+            .filter(|algorithm| algorithm.crypto_algorithm() == Ok(primitive))
+            .count();
+        if count == 0 {
+            return Err(CoseError::UnsupportedAlgorithm);
+        }
+        if self
+            .contract
+            .allowed_algorithms
+            .len()
+            .checked_add(count)
+            .is_none_or(|total| total > MAX_ALLOWLIST_ENTRIES)
+        {
+            return Err(CoseError::ResourceLimitExceeded);
+        }
         for algorithm in CoseSignatureAlgorithm::ALL {
             if algorithm.crypto_algorithm() == Ok(primitive) {
                 self = self.allow_cose_algorithm(*algorithm)?;
             }
         }
-        if self.contract.allowed_algorithms.len() == previous {
-            return Err(CoseError::UnsupportedAlgorithm);
-        }
         Ok(self)
     }
-    /// Replace the exact-registration allowlist. Empty input denies all.
+    /// Replace the single exact-registration allowlist. Empty input denies all.
     ///
     /// # Errors
     /// Rejects more entries than the generated policy permits.
@@ -178,7 +195,10 @@ impl CosePolicy {
             .into_iter()
             .try_fold(self, Self::allow_cose_algorithm)
     }
-    /// Add one exact registration to the generated allowlist.
+    /// Append one exact registration to the single allowlist (additive union).
+    ///
+    /// This does not intersect with earlier [`Self::allow_algorithm`] calls;
+    /// use [`Self::with_allowed_cose_algorithms`] to replace an existing list.
     ///
     /// # Errors
     /// Rejects additions to a full list before growing its storage.
