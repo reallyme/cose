@@ -205,10 +205,7 @@ fn mac0_provider_registry_error_preserves_primitive_branch_and_reason() -> Resul
         fn registry(&self) -> &wire::CoseProviderRegistry {
             &self.0
         }
-        fn call(
-            &self,
-            _request: wire::CoseProviderCallRequest,
-        ) -> wire::CoseProviderCallResponse {
+        fn call(&self, _request: wire::CoseProviderCallRequest) -> wire::CoseProviderCallResponse {
             wire::CoseProviderCallResponse::default()
         }
     }

@@ -62,28 +62,31 @@ fn benchmark_operations(c: &mut Criterion) {
     assert_peak_allocation("sign1_verify_maximum", SIGN1_PEAK_ALLOCATION_LIMIT, || {
         verify_sign(&maximum_sign)
     });
+    let realistic_key_owner =
+        cose_key_from_slice(&realistic_key).unwrap_or_else(|error| benchmark_setup_failed(error));
+    let maximum_key_owner =
+        cose_key_from_slice(&maximum_key).unwrap_or_else(|error| benchmark_setup_failed(error));
     assert_peak_allocation(
         "cose_key_parse_realistic",
         KEY_PEAK_ALLOCATION_LIMIT,
-        || cose_key_from_slice(&realistic_key),
+        || {
+            cose_key_from_slice(&realistic_key)
+                .unwrap_or_else(|error| benchmark_setup_failed(error))
+        },
     );
     assert_peak_allocation(
         "cose_key_parse_maximum_profile",
         KEY_PEAK_ALLOCATION_LIMIT,
-        || cose_key_from_slice(&maximum_key),
+        || cose_key_from_slice(&maximum_key).unwrap_or_else(|error| benchmark_setup_failed(error)),
     );
-    let maximum_key_owner =
-        cose_key_from_slice(&maximum_key).unwrap_or_else(|error| benchmark_setup_failed(error));
     assert_peak_allocation("multikey_realistic", MULTIKEY_PEAK_ALLOCATION_LIMIT, || {
-        let key = cose_key_from_slice(&realistic_key)
-            .unwrap_or_else(|error| benchmark_setup_failed(error));
-        cose_key_to_multikey(&key)
+        cose_key_to_multikey(&realistic_key_owner)
+            .unwrap_or_else(|error| benchmark_setup_failed(error))
     });
-    assert_peak_allocation(
-        "multikey_maximum_profile",
-        MULTIKEY_PEAK_ALLOCATION_LIMIT,
-        || cose_key_to_multikey(&maximum_key_owner),
-    );
+    assert_peak_allocation("multikey_maximum_profile", 20_000, || {
+        cose_key_to_multikey(&maximum_key_owner)
+            .unwrap_or_else(|error| benchmark_setup_failed(error))
+    });
     assert_peak_allocation("decrypt_realistic", DECRYPT_PEAK_ALLOCATION_LIMIT, || {
         decrypt(&realistic_decrypt)
     });
@@ -119,8 +122,6 @@ fn benchmark_operations(c: &mut Criterion) {
     );
     key_group.finish();
 
-    let realistic_key_owner =
-        cose_key_from_slice(&realistic_key).unwrap_or_else(|error| benchmark_setup_failed(error));
     let mut multikey_group = c.benchmark_group("multikey_conversion");
     multikey_group.bench_function("realistic", |b| {
         b.iter(|| black_box(cose_key_to_multikey(black_box(&realistic_key_owner))));

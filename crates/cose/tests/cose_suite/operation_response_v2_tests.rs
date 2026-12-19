@@ -637,7 +637,10 @@ fn response_decoder_rejects_invalid_type_ml_kem_metadata_empty_outputs_and_overs
     // ML-KEM decrypt metadata must require ReallyMeV1 profile and 32-byte recipient_kid.
     for (profile, kid) in [
         (EnumValue::from(999), vec![0x11_u8; 32]),
-        (EnumValue::from(CoseMlKemProfile::ReallyMeV1), vec![0x11_u8; 31]),
+        (
+            EnumValue::from(CoseMlKemProfile::ReallyMeV1),
+            vec![0x11_u8; 31],
+        ),
     ] {
         let mut decrypted = CoseMlKemDecryptResult::default();
         decrypted.content_algorithm = EnumValue::from(CoseContentEncryptionAlgorithm::Aes256Gcm);

@@ -137,7 +137,10 @@ pub(crate) fn verify_external(
     resolver: impl FnOnce(CoseSignatureAlgorithm, &[u8]) -> CoseSign1KeyResolution,
 ) -> Result<VerifiedExternalSign1, CoseFailure> {
     if let Some(detached_payload) = detached {
-        validate_detached_payload_with_limit(detached_payload, policy.max_detached_payload_bytes())?;
+        validate_detached_payload_with_limit(
+            detached_payload,
+            policy.max_detached_payload_bytes(),
+        )?;
     }
     validate_detached_payload_with_limit(aad, policy.max_external_aad_bytes())?;
     let mut decoded = decode_cose_sign1_with_x5chain(encoded, policy.max_cose_sign1_bytes())?;

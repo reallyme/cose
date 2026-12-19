@@ -128,9 +128,7 @@ fn read_policy<'a>(
                         protected_kid = Some(bytes);
                     }
                 }
-                Some(7 | 9) if is_protected => {
-                    return Err(CoseError::UnprotectedHeaderNotAllowed)
-                }
+                Some(7 | 9) if is_protected => return Err(CoseError::UnprotectedHeaderNotAllowed),
                 // Deprecated RFC 8152 countersignature headers are never accepted.
                 Some(7 | 9) => return Err(CoseError::UnsupportedCriticalHeader),
                 Some(11 | 12) if is_protected => {

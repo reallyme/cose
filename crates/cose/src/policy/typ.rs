@@ -45,7 +45,9 @@ impl CoseTypeExt for CoseType {
                 Err(CoseError::ResourceLimitExceeded)
             }
             Self::MediaType(text)
-                if text.chars().any(|ch| ch.is_control() || ch == '"' || ch == '\\') =>
+                if text
+                    .chars()
+                    .any(|ch| ch.is_control() || ch == '"' || ch == '\\') =>
             {
                 Err(CoseError::InvalidFormat)
             }

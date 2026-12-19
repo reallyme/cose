@@ -83,7 +83,10 @@ fn project(fields: &[Frame<'_>], kind: Kind) -> Result<SecretBytes, CoseError> {
         Kind::Akp => &[1, 3, -1],
         _ => return Err(CoseError::InvalidKeyMaterial),
     };
-    for required in labels.iter().filter(|label| **label != 3 || kind == Kind::Akp) {
+    for required in labels
+        .iter()
+        .filter(|label| **label != 3 || kind == Kind::Akp)
+    {
         parameter(fields, *required)?.ok_or(CoseError::MissingKeyMaterial)?;
     }
     let mut projected = Vec::new();

@@ -84,9 +84,12 @@ pub(crate) fn encode_options_from_proto(
         result.with_max_cose_sign1_bytes(optional_sign1_limit(options.max_cose_sign1_bytes)?)
     };
     if let Some(protected_type) = options.protected_type.as_option_mut() {
-        let value = protected_type.value.take().ok_or(
-            CoseWireError::primitive_internal(CoseErrorReason::CommonInvalidParameter),
-        )?;
+        let value = protected_type
+            .value
+            .take()
+            .ok_or(CoseWireError::primitive_internal(
+                CoseErrorReason::CommonInvalidParameter,
+            ))?;
         value
             .validate()
             .map_err(|error| CoseWireError::from_reason(error.reason()))?;
