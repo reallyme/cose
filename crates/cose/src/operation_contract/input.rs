@@ -158,14 +158,19 @@ fn optional_limit_to_usize(value: u64, default: usize) -> CoseWireResult<usize> 
     if value == 0 {
         return Ok(default);
     }
-    let limit = usize::try_from(value)
-        .map_err(|_| CoseWireError::primitive_internal(CoseErrorReason::CommonInvalidLength))?;
-    if limit > MAX_COSE_PROTO_MESSAGE_BYTES {
+    let maximum = u64::try_from(MAX_COSE_PROTO_MESSAGE_BYTES).map_err(|_| {
+        CoseWireError::primitive_internal(CoseErrorReason::CommonResourceLimitExceeded)
+    })?;
+    // Compare in the schema's u64 domain first so 32-bit WASM and 64-bit native
+    // report the exact same ResourceLimitExceeded reason for values > u32::MAX.
+    if value > maximum {
         return Err(CoseWireError::primitive_internal(
             CoseErrorReason::CommonResourceLimitExceeded,
         ));
     }
-    Ok(limit)
+    usize::try_from(value).map_err(|_| {
+        CoseWireError::primitive_internal(CoseErrorReason::CommonResourceLimitExceeded)
+    })
 }
 
 pub(crate) fn signature_algorithm_from_proto(

@@ -396,3 +396,17 @@ fn proto_json_checks_the_binary_envelope_before_dispatch() -> Result<(), CoseErr
     }
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn detached_payload_limit_above_u32_max_returns_resource_limit_exceeded() -> Result<(), CoseError> {
+    let mut input = contract::CoseSign1VerifyRequest::default();
+    input.public_key_algorithm = contract::CoseSignatureAlgorithm::Ed25519.into();
+    input.max_detached_payload_bytes = u64::MAX;
+    let response = crate::api::execute(request(Operation::Sign1Verify(Box::new(input))));
+    assert_eq!(
+        reason(&response),
+        CoseErrorReason::CommonResourceLimitExceeded
+    );
+    Ok(())
+}
