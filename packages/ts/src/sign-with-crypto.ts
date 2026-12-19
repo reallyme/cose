@@ -17,6 +17,29 @@ import {
 } from "./generated/reallyme/cose/v1/cose_pb.js";
 
 const signingSecretBytes = 32;
+const es256CompressedPublicKeyBytes = 33;
+const es256RawPublicKeyBytes = 64;
+const es256UncompressedPublicKeyBytes = 65;
+const mlDsa44PublicKeyBytes = 1312;
+const mlDsa65PublicKeyBytes = 1952;
+const mlDsa87PublicKeyBytes = 2592;
+
+function isValidPublicKeyLength(algorithm: CoseSignatureAlgorithm, length: number): boolean {
+  switch (algorithm) {
+    case CoseSignatureAlgorithm.ES256:
+      return length === es256CompressedPublicKeyBytes ||
+        length === es256RawPublicKeyBytes ||
+        length === es256UncompressedPublicKeyBytes;
+    case CoseSignatureAlgorithm.ML_DSA_44:
+      return length === mlDsa44PublicKeyBytes;
+    case CoseSignatureAlgorithm.ML_DSA_65:
+      return length === mlDsa65PublicKeyBytes;
+    case CoseSignatureAlgorithm.ML_DSA_87:
+      return length === mlDsa87PublicKeyBytes;
+    default:
+      return false;
+  }
+}
 
 function isFixedBytes(value: unknown): value is Uint8Array {
   return ArrayBuffer.isView(value) && value instanceof Uint8Array &&
@@ -67,6 +90,9 @@ export const sign1WithCrypto: Sign1WithCrypto = (cose, request, publicKey, secre
     throw new CoseBoundaryError(CoseErrorReason.COMMON_INVALID_PARAMETER);
   }
   const sign = cryptoSigner(request.algorithm);
+  if (!isValidPublicKeyLength(request.algorithm, publicKey.byteLength)) {
+    throw new CoseBoundaryError(CoseErrorReason.KEY_INVALID_KEY_MATERIAL);
+  }
   const enrolledPublicKey = new Uint8Array(publicKey);
   try {
     // Validate the enrolled public key before copying or using secretKey.

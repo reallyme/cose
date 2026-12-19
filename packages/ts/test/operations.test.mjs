@@ -150,6 +150,15 @@ test("the JavaScript Crypto SDK signs ES256 and all three ML-DSA suites for the 
     }
     assert.throws(() => sign1WithCrypto(cose, es256, new Uint8Array(65), seed),
       (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.KEY_INVALID_KEY_MATERIAL);
+    const unreachableCose = {
+      executeOperation() { assert.fail("invalid publicKey length must be rejected before copying or invoking WASM"); },
+      executeProtobuf() { assert.fail("unexpected executeProtobuf"); },
+      executeProtoJson() { assert.fail("unexpected executeProtoJson"); },
+    };
+    for (const badLength of [0, 32, 66, 1024 * 1024]) {
+      assert.throws(() => sign1WithCrypto(unreachableCose, es256, new Uint8Array(badLength), seed),
+        (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.KEY_INVALID_KEY_MATERIAL);
+    }
     const other = new Uint8Array(32).fill(2);
     try {
       assert.throws(() => sign1WithCrypto(cose, prepare(CoseSignatureAlgorithm.ES256), publicKey, other),
