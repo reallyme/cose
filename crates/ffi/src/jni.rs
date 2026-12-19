@@ -52,11 +52,14 @@ pub extern "system" fn Java_me_really_cose_NativeBridge_signCapacityNative(
     algorithm: jint,
     payload_len: jint,
 ) -> jint {
-    let result = Suite::from_wire(algorithm).and_then(|suite| {
-        let len = usize::try_from(payload_len).map_err(|_| Reason::CommonInvalidLength)?;
-        sign1::sign_capacity(suite, len)
+    let outcome = std::panic::catch_unwind(|| {
+        let result = Suite::from_wire(algorithm).and_then(|suite| {
+            let len = usize::try_from(payload_len).map_err(|_| Reason::CommonInvalidLength)?;
+            sign1::sign_capacity(suite, len)
+        });
+        count_or_reason(result)
     });
-    count_or_reason(result)
+    outcome.unwrap_or(-Reason::BackendInternal.to_i32())
 }
 
 #[no_mangle]

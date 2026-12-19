@@ -68,9 +68,12 @@ pub unsafe extern "C" fn rm_cose_sign1_protobuf(
 
 #[no_mangle]
 pub extern "C" fn rm_cose_sign1_max_payload(algorithm: i32) -> usize {
-    Suite::from_wire(algorithm)
-        .and_then(sign1::max_payload)
-        .unwrap_or_default()
+    std::panic::catch_unwind(|| {
+        Suite::from_wire(algorithm)
+            .and_then(sign1::max_payload)
+            .unwrap_or_default()
+    })
+    .unwrap_or_default()
 }
 
 #[no_mangle]
@@ -85,9 +88,12 @@ pub extern "C" fn rm_cose_sign1_max_envelope() -> usize {
 
 #[no_mangle]
 pub extern "C" fn rm_cose_sign1_capacity(algorithm: i32, payload_len: usize) -> usize {
-    Suite::from_wire(algorithm)
-        .and_then(|suite| sign1::sign_capacity(suite, payload_len))
-        .unwrap_or_default()
+    std::panic::catch_unwind(|| {
+        Suite::from_wire(algorithm)
+            .and_then(|suite| sign1::sign_capacity(suite, payload_len))
+            .unwrap_or_default()
+    })
+    .unwrap_or_default()
 }
 
 /// Make an attached, optionally tagged Sign1 using the scoped callback.
@@ -187,7 +193,13 @@ pub unsafe extern "C" fn rm_cose_sign1_verify(
 pub unsafe extern "C" fn rm_cose_es256_normalize_der(input: Input, output: Output) -> Receipt {
     guard(|| {
         let out_range = checked_range(output.data.addr(), output.capacity, MAX_ES256_DER_BYTES)?;
-        check_disjoint(input, MAX_ES256_DER_BYTES, &out_range)?;
+        check_disjoint(input, MAX_ES256_DER_BYTES, &out_range).map_err(|error| {
+            if error == CoseError::ResourceLimitExceeded && input.len > MAX_ES256_DER_BYTES {
+                CoseError::InvalidSignatureEncoding
+            } else {
+                error
+            }
+        })?;
         // SAFETY: The caller owns both checked ranges, which cannot overlap.
         let signature = sign1::normalize_der(unsafe { read(input) })?;
         // SAFETY: The checked output stays exclusive and the result is Rust-owned.

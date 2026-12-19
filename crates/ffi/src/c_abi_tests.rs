@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{rm_cose_sign1_create, rm_cose_sign1_verify, Input, Output, Receipt};
+use super::{
+    rm_cose_es256_normalize_der, rm_cose_sign1_create, rm_cose_sign1_verify, Input, Output, Receipt,
+};
 use buffa::Enumeration;
 use core::ffi::c_void;
 use reallyme_cose::api::contract::{CoseErrorReason as Reason, CoseSignatureAlgorithm};
@@ -111,4 +113,28 @@ fn rejects_null_and_overflowing_descriptors_before_reading() {
         assert_eq!(result.status, reason.to_i32());
         assert_eq!(result.written, 0);
     }
+}
+
+#[test]
+fn normalize_der_rejects_oversized_input_with_invalid_signature_encoding() {
+    let oversized = [0x30u8; 73];
+    let mut output = [0u8; 72];
+    // SAFETY: Both stack buffers are valid, live, and disjoint for this call.
+    let result = unsafe {
+        rm_cose_es256_normalize_der(
+            Input {
+                data: oversized.as_ptr(),
+                len: oversized.len(),
+            },
+            Output {
+                data: output.as_mut_ptr(),
+                capacity: output.len(),
+            },
+        )
+    };
+    assert_eq!(
+        result.status,
+        Reason::Sign1InvalidSignatureEncoding.to_i32()
+    );
+    assert_eq!(result.written, 0);
 }
