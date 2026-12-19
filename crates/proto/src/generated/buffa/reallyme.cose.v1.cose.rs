@@ -7,20 +7,15 @@
 /// Rust value methods: algorithm/signature.rs#CoseSignatureAlgorithm =\> CoseSignatureAlgorithm: crypto_algorithm, is_iso, ecdsa_hash
 /// Rust value methods: containers/agreement_key.rs#AgreementKey =\> CoseAgreementKeyResult: original_cose_key, public_material, curve, point_encoding
 /// Rust value methods: containers/peer_curve.rs#PeerCurve =\> CoseNamedCurve: coordinate_bytes, okp_bytes
-/// Rust value methods: containers/peer_key.rs#InspectedPeerKey =\> CosePeerKeyResult: original_cose_key, public_material, curve, usage, point_encoding
 /// Rust value methods: containers/peer_key.rs#ValidatedPeerKey =\> CosePeerKeyResult: public_view
 /// Rust value methods: containers/read_headers.rs#CertificateHeaders =\> CoseProviderCertificateRequest: certificates, placement, sha256_thumbprint
-/// Rust value methods: containers/receipt.rs#VerifiedContainer =\> CoseContainerVerifyResult: encoded, protected_headers, unprotected_headers, payload, policy, suite, provenance, verification_public_key, verification_context, selected_certificate_sha256
-/// Rust value methods: containers/sign.rs#SignedContainer =\> CoseOpaqueBytes: encoded
 /// Rust value methods: containers/suite.rs#SignatureSuite =\> CoseSignatureSuite: registration, curve, algorithm, has_builtin_provider
 /// Rust value methods: encrypt/types.rs#CoseMlKemEncryptRequest =\> CoseMlKemEncryptRequest: new, with_supp_priv_info
 /// Rust value methods: encrypt/types.rs#CoseMlKemDecryptRequest =\> CoseMlKemDecryptRequest: new, with_supp_priv_info
 /// Rust value methods: error.rs#CoseError =\> CoseErrorReason: reason
 /// Rust value methods: iso18013/curve.rs#Iso18013SignatureCurve =\> CoseNamedCurve: signature_length
-/// Rust value methods: iso18013/types.rs#VerifiedIso18013Sign1 =\> CoseIsoSign1VerifyResult: suite, protected_header_bytes, protected_key_id, attached_payload
 /// Rust value methods: mac0/algorithm.rs#CoseMacAlgorithm =\> CoseMacAlgorithm: cose_id, tag_length, key_length
 /// Rust value methods: mac0/key.rs#CoseMacKey =\> CoseMac0VerifyRequest: new, algorithm
-/// Rust value methods: mac0/types.rs#VerifiedDetachedCoseMac0 =\> CoseMac0VerifyResult: algorithm, protected_header_bytes, protected_key_id
 /// Rust value methods: policy/validate.rs#CosePolicy =\> CoseVerificationPolicy: new, contract, from_contract, require_kid, allowed_cose_algorithms, max_cose_sign1_bytes, max_detached_payload_bytes, require_tagged_sign1, allow_unprotected_x5chain, expected_type, with_require_kid, with_allowed_algorithms, allow_algorithm, with_allowed_cose_algorithms, allow_cose_algorithm, allow_any_algorithm, with_max_cose_sign1_bytes, with_max_detached_payload_bytes, with_require_tagged_sign1, with_allow_unprotected_x5chain, with_expected_type
 /// Rust value methods: sign1/encode_options.rs#CoseSign1EncodeOptions =\> CoseSign1Options: new, tagged, contract, tag, max_cose_sign1_bytes, x5chain_der, x5chain_header_placement, protected_type, with_tag, with_max_cose_sign1_bytes, with_x5chain_der, with_x5chain_header_placement, with_protected_type
 ///

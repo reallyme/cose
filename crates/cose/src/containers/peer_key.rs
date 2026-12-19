@@ -20,32 +20,6 @@ pub use crate::generated_contract::CosePointEncoding as PeerPointEncoding;
 pub use crate::generated_contract::InspectedPeerKey;
 
 impl InspectedPeerKey {
-    /// Exact received COSE_Key bytes, including the original point representation.
-    #[must_use]
-    pub fn original_cose_key(&self) -> &[u8] {
-        &self.original
-    }
-    /// SEC1 or OKP public material; point validity is not established yet.
-    #[must_use]
-    pub fn public_material(&self) -> &[u8] {
-        &self.material
-    }
-    /// Exact named curve.
-    #[must_use]
-    pub const fn curve(&self) -> PeerCurve {
-        self.curve
-    }
-    /// Intended operation, not a KEM selector.
-    #[must_use]
-    pub const fn usage(&self) -> PeerKeyUsage {
-        self.usage
-    }
-    /// Received point encoding; the reader applies EReaderKey/EDeviceKey policy.
-    #[must_use]
-    pub const fn point_encoding(&self) -> PeerPointEncoding {
-        self.encoding
-    }
-
     /// Move into a validated owner only after external crypto point/usage checks.
     ///
     /// # Errors

@@ -9,4 +9,12 @@ pub struct SignedContainer {
     pub(crate) encoded: zeroize::Zeroizing<Vec<u8>>,
 }
 
+impl SignedContainer {
+    /// Exact encoded Sign1. The owner wipes it on drop.
+    #[must_use]
+    pub fn encoded(&self) -> &[u8] {
+        &self.encoded
+    }
+}
+
 impl zeroize::ZeroizeOnDrop for SignedContainer {}

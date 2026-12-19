@@ -23,13 +23,6 @@ pub use crate::generated_contract::ContainerSignRequest;
 /// Created bytes, independently verified against the signer's bound public key.
 /// Certificate headers remain caller-supplied data, not certificate trust evidence.
 pub use crate::generated_contract::SignedContainer;
-impl SignedContainer {
-    /// Exact encoded Sign1; the owner wipes it on drop.
-    #[must_use]
-    pub fn encoded(&self) -> &[u8] {
-        &self.encoded
-    }
-}
 
 /// Sign finalized exact Sig_structure through a non-exporting capability.
 ///

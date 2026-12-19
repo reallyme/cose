@@ -1,6 +1,31 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Derive access from the projected storage type. A byte owner can only
+// yield a shared borrow, including when its authenticated field is optional.
+function accessor(entry, field, type) {
+  const { name, doc } = entry.accessor;
+  if (entry.visibility !== "internal" || !/^[a-z][a-z0-9_]*$/u.test(name) ||
+      typeof doc !== "string" || !doc.trim() || /[\r\n]/u.test(doc)) {
+    throw new TypeError("invalid projection accessor");
+  }
+  const member = "self." + entry.name;
+  const prefix = "    /// " + doc + "\n    #[must_use]\n    pub ";
+  if (field.type === "bytes") {
+    if (field.cardinality === "repeated") throw new TypeError("unsupported byte accessor");
+    const slice = entry.width === undefined ? "&[u8]" : "&[u8; " + entry.width + "]";
+    const optional = field.cardinality === "optional";
+    const result = optional ? "Option<" + slice + ">" : slice;
+    const borrow = entry.width === undefined ? ".as_ref().map(|bytes| bytes.as_slice())" : ".as_deref()";
+    const body = optional ? member + borrow : "&" + member;
+    return prefix + "fn " + name + "(&self) -> " + result + " { " + body + " }";
+  }
+  // Copy is checked by the compiler. An owned non-Copy type needs a
+  // deliberate borrowing rule before it can become a public accessor.
+  if (!/^super::[A-Z]\w*$/u.test(type)) throw new TypeError("unsupported selector accessor");
+  return prefix + "const fn " + name + "(&self) -> " + type + " { " + member + " }";
+}
+
 // Buffa owns the portable messages. These declarations retain the existing
 // borrowed signatures and protected receipt fields without a second field list
 // in Rust. Every source field must be projected or explicitly supplied elsewhere.
@@ -30,6 +55,7 @@ export function nativeProjections(schema) {
       if ([...used].some((value) => value === source || value.startsWith(`${source}.`) || source.startsWith(`${value}.`))) throw new TypeError("duplicate projection field");
       used.add(source);
     };
+    const accessors = new Map();
     const declarations = projection.fields.map((entry) => {
       if (!/^\w+$/u.test(entry.name) || !["public", "internal"].includes(entry.visibility)) throw new TypeError("invalid projection field declaration");
       const sources = entry.sources ?? [entry.source];
@@ -87,6 +113,12 @@ export function nativeProjections(schema) {
           } else if (field.cardinality !== undefined) throw new TypeError("unsupported projection cardinality");
         }
       }
+      if (projection.accessors) {
+        if (projection.borrowed || !entry.accessor || accessors.has(entry.accessor.name)) {
+          throw new TypeError("missing or duplicate projection accessor");
+        }
+        accessors.set(entry.accessor.name, accessor(entry, field, type));
+      } else if (entry.accessor) throw new TypeError("unexpected projection accessor");
       return `    /// Projection of ${projection.message}.${sources.join(", ")}.
     ${entry.visibility === "public" ? "pub" : "pub(crate)"} ${entry.name}: ${type},`;
     });
@@ -111,7 +143,7 @@ export function nativeProjections(schema) {
 ${projection.non_exhaustive ? "#[must_use]\n#[non_exhaustive]\n" : ""}${attributes}pub struct ${name}${projection.borrowed ? "<'a>" : ""} {
 ${declarations.join("\n")}
 }
-${!projection.borrowed && !projection.copy ? `\nimpl zeroize::ZeroizeOnDrop for ${name} {}\n` : ""}
+${accessors.size ? "\nimpl " + name + " {\n" + [...accessors.values()].join("\n") + "\n}\n" : ""}${!projection.borrowed && !projection.copy ? `\nimpl zeroize::ZeroizeOnDrop for ${name} {}\n` : ""}
 `;
     projections.push({name, path, module, source, message: projection.message, sources: projection.fields.flatMap((entry) => entry.sources ?? [entry.source])});
   }

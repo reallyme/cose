@@ -17,4 +17,32 @@ pub struct InspectedPeerKey {
     pub(crate) encoding: super::CosePointEncoding,
 }
 
+impl InspectedPeerKey {
+    /// Exact received COSE_Key bytes, including the original point representation.
+    #[must_use]
+    pub fn original_cose_key(&self) -> &[u8] {
+        &self.original
+    }
+    /// SEC1 or OKP public material. Point validity is not established yet.
+    #[must_use]
+    pub fn public_material(&self) -> &[u8] {
+        &self.material
+    }
+    /// Exact named curve.
+    #[must_use]
+    pub const fn curve(&self) -> super::CoseCurve {
+        self.curve
+    }
+    /// Intended operation for the inspected peer key.
+    #[must_use]
+    pub const fn usage(&self) -> super::PeerKeyUsage {
+        self.usage
+    }
+    /// Received point encoding. The reader applies EReaderKey/EDeviceKey policy.
+    #[must_use]
+    pub const fn point_encoding(&self) -> super::CosePointEncoding {
+        self.encoding
+    }
+}
+
 impl zeroize::ZeroizeOnDrop for InspectedPeerKey {}

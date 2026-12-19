@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "bc9eb0ea19ce647722b51f8c38abf9876a7d7b701cd46dc9540ad386f77a3c21"
+      "b90694a9e6553e8d5062038e791a2f3f63b114e945a2d8dd959589bdc265cba4"
     ],
     [
       "rust-toolchain.toml",
@@ -35,7 +35,7 @@
     ],
     [
       "scripts/generate_native_projections.mjs",
-      "ac028c639ad66c399338b80e2b2c8f9a287817234805a23c2de883f301f20d96"
+      "75f340524a157b449129e117259a8398f2580ec19e60d02d8c9aa6f09cbaa314"
     ],
     [
       "scripts/generate_native_records.mjs",
@@ -169,7 +169,7 @@
     ],
     [
       "crates/cose/src/generated_contract/inspected_peer_key.rs",
-      "7784df3223791f5ebf4af1284fbe1f7436a8c9f1e5cd7f1f9c8bcc60b532fe2d"
+      "f57e32793bd7dc5c1c792330318695e23a69171a8c7d92006ce007bfd5229752"
     ],
     [
       "crates/cose/src/generated_contract/iso18013_ecdsa_hash.rs",
@@ -205,7 +205,7 @@
     ],
     [
       "crates/cose/src/generated_contract/signed_container.rs",
-      "7c42e2fdfb74ad7f9a139f6c87bff2bf5abf399615f9e8a2f06d9da188528ef4"
+      "29907b97c6528ebecc9cee28fc8324aacf26c396c1e386c3e442dcd6f89ea599"
     ],
     [
       "crates/cose/src/generated_contract/signing_content.rs",
@@ -225,7 +225,7 @@
     ],
     [
       "crates/cose/src/generated_contract/verified_container.rs",
-      "9a3589e8b9839b48d859de245d7c5fa309df4933c47e6652a13cded9dbbbe52a"
+      "02a7c3aa263b65eeb9fb0c6766424a0d383b0a79d410d6323c8ef3c1cb0137cd"
     ],
     [
       "crates/cose/src/generated_contract/verified_cose_sign1.rs",
@@ -237,7 +237,7 @@
     ],
     [
       "crates/cose/src/generated_contract/verified_detached_cose_mac0.rs",
-      "a1c5bb92dbb3ee42530700302ff0e247b2f7538072e854b3512cb3d512e17d30"
+      "d701cec4a518de5aa5c6601cdb7004fcbb123a49907cc0913ffcc47ab7c7e615"
     ],
     [
       "crates/cose/src/generated_contract/verified_detached_cose_sign1.rs",
@@ -245,7 +245,7 @@
     ],
     [
       "crates/cose/src/generated_contract/verified_iso18013_sign1.rs",
-      "3f5d1aa18d09a3ccb2646eabe17ab2057b68f5909532d08b517223f81964439a"
+      "3a2f5af3ec83a62c7283d2bb95ebfcd62b7dc6e1a7c8d7d890fe23c86a23cf7b"
     ],
     [
       "crates/cose/src/generated_contract/x5_chain_header_placement.rs",

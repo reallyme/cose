@@ -15,4 +15,27 @@ pub struct VerifiedIso18013Sign1 {
     pub(crate) payload: Option<zeroize::Zeroizing<Vec<u8>>>,
 }
 
+impl VerifiedIso18013Sign1 {
+    /// Return the exact authenticated registration and validated key curve.
+    #[must_use]
+    pub const fn suite(&self) -> super::SignatureSuite {
+        self.suite
+    }
+    /// Return the protected header bytes exactly as authenticated.
+    #[must_use]
+    pub fn protected_header_bytes(&self) -> &[u8] {
+        &self.protected
+    }
+    /// Return only an authenticated protected key identifier, if present.
+    #[must_use]
+    pub fn protected_key_id(&self) -> Option<&[u8]> {
+        self.protected_kid.as_ref().map(|bytes| bytes.as_slice())
+    }
+    /// Return the authenticated attached issuer payload. Detached roles return none.
+    #[must_use]
+    pub fn attached_payload(&self) -> Option<&[u8]> {
+        self.payload.as_ref().map(|bytes| bytes.as_slice())
+    }
+}
+
 impl zeroize::ZeroizeOnDrop for VerifiedIso18013Sign1 {}

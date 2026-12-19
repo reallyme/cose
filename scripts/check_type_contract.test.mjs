@@ -200,3 +200,20 @@ test("native selectors and aliases derive from the one schema list",()=>{
 test("native Eq compatibility cannot hide a floating-point schema change",()=>{
   assert.throws(()=>equalityExtensions(schema.replace("uint64 content_format = 2;","double content_format = 2;")),/equality-safe/u);
 });
+
+test("receipt accessors borrow the projected owner and preserve authenticated presence",()=>{
+  const records=nativeProjections(schema);
+  const receipt=records.find(item=>item.name==="VerifiedContainer").source;
+  assert.match(receipt,/fn verification_context\(&self\) -> &\[u8; 32\] \{ &self.context \}/u);
+  assert.match(receipt,/fn selected_certificate_sha256\(&self\) -> Option<&\[u8; 32\]> \{ self.certificate_digest.as_deref\(\) \}/u);
+  assert.match(receipt,/fn unprotected_headers\(&self\) -> &\[u8\] \{ &self.unprotected \}/u);
+  for(const changed of [
+    schema.replace('"accessor":{"name":"verification_context"', '"accessor":{"name":"policy"'),
+    schema.replace('"accessor":{"name":"verification_context"', '"unused":{"name":"verification_context"'),
+    schema.replace('"accessor":{"name":"verification_context"', '"accessor":{"name":"invalid-name"'),
+    schema.replace('"visibility":"internal","accessor":', '"visibility":"public","accessor":'),
+  ]) {
+    assert.notEqual(changed,schema);
+    assert.throws(()=>nativeProjections(changed), /projection accessor/u);
+  }
+});
