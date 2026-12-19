@@ -447,3 +447,31 @@ fn sign_rejects_deprecated_rfc8152_countersignature_unprotected_headers() -> Res
     }
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn sign_rejects_critical_content_type_without_enforced_semantics() -> Result<(), CoseError> {
+    let exact = suite(Alg::Esp256, Curve::P256);
+    // Protected map: {1: -9 (ESP256), 2: [3], 3: 0}
+    let protected_with_crit_ct = hex("a301280281030300");
+    let input = contract::CoseSignCreateRequest {
+        headers: field(headers(&[])),
+        payload: b"payload".to_vec().into(),
+        external_aad: Vec::new().into(),
+        content_mode: contract::CoseContentMode::Attached.into(),
+        tagged: true,
+        signers: vec![contract::CoseSignSigner {
+            headers: field(headers(&protected_with_crit_ct)),
+            suite: field(exact.clone()),
+            private_key: hex("57c92077664146e876760c9520d054aa93c3afb04e306705db6090308507b4d3")
+                .into(),
+        }]
+        .into(),
+        allowed_suites: vec![exact].into(),
+    };
+    assert_eq!(
+        reason(&codec_parity(Operation::SignCreate(Box::new(input)))?),
+        CoseError::UnsupportedCriticalHeader.reason()
+    );
+    Ok(())
+}

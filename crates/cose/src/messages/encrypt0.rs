@@ -107,7 +107,7 @@ pub(crate) fn create(
         .as_option()
         .ok_or(CoseError::InvalidFormat)?;
     let headers =
-        read_headers::read_with_critical(&input.protected, &input.unprotected, &[1, 3, 4, 5, 6])?;
+        read_headers::read_with_critical(&input.protected, &input.unprotected, &[1, 4, 5, 6])?;
     let algorithm = authorize(
         request.key_algorithm,
         &request.allowed_algorithms,
@@ -163,7 +163,7 @@ pub(crate) fn decrypt(
     let headers = read_headers::read_with_critical(
         protected.as_bytes().map_err(crate::cbor_boundary::error)?,
         unprotected.received_bytes(),
-        &[1, 3, 4, 5, 6],
+        &[1, 4, 5, 6],
     )?;
     let ciphertext = read_message::payload(ciphertext, request.detached_ciphertext.as_deref())?;
     if ciphertext.len() < GCM_TAG_BYTES {

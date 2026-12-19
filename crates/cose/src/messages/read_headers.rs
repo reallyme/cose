@@ -20,7 +20,7 @@ pub(super) fn read<'a>(
     protected: &'a [u8],
     unprotected: &'a [u8],
 ) -> Result<Headers<'a>, CoseError> {
-    read_with_critical(protected, unprotected, &[1, 3, 4])
+    read_with_critical(protected, unprotected, &[1, 4])
 }
 
 pub(super) fn read_with_critical<'a>(
@@ -34,7 +34,7 @@ pub(super) fn recipient<'a>(
     protected: &'a [u8],
     unprotected: &'a [u8],
 ) -> Result<Headers<'a>, CoseError> {
-    read_policy(protected, unprotected, &[1, 3, 4], false)
+    read_policy(protected, unprotected, &[1, 4], false)
 }
 fn read_policy<'a>(
     protected: &'a [u8],
