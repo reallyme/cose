@@ -340,8 +340,8 @@ where
         } else {
             signature
         };
-        self.suite
-            .verify_callback_signature(self.public_key, message, &signature)?;
+        // ModernSigner::sign in reallyme-cose verifies the returned signature
+        // against the enrolled public key before releasing it.
         Ok(ProviderResult::Sign(Box::new(contract::CoseOpaqueBytes {
             encoded: core::mem::take(&mut *signature).into(),
         })))

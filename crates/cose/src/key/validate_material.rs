@@ -26,8 +26,6 @@ const ECDSA_VALIDATION_SIGNATURE_DER: &[u8] = &[0x30, 0x06, 0x02, 0x01, 0x01, 0x
 #[cfg(feature = "cose-crypto")]
 const SECP256K1_VALIDATION_SIGNATURE_BYTES: usize = 64;
 #[cfg(feature = "cose-crypto")]
-const ED25519_VALIDATION_SIGNATURE_BYTES: usize = 64;
-#[cfg(feature = "cose-crypto")]
 const ML_DSA_44_SIGNATURE_BYTES: usize = 2_420;
 #[cfg(feature = "cose-crypto")]
 const ML_DSA_65_SIGNATURE_BYTES: usize = 3_309;
@@ -66,11 +64,11 @@ pub(crate) fn validate_public_key(
     reject_weak_public_key(algorithm, public_key)?;
 
     if algorithm == Algorithm::Ed25519 {
-        // A verifier can report malformed points as an invalid signature.
-        // Validate the encoding and subgroup before the dummy verification can
-        // treat that result as evidence of a usable public key.
+        // assert_public_key validates canonical encoding and prime-order subgroup
+        // membership directly without a redundant dummy signature verification.
         reallyme_crypto::ed25519::assert_public_key(public_key)
             .map_err(signature_error_from_algorithm_error)?;
+        return Ok(());
     }
 
     if algorithm == Algorithm::X25519 {
@@ -98,7 +96,6 @@ pub(crate) fn validate_public_key(
     }
 
     let signature: &[u8] = match algorithm {
-        Algorithm::Ed25519 => &[0u8; ED25519_VALIDATION_SIGNATURE_BYTES],
         Algorithm::P256 | Algorithm::P384 | Algorithm::P521 => ECDSA_VALIDATION_SIGNATURE_DER,
         // The secp256k1 backend accepts compact r||s, unlike the NIST-curve
         // backends' DER input. A correctly shaped dummy reaches public-key

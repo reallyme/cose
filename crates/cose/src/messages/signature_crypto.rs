@@ -122,7 +122,11 @@ pub(super) fn verify(
             return super::rsa::verify(registration, key, message, signature)
         }
     };
-    crate::key::validate_public_key(algorithm, key)?;
+    crate::key::reject_weak_public_key(algorithm, key)?;
+    if algorithm == Algorithm::Ed25519 {
+        reallyme_crypto::ed25519::assert_public_key(key)
+            .map_err(crate::error::signature_error_from_algorithm_error)?;
+    }
     let signature = zeroize::Zeroizing::new(crate::sign1::backend_signature_from_cose(
         algorithm, signature,
     )?);

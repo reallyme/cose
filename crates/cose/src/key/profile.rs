@@ -41,15 +41,22 @@ pub(crate) struct OkpProfile {
 pub(crate) fn validate_cose_key_profile(key: &CoseKey) -> Result<KeyProfile, CoseError> {
     let key = key.inner();
     match key.kty {
-        RegisteredLabel::Assigned(iana::KeyType::OKP) => validate_okp_profile(key),
-        RegisteredLabel::Assigned(iana::KeyType::EC2) => validate_ec2_profile(key),
-        RegisteredLabel::Assigned(iana::KeyType::AKP) => validate_akp_profile(key),
+        RegisteredLabel::Assigned(iana::KeyType::OKP) => validate_okp_profile(key, false),
+        RegisteredLabel::Assigned(iana::KeyType::EC2) => validate_ec2_profile(key, false),
+        RegisteredLabel::Assigned(iana::KeyType::AKP) => validate_akp_profile(key, false),
         _ => Err(CoseError::UnsupportedAlgorithm),
     }
 }
 
 pub(crate) fn validate_parsed_cose_key(key: &CoseKey) -> Result<(), CoseError> {
-    validate_cose_key_profile(key).map(|_| ())
+    let key = key.inner();
+    match key.kty {
+        RegisteredLabel::Assigned(iana::KeyType::OKP) => validate_okp_profile(key, true),
+        RegisteredLabel::Assigned(iana::KeyType::EC2) => validate_ec2_profile(key, true),
+        RegisteredLabel::Assigned(iana::KeyType::AKP) => validate_akp_profile(key, true),
+        _ => Err(CoseError::UnsupportedAlgorithm),
+    }
+    .map(|_| ())
 }
 
 pub(crate) fn algorithm_for_cose_key(key: &CoseKey) -> Result<Algorithm, CoseError> {
@@ -102,7 +109,10 @@ pub fn cose_key_signature_algorithm(
     }
 }
 
-fn validate_okp_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
+fn validate_okp_profile(
+    key: &coset::CoseKey,
+    verify_crypto: bool,
+) -> Result<KeyProfile, CoseError> {
     let curve =
         get_param_i64(key, iana::OkpKeyParameter::Crv as i64).ok_or(CoseError::InvalidFormat)?;
     let profile = okp_profile(curve)?;
@@ -129,22 +139,27 @@ fn validate_okp_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
     }
     validate_key_operations(key, private_key.is_some(), is_signature)?;
 
-    if let Some(public_key) = public_key {
-        let algorithm = if is_signature {
-            Algorithm::Ed25519
-        } else {
-            Algorithm::X25519
-        };
-        validate_public_key(algorithm, public_key)?;
-        if let Some(private_key) = private_key {
-            validate_private_public_pair(algorithm, private_key, public_key)?;
+    if verify_crypto {
+        if let Some(public_key) = public_key {
+            let algorithm = if is_signature {
+                Algorithm::Ed25519
+            } else {
+                Algorithm::X25519
+            };
+            validate_public_key(algorithm, public_key)?;
+            if let Some(private_key) = private_key {
+                validate_private_public_pair(algorithm, private_key, public_key)?;
+            }
         }
     }
 
     Ok(KeyProfile::Okp(profile))
 }
 
-fn validate_ec2_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
+fn validate_ec2_profile(
+    key: &coset::CoseKey,
+    verify_crypto: bool,
+) -> Result<KeyProfile, CoseError> {
     let curve =
         get_param_i64(key, iana::Ec2KeyParameter::Crv as i64).ok_or(CoseError::InvalidFormat)?;
     let profile = ec2_profile_from_curve(curve)?;
@@ -174,7 +189,7 @@ fn validate_ec2_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
     }
 
     validate_key_operations(key, private_key.is_some(), true)?;
-    if has_public_point {
+    if verify_crypto && has_public_point {
         let algorithm = algorithm_for_ec2_profile(profile)?;
         let public_key = ec2_public_bytes_from_params(&key.params, profile)?;
         validate_public_key(algorithm, &public_key)?;
@@ -198,7 +213,10 @@ fn validate_ec2_key_algorithm(key: &coset::CoseKey, profile: Ec2Profile) -> Resu
     Ok(())
 }
 
-fn validate_akp_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
+fn validate_akp_profile(
+    key: &coset::CoseKey,
+    verify_crypto: bool,
+) -> Result<KeyProfile, CoseError> {
     let algorithm = key.alg.as_ref().ok_or(CoseError::UnsupportedAlgorithm)?;
     let profile = akp_profile_from_cose_algorithm(algorithm)?;
     validate_optional_param_len(
@@ -215,10 +233,12 @@ fn validate_akp_profile(key: &coset::CoseKey) -> Result<KeyProfile, CoseError> {
         .ok_or(CoseError::MissingKeyMaterial)?;
     let private_key = get_param_bytes(key, iana::AkpKeyParameter::Priv as i64);
     validate_key_operations(key, private_key.is_some(), profile.is_signature)?;
-    let algorithm = algorithm_for_akp_profile(profile);
-    validate_public_key(algorithm, public_key)?;
-    if let Some(private_key) = private_key {
-        validate_private_public_pair(algorithm, private_key, public_key)?;
+    if verify_crypto {
+        let algorithm = algorithm_for_akp_profile(profile);
+        validate_public_key(algorithm, public_key)?;
+        if let Some(private_key) = private_key {
+            validate_private_public_pair(algorithm, private_key, public_key)?;
+        }
     }
     Ok(KeyProfile::Akp(profile))
 }

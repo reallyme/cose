@@ -73,22 +73,6 @@ impl Suite {
         Ok(())
     }
 
-    pub(crate) fn verify_callback_signature(
-        self,
-        public_key: &[u8],
-        message: &[u8],
-        signature: &[u8],
-    ) -> Result<(), CoseError> {
-        self.check_signature(signature)?;
-        reallyme_crypto::dispatch::verify(
-            self.algorithm.crypto_algorithm()?,
-            public_key,
-            message,
-            signature,
-        )
-        .map_err(|_| CoseError::InvalidSignature)
-    }
-
     pub(crate) fn callback_signature_bytes(self) -> usize {
         if self.is_es256() {
             MAX_ES256_DER_BYTES

@@ -15,11 +15,10 @@ use crate::failure::CoseFailure;
 use crate::limits::validate_cose_key_bytes;
 use crate::{CoseError, CoseKey};
 
-use super::akp::{akp_key, akp_profile, akp_public_bytes_from_params, algorithm_for_akp_profile};
+use super::akp::{akp_key, akp_profile, akp_public_bytes_from_params};
 use super::ec::{
-    algorithm_for_ec2_profile, canonical_ec_public_key, ec2_profile,
-    ec2_profile_for_signature_algorithm, ec2_public_bytes_from_params, ec2_public_key_builder,
-    ec_public_key_for_encoding,
+    canonical_ec_public_key, ec2_profile, ec2_profile_for_signature_algorithm,
+    ec2_public_bytes_from_params, ec2_public_key_builder, ec_public_key_for_encoding,
 };
 use super::encoding::CoseEc2PointEncoding;
 #[cfg(feature = "wire")]
@@ -327,7 +326,82 @@ fn construct_cose_key_from_public_with_encoding_impl(
     ))
 }
 
+pub(crate) fn build_validated_public_cose_key(
+    algorithm: Algorithm,
+    signature_algorithm: Option<CoseSignatureAlgorithm>,
+    public_key: &[u8],
+) -> Result<CoseKey, CoseError> {
+    match algorithm {
+        Algorithm::Ed25519 => {
+            if public_key.len() != ED25519_PUBLIC_KEY_BYTES {
+                return Err(CoseError::InvalidKeyMaterial);
+            }
+            Ok(CoseKey::new(
+                CoseKeyBuilder::new_okp_key()
+                    .param(
+                        iana::OkpKeyParameter::Crv as i64,
+                        Value::Integer((iana::EllipticCurve::Ed25519 as i64).into()),
+                    )
+                    .param(
+                        iana::OkpKeyParameter::X as i64,
+                        Value::Bytes(public_key.to_vec()),
+                    )
+                    .algorithm(iana::Algorithm::Ed25519)
+                    .build(),
+            ))
+        }
+        Algorithm::X25519 => {
+            if public_key.len() != X25519_PUBLIC_KEY_BYTES {
+                return Err(CoseError::InvalidKeyMaterial);
+            }
+            Ok(CoseKey::new(
+                CoseKeyBuilder::new_okp_key()
+                    .param(
+                        iana::OkpKeyParameter::Crv as i64,
+                        Value::Integer((iana::EllipticCurve::X25519 as i64).into()),
+                    )
+                    .param(
+                        iana::OkpKeyParameter::X as i64,
+                        Value::Bytes(public_key.to_vec()),
+                    )
+                    .build(),
+            ))
+        }
+        Algorithm::P256 | Algorithm::P384 | Algorithm::P521 | Algorithm::Secp256k1 => {
+            let profile = match signature_algorithm {
+                Some(signature_algorithm) => {
+                    ec2_profile_for_signature_algorithm(signature_algorithm)?
+                }
+                None => ec2_profile(algorithm)?,
+            };
+            if signature_algorithm.is_some_and(|value| value.crypto_algorithm() != Ok(algorithm)) {
+                return Err(CoseError::UnsupportedAlgorithm);
+            }
+            Ok(CoseKey::new(
+                ec2_public_key_builder(profile, public_key)?
+                    .algorithm(profile.alg)
+                    .build(),
+            ))
+        }
+        Algorithm::MlDsa44
+        | Algorithm::MlDsa65
+        | Algorithm::MlDsa87
+        | Algorithm::MlKem512
+        | Algorithm::MlKem768
+        | Algorithm::MlKem1024 => {
+            let profile = akp_profile(algorithm)?;
+            if public_key.len() != profile.public_key_len {
+                return Err(CoseError::InvalidKeyMaterial);
+            }
+            Ok(CoseKey::new(akp_key(algorithm, public_key, None)?))
+        }
+        _ => Err(CoseError::UnsupportedAlgorithm),
+    }
+}
+
 fn extract_cose_key_public_impl(key: &CoseKey) -> Result<Vec<u8>, CoseError> {
+    // CoseKey validates its cryptographic key material on construction/parsing
+    // and keeps its inner representation immutable.
     match validate_cose_key_profile(key)? {
         KeyProfile::Okp(profile) => {
             let public_key = get_param_bytes(key.inner(), iana::OkpKeyParameter::X as i64)
@@ -335,23 +409,12 @@ fn extract_cose_key_public_impl(key: &CoseKey) -> Result<Vec<u8>, CoseError> {
             if public_key.len() != profile.coordinate_len {
                 return Err(CoseError::InvalidKeyMaterial);
             }
-            let algorithm = if profile.alg == Some(iana::Algorithm::Ed25519) {
-                Algorithm::Ed25519
-            } else {
-                Algorithm::X25519
-            };
-            validate_public_key(algorithm, public_key)?;
             Ok(public_key.to_vec())
         }
-        KeyProfile::Ec2(profile) => {
-            let public_key = ec2_public_bytes_from_params(&key.inner().params, profile)?;
-            validate_public_key(algorithm_for_ec2_profile(profile)?, &public_key)?;
-            Ok(public_key)
-        }
+        KeyProfile::Ec2(profile) => ec2_public_bytes_from_params(&key.inner().params, profile),
         KeyProfile::Akp(profile) => {
             let public_key =
                 akp_public_bytes_from_params(&key.inner().params, profile.public_key_len)?;
-            validate_public_key(algorithm_for_akp_profile(profile), public_key)?;
             Ok(public_key.to_vec())
         }
     }

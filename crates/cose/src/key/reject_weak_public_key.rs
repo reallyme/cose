@@ -82,7 +82,7 @@ const ED25519_LOW_ORDER_ENCODINGS: [[u8; ED25519_PUBLIC_KEY_BYTES]; 14] = [
     ],
 ];
 
-pub(super) fn reject_weak_public_key(
+pub(crate) fn reject_weak_public_key(
     algorithm: Algorithm,
     public_key: &[u8],
 ) -> Result<(), CoseError> {
