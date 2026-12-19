@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::api::contract::CoseMlKemProfile;
+use crate::sign1::cose_type::CoseTypeExt;
 use crate::wire::{
     CoseContentEncryptionAlgorithm, CoseKemAlgorithm, CoseMlKemDecryptResult, CoseMlKemMode,
     CoseSignatureAlgorithm,
@@ -31,11 +33,12 @@ fn signature_algorithm_is_valid(value: EnumValue<CoseSignatureAlgorithm>) -> boo
 
 pub(super) fn sign1_metadata_is_valid(result: &crate::wire::CoseSign1VerifyResult) -> bool {
     if let Some(cose_type) = result.protected_type.as_option() {
-        match cose_type.value.as_ref() {
-            Some(crate::wire::cose_type::Value::MediaType(text))
-                if !text.is_empty() && text.len() <= crate::MAX_COSE_TYPE_TEXT_BYTES => {}
-            Some(crate::wire::cose_type::Value::ContentFormat(_)) => {}
-            _ => return false,
+        if !cose_type
+            .value
+            .as_ref()
+            .is_some_and(|value| value.validate().is_ok())
+        {
+            return false;
         }
     }
     if !signature_algorithm_is_valid(result.algorithm) {
@@ -122,5 +125,6 @@ pub(super) fn decrypt_metadata_is_valid(result: &CoseMlKemDecryptResult) -> bool
     ) && matches!(
         result.mode.as_known(),
         Some(CoseMlKemMode::Direct | CoseMlKemMode::KeyWrap)
-    )
+    ) && result.profile.as_known() == Some(CoseMlKemProfile::ReallyMeV1)
+        && result.recipient_kid.len() == 32
 }

@@ -197,5 +197,9 @@ pub(crate) fn valid_result(result: &contract::CoseSignVerifyResult) -> bool {
                     .as_option()
                     .is_some_and(|suite| signature_crypto::algorithm(suite).is_ok())
                 && value.protected.len() <= read_message::MAX_HEADER_BYTES
+                && value
+                    .protected_kid
+                    .as_ref()
+                    .is_none_or(|kid| kid.len() <= read_message::MAX_HEADER_BYTES)
         })
 }

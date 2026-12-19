@@ -209,14 +209,19 @@ fn validate_result(result: &CoseOperationResult) -> CoseWireResult<()> {
             crate::messages::key_set::valid_created_result(result)
         }
         Some(
-            CoseOperationResultBranch::Sign1Create(_)
-            | CoseOperationResultBranch::Sign1CreateDetached(_)
-            | CoseOperationResultBranch::Sign1CreateProfile(_)
-            | CoseOperationResultBranch::Sign1CreateDetachedProfile(_)
-            | CoseOperationResultBranch::KeyToMultikey(_)
-            | CoseOperationResultBranch::MlKemEncryptDirect(_)
-            | CoseOperationResultBranch::MlKemEncryptKeyWrap(_),
-        ) => true,
+            CoseOperationResultBranch::Sign1Create(message)
+            | CoseOperationResultBranch::Sign1CreateDetached(message)
+            | CoseOperationResultBranch::Sign1CreateProfile(message)
+            | CoseOperationResultBranch::Sign1CreateDetachedProfile(message),
+        ) => {
+            !message.cose_sign1.is_empty()
+                && message.cose_sign1.len() <= crate::limits::MAX_COSE_SIGN1_ENCODED_BYTES
+        }
+        Some(CoseOperationResultBranch::KeyToMultikey(message)) => !message.multikey.is_empty(),
+        Some(
+            CoseOperationResultBranch::MlKemEncryptDirect(message)
+            | CoseOperationResultBranch::MlKemEncryptKeyWrap(message),
+        ) => !message.cose_encrypt.is_empty(),
         Some(
             CoseOperationResultBranch::KeyFromPublicBytes(message)
             | CoseOperationResultBranch::KeyFromPrivateBytes(message)

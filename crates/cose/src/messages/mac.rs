@@ -161,6 +161,10 @@ pub(crate) fn valid_verified(result: &contract::CoseMacVerifyResult) -> bool {
     CoseMacAlgorithm::try_from(result.algorithm).is_ok()
         && result.protected.len() <= read_message::MAX_HEADER_BYTES
         && result
+            .protected_kid
+            .as_ref()
+            .is_none_or(|kid| kid.len() <= read_message::MAX_HEADER_BYTES)
+        && result
             .attached_payload
             .as_ref()
             .is_none_or(|v| v.len() <= bounded::MAX_MESSAGE_BYTES)

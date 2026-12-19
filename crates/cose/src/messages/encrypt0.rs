@@ -204,4 +204,8 @@ pub(crate) fn valid_decrypted(result: &contract::CoseEncrypt0DecryptResult) -> b
     CoseContentEncryptionAlgorithm::try_from(result.algorithm).is_ok()
         && result.plaintext.len() <= bounded::MAX_MESSAGE_BYTES
         && result.protected.len() <= read_message::MAX_HEADER_BYTES
+        && result
+            .protected_kid
+            .as_ref()
+            .is_none_or(|kid| kid.len() <= read_message::MAX_HEADER_BYTES)
 }

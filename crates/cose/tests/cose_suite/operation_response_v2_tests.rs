@@ -606,3 +606,87 @@ fn legacy_verification_metadata_remains_accepted_for_every_supported_algorithm()
         }
     }
 }
+
+#[test]
+fn response_decoder_rejects_invalid_type_ml_kem_metadata_empty_outputs_and_oversized_kid() {
+    use reallyme_cose::api::contract::{CoseEncrypt0DecryptResult, CoseMlKemProfile};
+    use reallyme_cose::wire::{
+        cose_type, CoseMlKemDecryptResult, CoseMlKemMode, CoseMultikeyResult,
+        CoseSign1CreateResult, CoseSign1VerifyResult, CoseType,
+    };
+
+    // Out-of-range ContentFormat (> 65535) and control-character MediaType must be rejected.
+    for bad_type in [
+        cose_type::Value::ContentFormat(70_000),
+        cose_type::Value::MediaType("application/cose\r\ninjected".to_owned().into()),
+    ] {
+        let mut verify = CoseSign1VerifyResult::default();
+        verify.algorithm = EnumValue::from(CoseSignatureAlgorithm::Ed25519);
+        verify.exact_signature_algorithm = EnumValue::from(CoseSignatureAlgorithm::Ed25519);
+        verify.protected_type = buffa::MessageField::some(CoseType {
+            value: Some(bad_type),
+        });
+        assert_backend_error(
+            decode_operation_response_for_request(
+                &operation(RequestBranch::Sign1Verify(Box::default())),
+                &response_with_result(ResultBranch::Sign1Verify(Box::new(verify))).encode_to_vec(),
+            ),
+            CoseErrorReason::BackendInternal,
+        );
+    }
+
+    // ML-KEM decrypt metadata must require ReallyMeV1 profile and 32-byte recipient_kid.
+    for (profile, kid) in [
+        (EnumValue::from(999), vec![0x11_u8; 32]),
+        (EnumValue::from(CoseMlKemProfile::ReallyMeV1), vec![0x11_u8; 31]),
+    ] {
+        let mut decrypted = CoseMlKemDecryptResult::default();
+        decrypted.content_algorithm = EnumValue::from(CoseContentEncryptionAlgorithm::Aes256Gcm);
+        decrypted.kem_algorithm = EnumValue::from(CoseKemAlgorithm::MlKem512);
+        decrypted.mode = EnumValue::from(CoseMlKemMode::Direct);
+        decrypted.profile = profile;
+        decrypted.recipient_kid = kid.into();
+        assert_backend_error(
+            decode_operation_response_for_request(
+                &operation(RequestBranch::MlKemDecrypt(Box::default())),
+                &response_with_result(ResultBranch::MlKemDecrypt(Box::new(decrypted)))
+                    .encode_to_vec(),
+            ),
+            CoseErrorReason::BackendInternal,
+        );
+    }
+
+    // Empty outputs on Sign1Create, KeyToMultikey, and MlKemEncryptDirect must be rejected.
+    assert_backend_error(
+        decode_operation_response_for_request(
+            &operation(RequestBranch::Sign1Create(Box::default())),
+            &response_with_result(ResultBranch::Sign1Create(Box::new(
+                CoseSign1CreateResult::default(),
+            )))
+            .encode_to_vec(),
+        ),
+        CoseErrorReason::BackendInternal,
+    );
+    assert_backend_error(
+        decode_operation_response_for_request(
+            &operation(RequestBranch::KeyToMultikey(Box::default())),
+            &response_with_result(ResultBranch::KeyToMultikey(Box::new(
+                CoseMultikeyResult::default(),
+            )))
+            .encode_to_vec(),
+        ),
+        CoseErrorReason::BackendInternal,
+    );
+
+    // Oversized protected_kid (> 16 KiB) in Encrypt0Decrypt result must be rejected.
+    let mut enc0 = CoseEncrypt0DecryptResult::default();
+    enc0.algorithm = EnumValue::from(CoseContentEncryptionAlgorithm::Aes256Gcm);
+    enc0.protected_kid = Some(vec![0xaa_u8; 20_000].into());
+    assert_backend_error(
+        decode_operation_response_for_request(
+            &operation(RequestBranch::Encrypt0Decrypt(Box::default())),
+            &response_with_result(ResultBranch::Encrypt0Decrypt(Box::new(enc0))).encode_to_vec(),
+        ),
+        CoseErrorReason::BackendInternal,
+    );
+}

@@ -193,6 +193,10 @@ pub(crate) fn valid_verified(result: &contract::CoseCounterSignatureVerifyResult
         .as_option()
         .is_some_and(|suite| signature_crypto::algorithm(suite).is_ok())
         && result.protected.len() <= read_message::MAX_HEADER_BYTES
+        && result
+            .protected_kid
+            .as_ref()
+            .is_none_or(|kid| kid.len() <= read_message::MAX_HEADER_BYTES)
         && result.target_protected.len() <= read_message::MAX_HEADER_BYTES
 }
 
