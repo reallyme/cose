@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import {createHash} from "node:crypto";
 import {schemaMessageBodies,schemaScalarClassifications} from "./schema_contract.mjs";
-import {checkFreshness} from "./generate_cose_contract.mjs";
+import {checkFreshness,filesUnder} from "./generate_cose_contract.mjs";
 import {maskRustNonCode} from "./release-readiness/operation-contract-routing.mjs";
 import {nativeAdapterBindings} from "./native_adapter_bindings.mjs";
 
@@ -80,6 +81,20 @@ test "$(protoc-gen-reallyme-buffa-packaging --version)" = "protoc-gen-reallyme-b
   assertWorkflowRunStep(".github/workflows/protobuf-ci.yml","Check release readiness generated freshness",
     "node .release-readiness/scripts/run-consumer-check.mjs --generated-freshness");
   // Policy jobs inspect the checked-in contract without generator binaries.
+  // Verify the projection inventory digests against the candidate inputs and
+  // outputs so stale or tampered projections fail closed even in policy-only CI.
+  const inventory=JSON.parse(readText("gen/projections/cose.json"));
+  if(inventory?.version!==1 || !Array.isArray(inventory.inputs) || !inventory.inputs.length || !Array.isArray(inventory.outputs) || !inventory.outputs.length) {
+    fail("projection inventory gen/projections/cose.json is malformed");
+  }
+  for(const [path,expected] of [...inventory.inputs,...inventory.outputs]) {
+    const actual=createHash("sha256").update(Buffer.from(readText(path),"utf8")).digest("hex");
+    if(actual!==expected) fail(`projection inventory digest mismatch for ${path}`);
+  }
+  const outputPaths=new Set(inventory.outputs.map(([path])=>path));
+  for(const path of filesUnder(root,"crates/cose/src/generated_contract")) {
+    if(!outputPaths.has(path)) fail(`untracked generated contract file missing from inventory: ${path}`);
+  }
   // Freshness regenerates it with version checks in the protobuf CI lane.
   if(freshness) checkFreshness(root);
 }

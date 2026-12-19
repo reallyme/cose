@@ -121,7 +121,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const source = readFileSync(new URL("crates/proto/proto/reallyme/cose/v1/cose.proto", root), "utf8");
     const body = /^enum CoseErrorReason \{\n([\s\S]*?)^\}/mu.exec(source)?.[1];
     if (!body) throw new TypeError("Missing CoseErrorReason schema");
-    const reasons = [...body.matchAll(/^  COSE_ERROR_REASON_([A-Z0-9_]+) = ([0-9]+);$/gmu)]
+    const reasons = [...body.matchAll(/^  COSE_ERROR_REASON_([A-Z0-9_]+) = ([0-9]+)(?:\s*\[[^\]]*\])?;$/gmu)]
       .map(([, name, number]) => ({ name, number }));
     if (!reasons.length || reasons.length !== body.match(/^\s*COSE_ERROR_REASON_/gmu)?.length) {
       throw new TypeError("Incomplete CoseErrorReason schema");

@@ -23,11 +23,11 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "2e762c2c7ebbe25986ca368915fe456ccdaea4996baa0da4dcb02396f088eee9"
+      "5f514c000e4fab7bd1b17d88366ebe974db2ce46f8b2c21424282054cf8caf22"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
-      "76fc18d7445cb05e0a820f4aad713d89594de3c79a8176ffec45614cb7a00e91"
+      "8c1376efe6a062032839dfeb342647ffef05c36fa268a38d17b1340763720800"
     ],
     [
       "scripts/generate_native_abi.mjs",
@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "aac1e1a1e2c1b0669b16213a5ca8b03259991be82b25b53783389c8ca1fb3ab3"
+      "896abe6138cfc8a35a9806af40d962909e07eb2e0c278ca808cd218a0fa96789"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",

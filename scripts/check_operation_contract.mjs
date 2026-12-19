@@ -19,6 +19,11 @@ export function assertCompleteOperationContract({ readText, loadTrackedFiles, fa
   if (requestFields.size !== resultFields.size) fail("every generated request needs its own result");
   const dispatcher = maskRustNonCode(readText("crates/cose/src/operation_contract/execute.rs"));
   const response = maskRustNonCode(readText("crates/cose/src/operation_contract/response_v2.rs"));
+  const validateResultBody = rustFunctionBody(response, "validate_result");
+  const matchesRequestBody = rustFunctionBody(response, "result_matches_request");
+  if (validateResultBody === null || matchesRequestBody === null) {
+    fail("response_v2.rs must define both validate_result and result_matches_request");
+  }
   const variant = (name) => name.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
   for (const [name, number] of requestFields) {
     if (resultFields.get(name) !== number) fail(`operation/result identity differs for ${name}`);
@@ -26,7 +31,8 @@ export function assertCompleteOperationContract({ readText, loadTrackedFiles, fa
     if ([...dispatcher.matchAll(new RegExp(`Operation::${identity}\\s*\\(`, "gu"))].length !== 1) {
       fail(`generated operation ${name} must have exactly one dispatch arm`);
     }
-    if (!new RegExp(`CoseOperationResultBranch::${identity}\\s*\\(`, "u").test(response)) {
+    const branchPattern = new RegExp(`CoseOperationResultBranch::${identity}\\s*\\(`, "u");
+    if (!branchPattern.test(validateResultBody) || !branchPattern.test(matchesRequestBody)) {
       fail(`generated operation ${name} lacks response validation/pairing`);
     }
   }

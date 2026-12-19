@@ -37,13 +37,32 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
     const body=messages.get(message);
     if (body===undefined || (field!==undefined && !new RegExp(`\\b${field} = \\d+;`,"u").test(body))) fail("provider method references a missing protobuf field");
   }
+  const signatureGroups=new Map([...schema.matchAll(/^\/\/ Rust signatures: ([a-z0-9_]+\/[a-z0-9_]+\.rs)$/gmu)].map(([,path])=>[`crates/cose/src/${path}`,`check_${path.replace("/","_")}`]));
+  const callbackGroups=new Map();
+  for (const [,path,owner] of schema.matchAll(/^\/\/ Rust callbacks: ([a-z_0-9/]+\.rs)#([A-Z]\w*)$/gmu)) {
+    const fullPath=`crates/cose/src/${path}`;
+    const file=`callback_${owner.replace(/([a-z0-9])([A-Z])/gu,"$1_$2").toLowerCase()}.rs`;
+    if (!callbackGroups.has(fullPath)) callbackGroups.set(fullPath,[]);
+    callbackGroups.get(fullPath).push(file);
+  }
   const seen=new Set();const seenMethods=new Set();
   for (const path of loadTrackedFiles()) {
     if (!path.startsWith("crates/cose/src/") || !path.endsWith(".rs") || /(?:tests|test_support)\.rs$/u.test(path) || path.includes("/generated_contract/")) continue;
-    let source=maskRustNonCode(readText(path));
-    if (path==="crates/cose/src/sign1/provider.rs") {
-      if (!readText(path).includes('include!("../generated_contract/callback_cose_signer.rs");')) fail("missing generated signer");
-      source+="\n"+maskRustNonCode(readText("crates/cose/src/generated_contract/callback_cose_signer.rs"));
+    const raw=readText(path);
+    let source=maskRustNonCode(raw);
+    const depth=path.slice("crates/cose/src/".length).split("/").length-1;
+    const prefix="../".repeat(depth)+"generated_contract/";
+    const expectedCheck=signatureGroups.get(path);
+    if (expectedCheck!==undefined && !raw.includes(`include!("${prefix}${expectedCheck}");`)) {
+      fail(`missing generated signature check ${expectedCheck} in ${path}`);
+    }
+    for (const callbackFile of callbackGroups.get(path)??[]) {
+      if (!raw.includes(`include!("${prefix}${callbackFile}");`)) {
+        fail(`missing generated callback check ${callbackFile} in ${path}`);
+      }
+      if (callbackFile==="callback_cose_signer.rs") {
+        source+="\n"+maskRustNonCode(readText(`crates/cose/src/generated_contract/${callbackFile}`));
+      }
     }
     for (const projection of projections.filter((value)=>path===`crates/cose/src/${value.path}`)) {
       if (!new RegExp(`pub use crate::generated_contract::${projection.name};`,"u").test(source)) fail(`native projection ${projection.name} must reexport its generated declaration`);
@@ -104,7 +123,7 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
   for (const identity of values) if (!seenMethods.has(identity)) fail(`stale protobuf value method ${identity}`);
   if (messages.has("CoseSignatureRegistration") || messages.has("CoseAgreementCurve")) fail("parallel algorithm and curve selectors are forbidden");
   const reasons=messages.get("CoseErrorReason")??"";
-  for (const [,name,number] of reasons.matchAll(/COSE_ERROR_REASON_(\w+) = (\d+);/gu)) {
+  for (const [,name,number] of reasons.matchAll(/COSE_ERROR_REASON_(\w+) = (\d+)(?:\s*\[[^\]]*\])?;/gu)) {
     const code=Number(number);
     if ((name.startsWith("PROVIDER_") && (code<200 || code>=300)) || (name.startsWith("BACKEND_") && (code<300 || code>=400))) fail("failure branch and numeric band disagree");
     if (/^(?:MAC0|CONTAINER)_(?:MALFORMED|ENCODING$|DUPLICATE$|CRITICAL$|LIMIT$|ALGORITHM$|KEY$|PROVIDER|BACKEND)/u.test(name)) fail("shared failures must not be duplicated by a container family");
@@ -117,7 +136,7 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
 export function nativePublicMethods(path, source) {
   const code=maskRustNonCode(source);
   const result=[];
-  for (const match of code.matchAll(/\bimpl(?:\s*<[^{}]*?>)?\s+(\w+)(?:\s*<[^{}]*?>)?\s*\{/gu)) {
+  for (const match of code.matchAll(/\bimpl(?:\s*<[^{}]*?>)?\s+(\w+)(?:\s*<[^{}]*?>)?(?:\s+where\b[^{}]*?)?\s*\{/gu)) {
     let cursor=match.index+match[0].length;const start=cursor;let depth=1;
     while (depth!==0 && cursor<code.length) {if(code[cursor]==="{")depth+=1;else if(code[cursor]==="}")depth-=1;cursor+=1;}
     if(depth!==0) throw new TypeError("unbalanced Rust implementation");

@@ -131,6 +131,13 @@ export function generate(root) {
     // artifact. A bad selector or companion cannot leave partly updated output.
     const outputs=generatedPaths.flatMap(path=>path.endsWith(".rs")?[path]:filesUnder(temporary,path))
       .map(path=>[path,readFileSync(join(temporary,path))]);
+    const wanted=new Set(outputs.map(([path])=>path));
+    for(const path of generatedPaths) {
+      if(path.endsWith(".rs")) continue;
+      for(const existing of filesUnder(root,path)) {
+        if(!wanted.has(existing)) rmSync(join(root,existing),{force:true});
+      }
+    }
     for(const [path,bytes] of outputs) {
       mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),bytes);
     }

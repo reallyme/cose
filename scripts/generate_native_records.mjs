@@ -41,7 +41,7 @@ export function generateErrorAliases(schema) {
     const error = /\/\/ Rust error alias: (\w+)/u.exec(line);
     if (alias !== null) aliases.push(...alias[1].split(", "));
     if (error !== null) errors.push(error[1]);
-    const field = /^\s*COSE_ERROR_REASON_(\w+) = (\d+);/u.exec(line);
+    const field = /^\s*COSE_ERROR_REASON_(\w+) = (\d+)(?:\s*\[[^\]]*\])?;/u.exec(line);
     if (field === null) continue;
     const target = title(field[1]);
     for (const name of aliases) {
@@ -107,6 +107,9 @@ function generateNativeRecords(schema) {
 
 function generateConstants(schema) {
   const entries=[...schema.matchAll(/\/\/ Rust constant: ([a-z0-9_/]+\.rs)#(\w+): (i64|usize)(?:; feature: ([a-z-]+))?\n\s*\/\/ Value: (-?\d+)\n\s*(COSE_IMPLEMENTATION_CONSTANT_\w+) = \d+;/gu)];
+  if (entries.length !== [...schema.matchAll(/\/\/ Rust constant:/gu)].length) {
+    throw new TypeError("invalid Rust constant declaration");
+  }
   const definitions=entries.map(([, ,name,type,feature,value])=>`    /// Public contract constant.\n${feature===undefined?"":`    #[cfg(feature="${feature}")]\n`}    pub const ${name}: ${type} = ${value};`).join("\n");
   const values=entries.map(([, , , , ,value,variant])=>`    (Wire::${variant}, ${value}),`).join("\n");
   const internal=[...schema.matchAll(/^\/\/ Rust internal limit: (\w+): usize = (\d+)(?:; feature: (cose-crypto))?$/gmu)];

@@ -107,3 +107,23 @@ test("Sign1 verification requires distinct resolver and certificate results", ()
     schema.replace("sign1_verify.rs#cose_verify1_detached_with_exact_algorithm", "sign1_verify.rs#cose_verify1_with_exact_algorithm"),
   ]) assert.throws(() => sign1VerifyAdapters(changed), /Sign1 verification/u);
 });
+
+test("response_v2 validation and pairing must both handle every operation branch", () => {
+  const path = "crates/cose/src/operation_contract/response_v2.rs";
+  const original = source.get(path);
+  assert.equal(typeof original, "string");
+  for (const [from, to] of [
+    [
+      "Some(CoseOperationResultBranch::Mac0VerifyDetached(value)) => {",
+      "Some(CoseOperationResultBranch::MissingVariant(value)) => {",
+    ],
+    [
+      "Some(CoseOperationResultBranch::Mac0VerifyDetached(_))",
+      "Some(CoseOperationResultBranch::MissingVariant(_))",
+    ],
+  ]) {
+    const mutated = original.replace(from, to);
+    assert.notEqual(mutated, original);
+    assert.throws(() => check(new Map([[path, mutated]])), /lacks response validation\/pairing/u);
+  }
+});

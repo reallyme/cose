@@ -228,3 +228,31 @@ test("borrowed ML-KEM construction derives every input and optional replacement 
   }
   assert.throws(() => nativeProjections(schema.replace("new, with_supp_priv_info", "new, with_plaintext")), /optional bytes/u);
 });
+
+test("policy-only Buffa validation rejects tampered projection inventory digests", () => {
+  const target = "packages/swift/Sources/Sign1Contract.swift";
+  const altered = readFileSync(target, "utf8") + "\n// tampered\n";
+  assert.throws(() => assertGuardedBuffaContract({
+    root: process.cwd(),
+    readText: (name) => name === target ? altered : readFileSync(name, "utf8"),
+    fail: (message) => assert.fail(message),
+    assertWorkflowRunStep: () => {},
+  }, false), /projection inventory digest mismatch/u);
+});
+
+test("type contract enforces signature/callback includes and where-clause impl methods", () => {
+  const sigModule = "crates/cose/src/policy/validate.rs";
+  assert.throws(
+    () => check(new Map([[sigModule, readFileSync(sigModule, "utf8").replace('include!("../generated_contract/check_policy_validate.rs");', "")]])),
+    /missing generated signature check/u,
+  );
+  const cbModule = "crates/cose/src/mac0/key.rs";
+  assert.throws(
+    () => check(new Map([[cbModule, readFileSync(cbModule, "utf8").replace('include!("../generated_contract/callback_cose_mac_verifier.rs");', "")]])),
+    /missing generated callback check/u,
+  );
+  assert.throws(
+    () => check(new Map([[sigModule, readFileSync(sigModule, "utf8") + "\nimpl<T> CosePolicy where T: Clone { pub fn hidden_where_method(&self) {} }\n"]])),
+    /needs a protobuf contract/u,
+  );
+});

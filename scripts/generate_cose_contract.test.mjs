@@ -39,6 +39,15 @@ test("native generation is repeatable and freshness cannot repair its evidence",
   assert.equal(readFileSync(join(root,path),"utf8"),changed);
 }));
 
+test("regeneration removes stale orphan files from generated directories",()=>fixture(root=>{
+  generate(root);
+  const orphan=join(root,"crates/cose/src/generated_contract/orphan_stale.rs");
+  writeFileSync(orphan,"// orphan\n");
+  assert.throws(()=>checkFreshness(root),/generated contract file set differs/u);
+  generate(root);
+  assert.doesNotThrow(()=>checkFreshness(root));
+}));
+
 test("a matching inventory digest cannot authorize a modified SDK projection",()=>fixture(root=>{
   generate(root);
   const inventory=join(root,"gen/projections/cose.json");
