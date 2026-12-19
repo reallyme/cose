@@ -2148,6 +2148,24 @@ enum CoseErrorReason {
 // Rust capability owner: key/owned.rs#CoseKey
 // Rust capability owner: operation_contract/providers.rs#BuiltinProviders
 // Rust capability owner: mac0/key.rs#CoseMacKey
+// Rust alias: containers/error.rs#ContainerError => native.CoseError
+// Rust alias: containers/error.rs#ContainerErrorReason => proto.CoseErrorReason
+// Rust alias: containers/peer_curve.rs#PeerCurve => native.CoseCurve
+// Rust alias: containers/peer_key.rs#PeerPointEncoding => native.CosePointEncoding
+// Rust alias: containers/suite.rs#SignatureRegistration => native.CoseSignatureAlgorithm
+// Rust alias: iso18013/algorithm.rs#Iso18013SignatureAlgorithm => native.CoseSignatureAlgorithm
+// Rust alias: iso18013/curve.rs#Iso18013SignatureCurve => native.CoseCurve
+// Rust alias: iso18013/suite.rs#Iso18013SignatureSuite => native.SignatureSuite
+// Rust alias: iso18013/types.rs#Iso18013Sign1Limits => native.ContainerLimits
+// Rust alias: key/encoding.rs#CoseEc2PointEncoding => native.CosePointEncoding
+// Rust alias: mac0/error.rs#CoseMac0Error => native.CoseError
+// Rust alias: mac0/error.rs#CoseMac0ErrorReason => proto.CoseErrorReason
+// Rust alias: mac0/types.rs#CoseMac0Limits => native.ContainerLimits
+// Rust alias: policy/typ.rs#CoseType => proto.CoseType.value
+// Rust alias: sign1/provider.rs#CoseSignerError => native.CoseError
+// Rust alias: wire.rs#CoseAgreementCurve => proto.CoseNamedCurve
+// Rust alias: wire.rs#CoseSignatureRegistration => proto.CoseSignatureAlgorithm
+// Rust alias: wire.rs#CoseErrorProto => proto.CoseError
 // Rust transport adapter: api.rs#execute => CoseOperationRequest typed builtin
 // Rust transport adapter: api.rs#execute_with_providers => CoseOperationRequest typed providers
 // Rust transport adapter: api.rs#execute_protobuf_with_providers => CoseOperationRequest protobuf providers

@@ -63,6 +63,7 @@ export function nativeContractFiles(root, schema) {
     if (files.has(name)) throw new TypeError("duplicate transport output");
     files.set(name, source);
   }
+  files.set("alias_checks.rs", aliasChecks(schema));
   files.set("sign1_create.rs", sign1CreateAdapters(schema));
   files.set("error_aliases.rs",generateErrorAliases(schema).native);
   files.set("constants.rs",generateConstants(schema));
@@ -73,7 +74,7 @@ export function nativeContractFiles(root, schema) {
 // assembles modules. The orchestrator copies adapter syntax and applies rustfmt.
 function generateNativeRecords(schema) {
   const files = new Map();
-  const modules = ["mod error_aliases;", "mod constants;", '#[cfg(feature="wire")]\npub use constants::CONSTANTS;', "pub use constants::values;"];
+  const modules = ["mod alias_checks;", "mod error_aliases;", "mod constants;", '#[cfg(feature="wire")]\npub use constants::CONSTANTS;', "pub use constants::values;"];
   for (const adapter of nativeAdapterBindings(schema)) {
     modules.push(moduleExports(adapter.module,adapter.name,adapter.core));
   }
@@ -272,4 +273,42 @@ pub fn ${name}(${params.join(", ")}) -> Result<Zeroizing<Vec<u8>>, CoseError> {
     }
   }
   return header + adapters.join("\n\n") + "\n";
+}
+
+// Check the type visible to consumers, through the actual module re-exports.
+// Identity has no conversion semantics and the constants allocate no storage.
+export function aliasChecks(schema) {
+  const proto = "reallyme_cose_proto::generated::proto::reallyme::cose::v1::";
+  const checks = [];
+  const seen = new Set();
+  for (const line of schema.split("\n").filter(line => line.startsWith("// Rust alias:"))) {
+    const match = /^\/\/ Rust alias: ((?:containers|iso18013|key|mac0|policy|sign1)\/[a-z_0-9]+|wire)\.rs#([A-Z]\w*) => (native|proto)\.([A-Z]\w*)(\.value)?$/u.exec(line);
+    if (!match) throw new TypeError("invalid Rust alias");
+    const [, file, alias, kind, name, oneof] = match;
+    const module = file === "policy/typ" ? "policy::typ" : file.split("/")[0];
+    const path = "crate::" + module + "::" + alias;
+    if (seen.has(path)) throw new TypeError("duplicate Rust alias");
+    seen.add(path);
+    let target;
+    if (oneof) {
+      if (kind !== "proto" || name !== "CoseType" || !schema.includes("message CoseType {\n  oneof value {")) {
+        throw new TypeError("invalid oneof alias");
+      }
+      target = proto + "cose_type::Value";
+    } else if (kind === "proto") {
+      if (!new RegExp("^(?:message|enum) " + name + " \\{", "mu").test(schema)) throw new TypeError("unknown protobuf alias");
+      target = proto + name;
+    } else if (name === "CoseError") {
+      target = "crate::error::CoseError";
+    } else {
+      if (!new RegExp("^// Rust (?:closed enum|closed value|byte limits): " + name + "$", "mu").test(schema)) {
+        throw new TypeError("unknown native alias");
+      }
+      target = "super::" + name;
+    }
+    const feature = module === "wire" ? "wire" : ["key", "policy::typ"].includes(module) ? undefined : "cose-crypto";
+    const gate = feature ? '#[cfg(feature = "' + feature + '")]\n' : "";
+    checks.push(gate + "const _: fn(" + path + ") -> " + target + " = core::convert::identity;");
+  }
+  return header + checks.join("\n") + "\n";
 }

@@ -3,6 +3,7 @@
 
 // Generated from cose.proto. Regenerate with scripts/generate_cose_contract.mjs.
 
+mod alias_checks;
 mod constants;
 mod error_aliases;
 pub use constants::values;
