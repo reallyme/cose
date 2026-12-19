@@ -44,6 +44,9 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
     for (const projection of projections.filter((value)=>path===`crates/cose/src/${value.path}`)) {
       if (!new RegExp(`pub use crate::generated_contract::${projection.name};`,"u").test(source)) fail(`native projection ${projection.name} must reexport its generated declaration`);
       seen.add(`${projection.path}#${projection.name}`);
+      for (const method of projection.generatedMethods ?? []) {
+        seenMethods.add(`${projection.path}#${projection.name}.${method}`);
+      }
     }
     for (const match of source.matchAll(/^\s*pub (enum|struct|trait) (\w+)([^\n{;]*)/gmu)) {
       const [,kind,name,parameters]=match;
@@ -86,6 +89,7 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
     for (const {owner,method} of nativePublicMethods(path,source)) {
       const relative=path.slice("crates/cose/src/".length);
       const identity=`${relative}#${owner}.${method}`;
+      if (seenMethods.has(identity)) fail(`duplicate native value method ${identity}`);
       seenMethods.add(identity);
       if (!values.has(identity) && !adapters.has(`${relative}#${method}`)) fail(`public method ${identity} needs a protobuf contract`);
     }

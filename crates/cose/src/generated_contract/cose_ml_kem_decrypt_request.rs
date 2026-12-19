@@ -16,3 +16,25 @@ pub struct CoseMlKemDecryptRequest<'a> {
     /// Projection of CoseMlKemDecryptRequest.supp_priv_info.
     pub(crate) supp_priv_info: Option<&'a [u8]>,
 }
+
+impl<'a> CoseMlKemDecryptRequest<'a> {
+    /// Borrow the complete request without copying key material.
+    pub const fn new(
+        cose_encrypt: &'a [u8],
+        recipient_private_key: &'a [u8],
+        expected_recipient_kid: &'a [u8],
+        supp_priv_info: Option<&'a [u8]>,
+    ) -> Self {
+        Self {
+            cose_encrypt,
+            recipient_private_key,
+            expected_recipient_kid,
+            supp_priv_info,
+        }
+    }
+    /// Replace the optional borrowed `supp_priv_info` bytes.
+    pub const fn with_supp_priv_info(mut self, supp_priv_info: Option<&'a [u8]>) -> Self {
+        self.supp_priv_info = supp_priv_info;
+        self
+    }
+}

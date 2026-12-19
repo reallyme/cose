@@ -217,3 +217,14 @@ test("receipt accessors borrow the projected owner and preserve authenticated pr
     assert.throws(()=>nativeProjections(changed), /projection accessor/u);
   }
 });
+
+test("borrowed ML-KEM construction derives every input and optional replacement from the projection", () => {
+  for (const mode of ["Encrypt", "Decrypt"]) {
+    const record = nativeProjections(schema).find(entry => entry.name === "CoseMlKem" + mode + "Request");
+    assert.deepEqual(record.generatedMethods, ["new", "with_supp_priv_info"]);
+    assert.match(record.source, /pub const fn with_supp_priv_info\(mut self, supp_priv_info: Option<&'a \[u8\]>/u);
+    assert.match(record.source, /self\.supp_priv_info = supp_priv_info;/u);
+    assert.doesNotMatch(record.source, /to_vec|clone\(/u);
+  }
+  assert.throws(() => nativeProjections(schema.replace("new, with_supp_priv_info", "new, with_plaintext")), /optional bytes/u);
+});

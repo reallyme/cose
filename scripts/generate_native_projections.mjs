@@ -56,6 +56,7 @@ export function nativeProjections(schema) {
       used.add(source);
     };
     const accessors = new Map();
+    const parameters = new Map();
     const declarations = projection.fields.map((entry) => {
       if (!/^\w+$/u.test(entry.name) || !["public", "internal"].includes(entry.visibility)) throw new TypeError("invalid projection field declaration");
       const sources = entry.sources ?? [entry.source];
@@ -113,6 +114,7 @@ export function nativeProjections(schema) {
           } else if (field.cardinality !== undefined) throw new TypeError("unsupported projection cardinality");
         }
       }
+      parameters.set(entry.name, type);
       if (projection.accessors) {
         if (projection.borrowed || !entry.accessor || accessors.has(entry.accessor.name)) {
           throw new TypeError("missing or duplicate projection accessor");
@@ -139,13 +141,31 @@ export function nativeProjections(schema) {
     if (projection.copy && projection.fields.some((entry) => fieldAt((entry.sources ?? [entry.source])[0]).type === "bytes")) throw new TypeError("byte owners cannot derive Copy or Debug");
     const module = name.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
     const attributes = projection.copy ? "#[derive(Clone, Copy, Debug, Eq, PartialEq)]\n" : "";
+    const methods = [];
+    const prefix = "// Rust value methods: " + projection.binding + " => " + projection.message + ": ";
+    const values = schema.split("\n").find(line => line.startsWith(prefix))?.slice(prefix.length).split(", ") ?? [];
+    if (projection.borrowed && values.includes("new")) {
+      if (!projection.non_exhaustive || projection.fields.some(entry => entry.visibility !== "internal")) {
+        throw new TypeError("borrowed constructor requires closed fields");
+      }
+      const argumentsList = [...parameters].map(([field, type]) => field + ": " + type).join(", ");
+      methods.push(`/// Borrow the complete request without copying key material.
+pub const fn new(${argumentsList}) -> Self { Self { ${[...parameters.keys()].join(", ")} } }`);
+      for (const method of values.filter(value => value !== "new")) {
+        const field = /^with_(\w+)$/u.exec(method)?.[1];
+        const type = parameters.get(field);
+        if (type !== "Option<&'a [u8]>") throw new TypeError("borrowed replacement requires optional bytes");
+        methods.push(`/// Replace the optional borrowed \`${field}\` bytes.
+pub const fn ${method}(mut self, ${field}: ${type}) -> Self { self.${field} = ${field}; self }`);
+      }
+    }
     const source = `/// Native compatibility projection of the Buffa ${projection.message} contract.
 ${projection.non_exhaustive ? "#[must_use]\n#[non_exhaustive]\n" : ""}${attributes}pub struct ${name}${projection.borrowed ? "<'a>" : ""} {
 ${declarations.join("\n")}
 }
-${accessors.size ? "\nimpl " + name + " {\n" + [...accessors.values()].join("\n") + "\n}\n" : ""}${!projection.borrowed && !projection.copy ? `\nimpl zeroize::ZeroizeOnDrop for ${name} {}\n` : ""}
+${methods.length ? "\nimpl<'a> " + name + "<'a> {\n" + methods.join("\n") + "\n}\n" : ""}${accessors.size ? "\nimpl " + name + " {\n" + [...accessors.values()].join("\n") + "\n}\n" : ""}${!projection.borrowed && !projection.copy ? `\nimpl zeroize::ZeroizeOnDrop for ${name} {}\n` : ""}
 `;
-    projections.push({name, path, module, source, message: projection.message, sources: projection.fields.flatMap((entry) => entry.sources ?? [entry.source])});
+    projections.push({name, path, module, source, generatedMethods: methods.length ? values : [], message: projection.message, sources: projection.fields.flatMap((entry) => entry.sources ?? [entry.source])});
   }
   if (new Set(projections.map((value) => value.name)).size !== projections.length) throw new TypeError("duplicate native projection binding");
   return projections;

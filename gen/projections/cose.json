@@ -35,7 +35,7 @@
     ],
     [
       "scripts/generate_native_projections.mjs",
-      "75f340524a157b449129e117259a8398f2580ec19e60d02d8c9aa6f09cbaa314"
+      "d478d66e2d41533e96961b05234f8bc79bae582931a654127b8cfb04be98e6f3"
     ],
     [
       "scripts/generate_native_records.mjs",
@@ -245,11 +245,11 @@
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_decrypt_request.rs",
-      "c4c58b5aa24f70bcc2a15f924635c531847d04497cd05e781fe29e601fa34d1b"
+      "308bc436c816fabd51c67f6f5d1c367ba1144d402f82383ec8948c0f5a38e1a1"
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_encrypt_request.rs",
-      "d85d5f359c050fb8e26fe6933faaa3aebc7bef59ce9e4113cbf0ba271445f410"
+      "661116704894bcad337c0681b35d89c08be57bde020f7a704d597f6d5f2ab57d"
     ],
     [
       "crates/cose/src/generated_contract/cose_ml_kem_mode.rs",

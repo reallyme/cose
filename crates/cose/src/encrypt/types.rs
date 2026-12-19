@@ -24,58 +24,8 @@ impl CoseMlKemAlgorithm {
 /// that are fed into the COSE KDF context.
 pub use crate::generated_contract::CoseMlKemEncryptRequest;
 
-impl<'a> CoseMlKemEncryptRequest<'a> {
-    /// Construct a complete bounded ML-KEM encryption request.
-    pub const fn new(
-        kem_algorithm: CoseMlKemAlgorithm,
-        content_algorithm: CoseContentEncryptionAlgorithm,
-        recipient_public_key: &'a [u8],
-        recipient_kid: &'a [u8],
-        plaintext: &'a [u8],
-        supp_priv_info: Option<&'a [u8]>,
-    ) -> Self {
-        Self {
-            kem_algorithm,
-            content_algorithm,
-            recipient_public_key,
-            recipient_kid,
-            plaintext,
-            supp_priv_info,
-        }
-    }
-
-    /// Replace the optional mutually known private KDF context.
-    pub const fn with_supp_priv_info(mut self, supp_priv_info: Option<&'a [u8]>) -> Self {
-        self.supp_priv_info = supp_priv_info;
-        self
-    }
-}
-
 /// Inputs for decrypting one-recipient ReallyMe ML-KEM `COSE_Encrypt`.
 pub use crate::generated_contract::CoseMlKemDecryptRequest;
-
-impl<'a> CoseMlKemDecryptRequest<'a> {
-    /// Construct a complete bounded ML-KEM decryption request.
-    pub const fn new(
-        cose_encrypt: &'a [u8],
-        recipient_private_key: &'a [u8],
-        expected_recipient_kid: &'a [u8],
-        supp_priv_info: Option<&'a [u8]>,
-    ) -> Self {
-        Self {
-            cose_encrypt,
-            recipient_private_key,
-            expected_recipient_kid,
-            supp_priv_info,
-        }
-    }
-
-    /// Replace the optional mutually known private KDF context.
-    pub const fn with_supp_priv_info(mut self, supp_priv_info: Option<&'a [u8]>) -> Self {
-        self.supp_priv_info = supp_priv_info;
-        self
-    }
-}
 
 pub(crate) struct CoseMlKemEncryptInput<'request, 'data> {
     pub(super) request: &'request CoseMlKemEncryptRequest<'data>,
