@@ -183,7 +183,10 @@ impl<'a> ModernSigner<'a> {
             ),
             _ => return Err(CoseError::UnsupportedAlgorithm),
         };
-        if suite.curve != expected_curve || value.signature_encoding != expected_encoding {
+        if suite.curve != expected_curve {
+            return Err(crate::error::CoseErrorReason::KeyAlgorithmMismatch.into());
+        }
+        if value.signature_encoding != expected_encoding {
             return Err(CoseError::InvalidSignatureEncoding);
         }
         crate::key::validate_public_key(primitive, &key.public_key)?;

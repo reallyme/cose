@@ -80,7 +80,7 @@ pub(crate) fn verify(
         Some(CoseKeySource::Provider) if key_handle != 0 && request.key.is_empty() => {
             let key = providers
                 .mac_verifier(key_handle)
-                .map_err(|error| boundary_error_from_failure(error.into()))?;
+                .map_err(boundary_error_from_failure)?;
             if key.algorithm() != key_algorithm {
                 return Err(boundary_error_from_failure(
                     Reason::KeyAlgorithmMismatch.into(),

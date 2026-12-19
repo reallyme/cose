@@ -611,8 +611,7 @@ fn legacy_verification_metadata_remains_accepted_for_every_supported_algorithm()
 fn response_decoder_rejects_invalid_type_ml_kem_metadata_empty_outputs_and_oversized_kid() {
     use reallyme_cose::api::contract::{CoseEncrypt0DecryptResult, CoseMlKemProfile};
     use reallyme_cose::wire::{
-        cose_type, CoseMlKemDecryptResult, CoseMlKemMode, CoseMultikeyResult,
-        CoseSign1CreateResult, CoseSign1VerifyResult, CoseType,
+        cose_type, CoseMlKemDecryptResult, CoseMlKemMode, CoseSign1VerifyResult, CoseType,
     };
 
     // Out-of-range ContentFormat (> 65535) and control-character MediaType must be rejected.
@@ -660,20 +659,14 @@ fn response_decoder_rejects_invalid_type_ml_kem_metadata_empty_outputs_and_overs
     assert_backend_error(
         decode_operation_response_for_request(
             &operation(RequestBranch::Sign1Create(Box::default())),
-            &response_with_result(ResultBranch::Sign1Create(Box::new(
-                CoseSign1CreateResult::default(),
-            )))
-            .encode_to_vec(),
+            &response_with_result(ResultBranch::Sign1Create(Box::default())).encode_to_vec(),
         ),
         CoseErrorReason::BackendInternal,
     );
     assert_backend_error(
         decode_operation_response_for_request(
             &operation(RequestBranch::KeyToMultikey(Box::default())),
-            &response_with_result(ResultBranch::KeyToMultikey(Box::new(
-                CoseMultikeyResult::default(),
-            )))
-            .encode_to_vec(),
+            &response_with_result(ResultBranch::KeyToMultikey(Box::default())).encode_to_vec(),
         ),
         CoseErrorReason::BackendInternal,
     );

@@ -83,7 +83,7 @@ fn create_result(
             != algorithm
         {
             return Err(boundary_error_from_failure(
-                crate::CoseError::UnsupportedAlgorithm.into(),
+                crate::CoseError::from(crate::error::CoseErrorReason::KeyAlgorithmMismatch).into(),
             ));
         }
         CoseSign1CreateInput::with_signer(signer, &input.payload, kid, &input.external_aad, options)

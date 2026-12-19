@@ -106,9 +106,9 @@ pub fn cose_key_from_signature_public_bytes(
 /// Build an exact-algorithm public EC2 COSE_Key with an explicit point shape.
 ///
 /// Full coordinates are required by profiles whose consumers do not accept
-/// RFC 9053's compact y-parity representation. The full-coordinate policy
-/// requires raw `x || y` or uncompressed SEC1 input so it never reconstructs
-/// discarded coordinate material implicitly.
+/// RFC 9053's compact y-parity representation. Uncompressed SEC1 or raw
+/// `x || y` points are validated directly without re-compression; valid
+/// compressed SEC1 inputs are expanded to their canonical affine coordinates.
 ///
 /// # Errors
 ///

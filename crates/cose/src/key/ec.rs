@@ -229,10 +229,29 @@ pub(crate) fn ec_public_key_for_encoding(
     public_key: &[u8],
     encoding: CoseEc2PointEncoding,
 ) -> Result<Vec<u8>, CoseError> {
-    let canonical = canonical_ec_public_key(profile, public_key)?;
     match encoding {
-        CoseEc2PointEncoding::Compressed => Ok(canonical),
-        CoseEc2PointEncoding::FullCoordinates => expand_canonical_ec_point(profile, &canonical),
+        CoseEc2PointEncoding::Compressed => canonical_ec_public_key(profile, public_key),
+        CoseEc2PointEncoding::FullCoordinates => {
+            let raw_len = raw_point_len(profile)?;
+            let uncompressed_len = raw_len
+                .checked_add(COMPRESSED_POINT_PREFIX_BYTES)
+                .ok_or(CoseError::InvalidFormat)?;
+            if public_key.len() == uncompressed_len
+                && public_key.first().copied() == Some(UNCOMPRESSED_POINT_PREFIX)
+            {
+                validate_supplied_point(profile, public_key, raw_len, uncompressed_len)?;
+                return Ok(public_key.to_vec());
+            }
+            if public_key.len() == raw_len {
+                validate_supplied_point(profile, public_key, raw_len, uncompressed_len)?;
+                let mut uncompressed = Vec::with_capacity(uncompressed_len);
+                uncompressed.push(UNCOMPRESSED_POINT_PREFIX);
+                uncompressed.extend_from_slice(public_key);
+                return Ok(uncompressed);
+            }
+            let canonical = canonical_ec_public_key(profile, public_key)?;
+            expand_canonical_ec_point(profile, &canonical)
+        }
         CoseEc2PointEncoding::Okp => Err(CoseError::InvalidFormat),
     }
 }

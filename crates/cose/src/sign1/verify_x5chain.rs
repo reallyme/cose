@@ -91,9 +91,7 @@ fn selected_key(
     chain: &[Vec<u8>],
     mut selection: crate::api::contract::CoseProviderCertificateResult,
 ) -> Result<Zeroizing<Vec<u8>>, CoseError> {
-    use crate::containers::SignatureSuite;
     use crate::error::CoseErrorReason as Reason;
-    use crate::iso18013::Iso18013SignatureCurve;
     use crate::limits::{MAX_COSE_KEY_BYTES, MAX_COSE_X5CHAIN_CERTIFICATE_BYTES};
     use reallyme_crypto::operations::constant_time;
 
@@ -113,18 +111,23 @@ fn selected_key(
         return Err(CoseError::InvalidKeyMaterial);
     }
     let selected = key.suite.as_option().ok_or(CoseError::InvalidKeyMaterial)?;
-    let selected = SignatureSuite::try_from(selected)
-        .map_err(|_| CoseError::from(Reason::KeyAlgorithmMismatch))?;
-    // This is the existing modern Sign1 profile, whose ES256 compatibility
-    // registration selects P-256. The ISO operation resolves legacy hash/curve
-    // choices separately. ES256 and ESP256 remain distinct even on that curve.
-    let expected = if algorithm == CoseSignatureAlgorithm::Es256 {
-        SignatureSuite::iso(algorithm, Iso18013SignatureCurve::P256)?
-    } else {
-        SignatureSuite::modern(algorithm)?
+    let expected_curve = match algorithm {
+        CoseSignatureAlgorithm::Es256 | CoseSignatureAlgorithm::Esp256 => {
+            crate::api::contract::CoseNamedCurve::P256
+        }
+        CoseSignatureAlgorithm::Esp384 => crate::api::contract::CoseNamedCurve::P384,
+        CoseSignatureAlgorithm::Esp512 => crate::api::contract::CoseNamedCurve::P521,
+        CoseSignatureAlgorithm::Ed25519 => crate::api::contract::CoseNamedCurve::Ed25519,
+        CoseSignatureAlgorithm::Es256K => crate::api::contract::CoseNamedCurve::Secp256k1,
+        CoseSignatureAlgorithm::MlDsa44
+        | CoseSignatureAlgorithm::MlDsa65
+        | CoseSignatureAlgorithm::MlDsa87 => crate::api::contract::CoseNamedCurve::Unspecified,
+        _ => return Err(CoseError::UnsupportedAlgorithm),
     };
-    if selected != expected {
-        return Err(Reason::KeyAlgorithmMismatch.into());
+    let selected_algorithm = CoseSignatureAlgorithm::try_from(selected.registration)
+        .map_err(|_| CoseError::from(Reason::KeyAlgorithmMismatch))?;
+    if selected_algorithm != algorithm || selected.curve != expected_curve {
+        return Err(CoseError::from(Reason::KeyAlgorithmMismatch));
     }
     // No key bytes leave the generated wiping owner before all provider
     // assertions have been bound to the exact leaf and protected registration.

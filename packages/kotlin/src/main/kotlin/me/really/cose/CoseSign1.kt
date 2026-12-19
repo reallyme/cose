@@ -55,7 +55,14 @@ internal object Sign1Operations {
     internal fun complete(prepared: CosePreparedSign1, sign: (ByteArray) -> ByteArray): ByteArray {
         val message = prepared.bytesToSign
         try {
-            val signature = sign(message)
+            val signature =
+                try {
+                    sign(message)
+                } catch (error: CoseException) {
+                    throw error
+                } catch (_: RuntimeException) {
+                    throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+                }
             try {
                 return prepared.finish(signature)
             } finally {
@@ -140,6 +147,7 @@ internal object Sign1Operations {
     }
 
     private fun checkReceipt(count: Int) {
+        if (count == Int.MIN_VALUE) throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
         if (count < 0) throw CoseException(CoseErrorReason(-count))
     }
 }
