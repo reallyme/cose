@@ -10,8 +10,6 @@ import {
   CoseOperationResponseV2Schema,
 } from "./generated/reallyme/cose/v1/cose_pb.js";
 
-export { CoseErrorReason };
-
 /** SDK failures use the stable reason codes defined by the protobuf contract. */
 export class CoseBoundaryError extends Error {
   constructor(public readonly reason: CoseErrorReason) {

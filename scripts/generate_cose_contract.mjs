@@ -86,7 +86,10 @@ function generateInPlace(root) {
 
 // Generated from cose.proto; this companion does not modify Buffa output.
 
-use crate::generated::proto::reallyme::cose::v1::{CoseErrorReason,CoseSign1Options,CoseType,cose_type};
+use crate::generated::proto::reallyme::cose::v1::{CoseOperationRequest,CoseErrorReason,CoseSign1Options,CoseType,cose_type};
+
+/// Canonical protobuf package of the operation contract.
+pub const COSE_PROTO_PACKAGE: &str = <CoseOperationRequest as buffa::MessageName>::PACKAGE;
 ${generateErrorAliases(schema).proto}
 ${equalityExtensions(schema)}
 `;

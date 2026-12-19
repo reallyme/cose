@@ -5,7 +5,7 @@
 //! Generated Buffa code boundary.
 
 /// Canonical protobuf package for ReallyMe COSE boundary messages.
-pub const COSE_PROTO_PACKAGE: &str = "reallyme.cose.v1";
+pub use crate::contract_extensions::COSE_PROTO_PACKAGE;
 
 /// Generated Buffa protobuf message types.
 #[allow(missing_docs)]

@@ -23,7 +23,7 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "fc8f3a5f51690537c423cbba621bc0240cff36d68b3200aee3561363915e4e1c"
+      "f2c3e724ff935a262968e656004be37cf75e967c73cd809dd02f1ea00bf69c0a"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
@@ -257,7 +257,7 @@
     ],
     [
       "crates/proto/src/contract_extensions.rs",
-      "d4b7be3e66ec2f7c9d43f8bd87ef87047958fc9adaaf0fd36f65c5c41df470d7"
+      "134092408dc879496a8b6140b153abade01d454aa6103377f67d3fed8b91fbe6"
     ],
     [
       "crates/wasm/src/generated_contract/abi.rs",

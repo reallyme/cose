@@ -4,8 +4,11 @@
 // Generated from cose.proto; this companion does not modify Buffa output.
 
 use crate::generated::proto::reallyme::cose::v1::{
-    cose_type, CoseErrorReason, CoseSign1Options, CoseType,
+    cose_type, CoseErrorReason, CoseOperationRequest, CoseSign1Options, CoseType,
 };
+
+/// Canonical protobuf package of the operation contract.
+pub const COSE_PROTO_PACKAGE: &str = <CoseOperationRequest as buffa::MessageName>::PACKAGE;
 
 #[allow(non_upper_case_globals)]
 impl CoseErrorReason {
