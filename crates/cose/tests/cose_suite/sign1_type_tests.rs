@@ -31,6 +31,14 @@ fn signing_rejects_control_characters_and_out_of_range_registered_types() {
             CoseType::MediaType("application/json\u{0085}".to_owned().into()),
             CoseError::InvalidFormat,
         ),
+        (
+            CoseType::MediaType(r#"application/cose+cbor; profile="v1""#.to_owned().into()),
+            CoseError::InvalidFormat,
+        ),
+        (
+            CoseType::MediaType(r"application/cose\test".to_owned().into()),
+            CoseError::InvalidFormat,
+        ),
         (CoseType::ContentFormat(65_536), CoseError::InvalidFormat),
     ] {
         let options = CoseSign1EncodeOptions::new().with_protected_type(cose_type);
@@ -350,4 +358,59 @@ fn encode_value(value: &Value) -> Vec<u8> {
     let mut encoded = Vec::new();
     ciborium::ser::into_writer(value, &mut encoded).expect("fixture CBOR must encode");
     encoded
+}
+
+#[test]
+fn wire_rejects_empty_protected_type_and_preserves_oversized_expected_type_reason() {
+    use reallyme_cose::api;
+    use reallyme_cose::wire::{
+        cose_error_proto, cose_operation_request, cose_operation_response_v2, CoseErrorReason,
+        CoseOperationRequest, CoseSign1CreateRequest, CoseSign1Options, CoseSign1VerifyRequest,
+        CoseSignatureAlgorithm, CoseType as WireCoseType,
+    };
+
+    let key = gen_ed25519();
+    let mut create = CoseSign1CreateRequest::default();
+    create.algorithm = CoseSignatureAlgorithm::Ed25519.into();
+    create.payload = b"payload".to_vec().into();
+    create.private_key = key.private.clone().into();
+    let mut options = CoseSign1Options::default();
+    options.protected_type = buffa::MessageField::some(WireCoseType { value: None });
+    create.options = buffa::MessageField::some(options);
+    let response = api::execute(CoseOperationRequest {
+        operation: Some(cose_operation_request::Operation::Sign1Create(Box::new(
+            create,
+        ))),
+    });
+    assert!(matches!(
+        response.outcome,
+        Some(cose_operation_response_v2::Outcome::Error(ref err))
+            if matches!(
+                err.error,
+                Some(cose_error_proto::Error::Primitive(ref p))
+                    if p.reason == CoseErrorReason::CommonInvalidParameter
+            )
+    ));
+
+    let mut verify = CoseSign1VerifyRequest::default();
+    verify.public_key_algorithm = CoseSignatureAlgorithm::Ed25519.into();
+    verify.expected_type = buffa::MessageField::some(WireCoseType {
+        value: Some(CoseType::MediaType(
+            "x".repeat(MAX_COSE_TYPE_TEXT_BYTES + 1).into(),
+        )),
+    });
+    let response = api::execute(CoseOperationRequest {
+        operation: Some(cose_operation_request::Operation::Sign1Verify(Box::new(
+            verify,
+        ))),
+    });
+    assert!(matches!(
+        response.outcome,
+        Some(cose_operation_response_v2::Outcome::Error(ref err))
+            if matches!(
+                err.error,
+                Some(cose_error_proto::Error::Primitive(ref p))
+                    if p.reason == CoseErrorReason::CommonResourceLimitExceeded
+            )
+    ));
 }

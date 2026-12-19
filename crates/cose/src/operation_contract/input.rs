@@ -83,11 +83,10 @@ pub(crate) fn encode_options_from_proto(
     } else {
         result.with_max_cose_sign1_bytes(optional_sign1_limit(options.max_cose_sign1_bytes)?)
     };
-    if let Some(value) = options
-        .protected_type
-        .as_option_mut()
-        .and_then(|value| value.value.take())
-    {
+    if let Some(protected_type) = options.protected_type.as_option_mut() {
+        let value = protected_type.value.take().ok_or(
+            CoseWireError::primitive_internal(CoseErrorReason::CommonInvalidParameter),
+        )?;
         value
             .validate()
             .map_err(|error| CoseWireError::from_reason(error.reason()))?;
@@ -132,9 +131,9 @@ pub(crate) fn policy_from_parts(
                 CoseErrorReason::CommonInvalidParameter,
             ))?;
         let native_type = value.clone();
-        native_type.validate().map_err(|_| {
-            CoseWireError::primitive_internal(CoseErrorReason::CommonInvalidParameter)
-        })?;
+        native_type
+            .validate()
+            .map_err(|error| CoseWireError::from_reason(error.reason()))?;
         policy = policy.with_expected_type(native_type);
     }
     Ok(policy)
