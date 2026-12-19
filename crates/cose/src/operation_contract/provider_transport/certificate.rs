@@ -31,6 +31,9 @@ impl<'a> Certificate<'a> {
             selected: OnceCell::new(),
         }
     }
+    pub(super) fn handle(&self) -> u64 {
+        *self.handle
+    }
 }
 impl CertificateValidator for Certificate<'_> {
     fn resolve(

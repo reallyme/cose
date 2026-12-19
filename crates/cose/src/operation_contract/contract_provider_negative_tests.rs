@@ -240,3 +240,30 @@ fn mac0_provider_registry_error_preserves_primitive_branch_and_reason() -> Resul
     ));
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn session_rejects_mismatched_handle_reuse_in_same_slot() -> Result<(), CoseError> {
+    use crate::operation_contract::provider_transport::Session;
+    use crate::operation_contract::providers::OperationProviders;
+
+    let port = Port::new(-8)?;
+    let session = Session::new(&port);
+
+    assert!(session.certificate_validator(1).is_ok());
+    assert!(session.certificate_validator(1).is_ok());
+    let mismatch = session.certificate_validator(2);
+    assert_eq!(
+        mismatch.err().map(CoseError::reason),
+        Some(wire::CoseErrorReason::BackendInternal)
+    );
+
+    assert!(session.peer_key_validator(10).is_ok());
+    assert!(session.agreement_key_provider(10).is_ok());
+    let point_mismatch = session.agreement_key_provider(11);
+    assert_eq!(
+        point_mismatch.err().map(CoseError::reason),
+        Some(wire::CoseErrorReason::BackendInternal)
+    );
+    Ok(())
+}

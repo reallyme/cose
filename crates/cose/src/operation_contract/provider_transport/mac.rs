@@ -31,6 +31,9 @@ impl<'a> Mac<'a> {
             algorithm: CoseMacAlgorithm::try_from(algorithm)?,
         })
     }
+    pub(super) fn handle(&self) -> u64 {
+        *self.handle
+    }
 }
 impl CoseMacVerifier for Mac<'_> {
     fn algorithm(&self) -> CoseMacAlgorithm {

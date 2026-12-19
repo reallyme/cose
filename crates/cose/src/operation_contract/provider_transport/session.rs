@@ -61,12 +61,17 @@ impl<'a> Session<'a> {
         if handle == 0 {
             return Err(CoseError::ProviderUnavailable);
         }
-        transport::initialize(&self.point, || {
-            Ok(Point {
-                transport: self.transport,
-                handle: Zeroizing::new(handle),
-            })
-        })
+        transport::initialize(
+            &self.point,
+            handle,
+            |point| *point.handle,
+            || {
+                Ok(Point {
+                    transport: self.transport,
+                    handle: Zeroizing::new(handle),
+                })
+            },
+        )
     }
 }
 impl OperationProviders for Session<'_> {
@@ -135,45 +140,67 @@ impl OperationProviders for Session<'_> {
         }
     }
     fn iso_verifier(&self, handle: u64) -> Result<&dyn Iso18013Verifier, CoseError> {
-        Ok(transport::initialize(&self.key, || {
-            Key::load(
-                self.transport,
-                handle,
-                contract::CoseProviderKind::VerificationKey,
-            )
-        })?)
+        Ok(transport::initialize(
+            &self.key,
+            handle,
+            |key| *key.handle,
+            || {
+                Key::load(
+                    self.transport,
+                    handle,
+                    contract::CoseProviderKind::VerificationKey,
+                )
+            },
+        )?)
     }
     fn verification_key(&self, handle: u64) -> Result<&dyn VerificationKey, CoseError> {
-        Ok(transport::initialize(&self.key, || {
-            Key::load(
-                self.transport,
-                handle,
-                contract::CoseProviderKind::VerificationKey,
-            )
-        })?)
+        Ok(transport::initialize(
+            &self.key,
+            handle,
+            |key| *key.handle,
+            || {
+                Key::load(
+                    self.transport,
+                    handle,
+                    contract::CoseProviderKind::VerificationKey,
+                )
+            },
+        )?)
     }
     fn certificate_validator(&self, handle: u64) -> Result<&dyn CertificateValidator, CoseError> {
         if handle == 0 {
             return Err(CoseError::ProviderUnavailable);
         }
-        Ok(transport::initialize(&self.certificate, || {
-            Ok(Certificate::new(self.transport, handle))
-        })?)
+        Ok(transport::initialize(
+            &self.certificate,
+            handle,
+            Certificate::handle,
+            || Ok(Certificate::new(self.transport, handle)),
+        )?)
     }
     fn container_signer(&self, handle: u64) -> Result<&dyn ContainerSigner, CoseError> {
-        Ok(transport::initialize(&self.signer, || {
-            Signer::load(self.transport, handle)
-        })?)
+        Ok(transport::initialize(
+            &self.signer,
+            handle,
+            Signer::handle,
+            || Signer::load(self.transport, handle),
+        )?)
     }
     fn cose_signer(&self, handle: u64) -> Result<&dyn CoseSigner, CoseError> {
-        Ok(transport::initialize(&self.modern, || {
-            ModernSigner::load(self.transport, handle)
-        })?)
+        Ok(transport::initialize(
+            &self.modern,
+            handle,
+            ModernSigner::handle,
+            || ModernSigner::load(self.transport, handle),
+        )?)
     }
     fn mac_verifier(&self, handle: u64) -> Result<&dyn CoseMacVerifier, CoseError> {
-        Ok(transport::initialize(&self.mac, || {
-            Mac::load(self.transport, handle)
-        })?)
+        Ok(transport::initialize(
+            &self.mac,
+            handle,
+            Mac::handle,
+            || Mac::load(self.transport, handle),
+        )?)
     }
     fn peer_key_validator(&self, handle: u64) -> Result<&dyn PeerKeyValidator, CoseError> {
         Ok(self.point(handle)?)

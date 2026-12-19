@@ -29,11 +29,17 @@ pub trait ProviderTransport {
 
 pub(super) fn initialize<T>(
     cell: &OnceCell<T>,
+    handle: u64,
+    existing_handle: impl FnOnce(&T) -> u64,
     build: impl FnOnce() -> Result<T, CoseError>,
 ) -> Result<&T, CoseError> {
-    if cell.get().is_none() {
-        cell.set(build()?).map_err(|_| CoseError::Crypto)?;
+    if let Some(existing) = cell.get() {
+        if existing_handle(existing) != handle {
+            return Err(Reason::BackendInternal.into());
+        }
+        return Ok(existing);
     }
+    cell.set(build()?).map_err(|_| CoseError::Crypto)?;
     cell.get().ok_or(CoseError::Crypto)
 }
 

@@ -56,6 +56,9 @@ impl<'a> Signer<'a> {
             encoding,
         })
     }
+    pub(super) fn handle(&self) -> u64 {
+        *self.signer_handle
+    }
     fn produce(&self, input: SigningInput<'_>) -> Result<Zeroizing<Vec<u8>>, CoseError> {
         let input = match (self.mode, input) {
             (SigningMode::Message, SigningInput::Message(message)) => {
@@ -197,6 +200,9 @@ impl<'a> ModernSigner<'a> {
             primitive,
             public: core::mem::take(&mut key.public_key).into_zeroizing(),
         })
+    }
+    pub(super) fn handle(&self) -> u64 {
+        *self.handle
     }
 }
 impl crate::sign1::CoseSigner for ModernSigner<'_> {
