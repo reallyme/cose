@@ -3,7 +3,7 @@
 
 plugins {
     id("com.android.library") version "9.5.3"
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     `maven-publish`
 }
 
