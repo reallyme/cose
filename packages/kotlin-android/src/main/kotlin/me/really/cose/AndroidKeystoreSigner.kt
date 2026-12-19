@@ -16,6 +16,8 @@ import java.security.PrivateKey
 import java.security.ProviderException
 import java.security.Signature
 import java.security.interfaces.ECPublicKey
+import java.security.spec.ECFieldFp
+import java.security.spec.ECParameterSpec
 
 /** A signing capability for an existing key. The app owns enrollment and deletion. */
 public class AndroidKeystoreSigner private constructor(
@@ -69,11 +71,19 @@ public class AndroidKeystoreSigner private constructor(
                     }
                 if (info.securityLevel != expectedLevel || info.origin != KeyProperties.ORIGIN_GENERATED ||
                     info.keySize != P256_BITS || (info.purposes and KeyProperties.PURPOSE_SIGN) == 0 ||
-                    KeyProperties.DIGEST_SHA256 !in info.digests || key.format != null
+                    KeyProperties.DIGEST_SHA256 !in info.digests || key.format != null ||
+                    !isNistP256(publicKey.params)
                 ) {
                     unavailable()
                 }
-                AndroidKeystoreSigner(key, x963(publicKey))
+                val point = x963(publicKey)
+                try {
+                    CoseSign1.deriveKeyId(point).fill(0)
+                } catch (_: CoseException) {
+                    point.fill(0)
+                    unavailable()
+                }
+                AndroidKeystoreSigner(key, point)
             }
     }
 }
@@ -81,6 +91,24 @@ public class AndroidKeystoreSigner private constructor(
 private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val P256_BITS = 256
 private const val COORDINATE_BYTES = 32
+private val P256_P = BigInteger("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff", 16)
+private val P256_A = BigInteger("ffffffff00000001000000000000000000000000fffffffffffffffffffffffc", 16)
+private val P256_B = BigInteger("5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b", 16)
+private val P256_GX = BigInteger("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296", 16)
+private val P256_GY = BigInteger("4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5", 16)
+private val P256_N = BigInteger("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", 16)
+
+private fun isNistP256(params: ECParameterSpec?): Boolean {
+    if (params == null) return false
+    val field = params.curve.field as? ECFieldFp ?: return false
+    return field.p == P256_P &&
+        params.curve.a == P256_A &&
+        params.curve.b == P256_B &&
+        params.generator.affineX == P256_GX &&
+        params.generator.affineY == P256_GY &&
+        params.order == P256_N &&
+        params.cofactor == 1
+}
 
 private fun x963(key: ECPublicKey): ByteArray {
     val x = coordinate(key.w.affineX)
