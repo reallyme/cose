@@ -39,3 +39,25 @@ public struct CoseVerifiedSign1: Sendable {
     public let type: CoseSign1Type?
     public let x5chain: [Data]
 }
+
+/// Canonical protobuf registration of an inspected key. Signing support is a separate capability.
+public enum CoseKeySignatureAlgorithm: Int32, Sendable {
+    case ed25519 = 100
+    case es256 = 201
+    case es384 = 212
+    case es512 = 222
+    case edDsa = 101
+    case esp256 = 202
+    case esp384 = 211
+    case esp512 = 221
+    case es256K = 230
+    case mlDsa44 = 1000
+    case mlDsa65 = 1010
+    case mlDsa87 = 1020
+    case ps256 = 300
+    case ps384 = 301
+    case ps512 = 302
+    case rs256 = 310
+    case rs384 = 311
+    case rs512 = 312
+}

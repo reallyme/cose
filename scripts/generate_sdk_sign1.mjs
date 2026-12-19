@@ -33,6 +33,35 @@ export const sdkPaths = [
 const header = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n" +
   "// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated from reallyme/cose/v1/cose.proto. Do not edit.\n";
 
+// Only canonical selector cases can cross the inspection ABI. Deprecated
+// wire spellings normalize in Rust and must never appear in native results.
+function keyRegistrations(document, swift, kotlin) {
+  const file = document.file.find(item => item.name === "reallyme/cose/v1/cose.proto");
+  const variants = file?.options?.["[buffa.ext.file]"]?.adapters?.selectors
+    ?.find(item => item.name === "CoseSignatureAlgorithm")?.variants;
+  const values = file?.enumType?.find(item => item.name === "CoseSignatureAlgorithm")?.value;
+  if (!variants?.length || !values?.length) throw new TypeError("Missing key registrations");
+  const ids = new Set();
+  const names = new Set();
+  const note = "Canonical protobuf registration of an inspected key. Signing support is a separate capability.";
+  swift.push("/// " + note, "public enum CoseKeySignatureAlgorithm: Int32, Sendable {");
+  kotlin.push("/** " + note + " */", "public enum class CoseKeySignatureAlgorithm(public val number: Int) {");
+  for (const {name, source} of variants) {
+    const value = values.find(item => item.name === source);
+    if (!value || value.options?.deprecated || !Number.isInteger(value.number) || value.number < 1 ||
+        value.number > 0x7fff_ffff || ids.has(value.number) || names.has(name) ||
+        !/^[A-Z][a-zA-Z0-9]*$/u.test(name) || !/^COSE_SIGNATURE_ALGORITHM_[A-Z0-9_]+$/u.test(source)) {
+      throw new TypeError("Invalid canonical key registration");
+    }
+    names.add(name);
+    ids.add(value.number);
+    swift.push("    case " + name[0].toLowerCase() + name.slice(1) + " = " + value.number);
+    kotlin.push("    " + source.slice("COSE_SIGNATURE_ALGORITHM_".length) + "(" + value.number + "),");
+  }
+  swift.push("}", "");
+  kotlin.push("}", "");
+}
+
 export function sign1Models(document, abiVersion) {
   if (!/^[1-9]\d*$/u.test(abiVersion)) throw new TypeError("Missing mobile ABI version");
   const fields = sdkFields(document);
@@ -94,5 +123,6 @@ export function sign1Models(document, abiVersion) {
     swift.push("}", "");
     kotlin.push(")", "");
   }
+  keyRegistrations(document, swift, kotlin);
   return new Map([[sdkPaths[0], swift.join("\n")], [sdkPaths[1], kotlin.join("\n")]]);
 }

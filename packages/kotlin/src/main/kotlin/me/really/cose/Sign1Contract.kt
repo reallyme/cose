@@ -28,3 +28,25 @@ public class CoseVerifiedSign1 internal constructor(
     public val type: CoseSign1Type?,
     public val x5chain: List<ByteArray>,
 )
+
+/** Canonical protobuf registration of an inspected key. Signing support is a separate capability. */
+public enum class CoseKeySignatureAlgorithm(public val number: Int) {
+    ED25519(100),
+    ES256(201),
+    ES384(212),
+    ES512(222),
+    EDDSA(101),
+    ESP256(202),
+    ESP384(211),
+    ESP512(221),
+    ECDSA_SECP256K1_SHA256(230),
+    ML_DSA_44(1000),
+    ML_DSA_65(1010),
+    ML_DSA_87(1020),
+    PS256(300),
+    PS384(301),
+    PS512(302),
+    RS256(310),
+    RS384(311),
+    RS512(312),
+}

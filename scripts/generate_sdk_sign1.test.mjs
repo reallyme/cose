@@ -96,3 +96,14 @@ test("the C header preserves every declared ABI parameter and its position", () 
   }
   assert.equal(prototypes.size, 0);
 });
+
+test("inspected keys expose only the canonical registrations emitted by Rust", () => {
+  for (const source of ["COSE_SIGNATURE_ALGORITHM_UNSPECIFIED", "COSE_SIGNATURE_ALGORITHM_ECDSA_P256_SHA256",
+    "COSE_SIGNATURE_ALGORITHM_ES256", "COSE_SIGNATURE_ALGORITHM_UNKNOWN"]) {
+    const changed = structuredClone(descriptor);
+    const file = changed.file.find(item => item.name === "reallyme/cose/v1/cose.proto");
+    const selector = file.options["[buffa.ext.file]"].adapters.selectors.find(item => item.name === "CoseSignatureAlgorithm");
+    selector.variants.find(item => item.name === "Ed25519").source = source;
+    assert.throws(() => sign1Models(changed, version), /canonical key registration/u);
+  }
+});

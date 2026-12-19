@@ -306,7 +306,12 @@ private func hexData(_ value: some StringProtocol) throws -> Data {
     encoded.append(key.dropFirst().prefix(32))
     encoded.append(contentsOf: [0x22, 0x58, 32])
     encoded.append(key.suffix(32))
-    #expect(try CosePublicKey(inspecting: encoded).signatureRegistration == 201)
+    let inspected = try CosePublicKey(inspecting: encoded)
+    #expect(inspected.algorithm == .es256)
+    #expect(inspected.signatureRegistration == 201)
+    for invalid: Int32 in [0, 200, 210, 220, .max] {
+        #expect(CoseKeySignatureAlgorithm(rawValue: invalid) == nil)
+    }
     encoded[0] = 0xa6
     encoded.append(contentsOf: [1, 2])
     #expect(throws: CoseErrorReason.self) { try CosePublicKey(inspecting: encoded) }

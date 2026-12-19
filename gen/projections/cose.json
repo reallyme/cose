@@ -43,7 +43,7 @@
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
-      "6085e0634a229fd8e83380e8f95f7735d50dbc2404b67e9f597fdce626fb4992"
+      "4da26629d5d40e0487d09f3b46d35a6e43e4b1968ba6ea2e9ed9ba855e95df4a"
     ],
     [
       "scripts/native_adapter_bindings.mjs",
@@ -269,7 +269,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/cose/Sign1Contract.kt",
-      "c22e77874115872c171cc350c49a70af16c6baabdf2b1379e323049f94b739f5"
+      "42577011ede80641dd90458b8e2267b58fade88ed042a3af14a014a812317a13"
     ],
     [
       "packages/swift/Sources/CoseErrorReason.swift",
@@ -277,7 +277,7 @@
     ],
     [
       "packages/swift/Sources/Sign1Contract.swift",
-      "9b00672ea5266e8e2ef9c0bfcc280ed5c072cbff52f24e9377204b29dfdc587f"
+      "27fe261c5fda26d7145f05a755efb36166b46f96015178f48978901a7c20ac66"
     ],
     [
       "packages/ts/src/wasm-loader.d.ts",

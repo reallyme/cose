@@ -4,7 +4,9 @@
 package me.really.cose
 
 /** A verified public COSE_Key algorithm registration from the protobuf contract. */
-public class CosePublicKey private constructor(public val signatureRegistration: Int) {
+public class CosePublicKey private constructor(public val algorithm: CoseKeySignatureAlgorithm) {
+    public val signatureRegistration: Int get() = algorithm.number
+
     public companion object {
         private const val MAX_ENCODED_KEY = 4096
 
@@ -17,7 +19,10 @@ public class CosePublicKey private constructor(public val signatureRegistration:
             val result = NativeBridge.publicKeyRegistrationNative(encoded)
             if (result == 0 || result == Int.MIN_VALUE) throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
             if (result < 0) throw CoseException(CoseErrorReason(-result))
-            return CosePublicKey(result)
+            val algorithm =
+                CoseKeySignatureAlgorithm.entries.firstOrNull { it.number == result }
+                    ?: throw CoseException(CoseErrorReason.BACKEND_INTERNAL)
+            return CosePublicKey(algorithm)
         }
     }
 }
