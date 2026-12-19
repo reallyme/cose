@@ -41,7 +41,8 @@ fn cose_sign1_detached_tagged_emits_root_tag_18_and_verifies_with_policy() {
         cose_sign1_detached_tagged(key.alg, payload, &key.private, Some(test_kid())).unwrap();
     let policy = CosePolicy::new()
         .with_require_kid(true)
-        .allow_algorithm(Algorithm::Ed25519);
+        .allow_algorithm(Algorithm::Ed25519)
+        .expect("bounded test policy");
 
     assert_eq!(tagged.first(), Some(&0xd2));
     let metadata = cose_verify1_detached_with_policy(&tagged, payload, &policy, |_, kid| {
@@ -60,7 +61,8 @@ fn cose_verify1_with_policy_returns_verified_payload_alg_and_kid() {
     let cose = cose_sign1(key.alg, payload, &key.private, Some(test_kid())).unwrap();
     let policy = CosePolicy::new()
         .with_require_kid(true)
-        .allow_algorithm(Algorithm::P256);
+        .allow_algorithm(Algorithm::P256)
+        .expect("bounded test policy");
 
     let verified = cose_verify1_with_policy(&cose, &policy, |_, kid| {
         (kid == test_kid()).then(|| key.public.clone())
@@ -95,7 +97,8 @@ fn cose_verify1_with_policy_rejects_disallowed_algorithm_before_key_resolution()
     let resolver_called = Cell::new(false);
     let policy = CosePolicy::new()
         .with_require_kid(true)
-        .allow_algorithm(Algorithm::P256);
+        .allow_algorithm(Algorithm::P256)
+        .expect("bounded test policy");
 
     let result = cose_verify1_with_policy(&cose, &policy, |_, kid| {
         resolver_called.set(true);
@@ -123,6 +126,7 @@ fn attached_sign1_limits_cannot_exceed_the_schema_maximum() {
     let policy = CosePolicy::new()
         .with_require_kid(true)
         .allow_algorithm(Algorithm::Ed25519)
+        .expect("bounded test policy")
         .with_max_cose_sign1_bytes(unsupported_limit);
 
     // Encode an oversized input independently so verification must reject it

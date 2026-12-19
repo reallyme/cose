@@ -21,7 +21,7 @@ fn private() -> Zeroizing<Vec<u8>> {
 fn public() -> Vec<u8> {
     hex("04bac5b11cad8f99f9c72b05cf4b9e26d244dc189f745228255a219a86d6a09eff20138bf82dc1b6d562be0fa54ab7804a3a64b6d72ccfed6b6fb6ed28bbfc117e")
 }
-fn broad() -> CosePolicy {
+fn broad() -> Result<CosePolicy, CoseError> {
     CosePolicy::new().with_allowed_cose_algorithms([Exact::Es256, Exact::Esp256])
 }
 fn encoded(algorithm: Exact, detached: bool) -> Result<Zeroizing<Vec<u8>>, CoseError> {
@@ -69,6 +69,7 @@ fn detached(
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn every_native_sign1_resolver_name_receives_exact_registration() -> Result<(), CoseError> {
+    let policy = broad()?;
     for algorithm in [Exact::Es256, Exact::Esp256] {
         let attached = encoded(algorithm, false)?;
         let detached = encoded(algorithm, true)?;
@@ -81,25 +82,24 @@ fn every_native_sign1_resolver_name_receives_exact_registration() -> Result<(), 
         };
         crate::cose_verify1(&attached, resolve)?;
         let _ = crate::cose_verify1_with_metadata(&attached, resolve)?;
-        let _ = crate::cose_verify1_with_policy(&attached, &broad(), resolve)?;
-        let _ =
-            crate::cose_verify1_with_policy_and_external_aad(&attached, &[], &broad(), resolve)?;
-        let _ = crate::cose_verify1_with_exact_algorithm(&attached, &[], &broad(), resolve)?;
+        let _ = crate::cose_verify1_with_policy(&attached, &policy, resolve)?;
+        let _ = crate::cose_verify1_with_policy_and_external_aad(&attached, &[], &policy, resolve)?;
+        let _ = crate::cose_verify1_with_exact_algorithm(&attached, &[], &policy, resolve)?;
         crate::cose_verify1_detached(&detached, b"payload", resolve)?;
         let _ = crate::cose_verify1_detached_with_metadata(&detached, b"payload", resolve)?;
-        let _ = crate::cose_verify1_detached_with_policy(&detached, b"payload", &broad(), resolve)?;
+        let _ = crate::cose_verify1_detached_with_policy(&detached, b"payload", &policy, resolve)?;
         let _ = crate::cose_verify1_detached_with_policy_and_external_aad(
             &detached,
             b"payload",
             &[],
-            &broad(),
+            &policy,
             resolve,
         )?;
         let _ = crate::cose_verify1_detached_with_exact_algorithm(
             &detached,
             b"payload",
             &[],
-            &broad(),
+            &policy,
             resolve,
         )?;
         assert_eq!(called.get(), 10);
@@ -116,22 +116,23 @@ fn every_native_sign1_resolver_name_receives_exact_registration() -> Result<(), 
 #[test]
 fn shared_p256_key_and_kid_do_not_cross_an_exact_authorization_namespace() -> Result<(), CoseError>
 {
+    let policy = broad()?;
     let es256 = encoded(Exact::Es256, false)?;
     let esp256 = encoded(Exact::Esp256, false)?;
     let authorized =
         |algorithm: Exact, kid: &[u8]| (algorithm == Exact::Es256 && kid == b"k").then(public);
-    let _ = crate::cose_verify1_with_policy(&es256, &broad(), authorized)?;
+    let _ = crate::cose_verify1_with_policy(&es256, &policy, authorized)?;
     assert_eq!(
-        crate::cose_verify1_with_policy(&esp256, &broad(), authorized).err(),
+        crate::cose_verify1_with_policy(&esp256, &policy, authorized).err(),
         Some(CoseError::KeyNotResolved)
     );
     let detached = encoded(Exact::Esp256, true)?;
     assert_eq!(
-        crate::cose_verify1_detached_with_policy(&detached, b"payload", &broad(), authorized).err(),
+        crate::cose_verify1_detached_with_policy(&detached, b"payload", &policy, authorized).err(),
         Some(CoseError::KeyNotResolved)
     );
     // Explicit authorization of the other exact identity still interoperates.
-    let _ = crate::cose_verify1_with_policy(&esp256, &broad(), |algorithm, kid| {
+    let _ = crate::cose_verify1_with_policy(&esp256, &policy, |algorithm, kid| {
         (algorithm == Exact::Esp256 && kid == b"k").then(public)
     })?;
     Ok(())
@@ -208,8 +209,11 @@ impl OperationProviders for Resolver {
             .then(|| Zeroizing::new(public()))
     }
 }
-fn profile(encoded: &[u8], detached: bool) -> wire::CoseSign1VerifyProfileRequest {
-    wire::CoseSign1VerifyProfileRequest {
+fn profile(
+    encoded: &[u8],
+    detached: bool,
+) -> Result<wire::CoseSign1VerifyProfileRequest, CoseError> {
+    Ok(wire::CoseSign1VerifyProfileRequest {
         request: field(wire::CoseSign1VerifyRequest::default().with_cose_sign1(encoded.to_vec())),
         detached_payload: if detached {
             b"payload".to_vec().into()
@@ -218,9 +222,9 @@ fn profile(encoded: &[u8], detached: bool) -> wire::CoseSign1VerifyProfileReques
         },
         detached,
         capability: capability(1, wire::CoseProviderKind::KeyResolver),
-        policy: field(broad().contract().clone()),
+        policy: field(broad()?.contract().clone()),
         allow_unprotected_x5chain: false,
-    }
+    })
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -236,7 +240,7 @@ fn exact_profile_resolvers_bind_keys_without_disabling_multi_algorithm_lookup(
                 calls: Cell::new(0),
                 last: Cell::new(None),
             };
-            let input = profile(&bytes, detached);
+            let input = profile(&bytes, detached)?;
             let _ = success(codec_parity_with_providers(
                 Operation::Sign1VerifyProfile(Box::new(input.clone())),
                 &provider,
@@ -283,7 +287,7 @@ fn exact_profile_resolvers_bind_keys_without_disabling_multi_algorithm_lookup(
 #[test]
 fn profile_direct_keys_cannot_omit_the_exact_registration() -> Result<(), CoseError> {
     let bytes = encoded(Exact::Es256, false)?;
-    let mut input = profile(&bytes, false);
+    let mut input = profile(&bytes, false)?;
     input.capability = Default::default();
     input
         .request
@@ -310,6 +314,7 @@ fn profile_direct_keys_cannot_omit_the_exact_registration() -> Result<(), CoseEr
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn native_certificate_resolver_names_preserve_the_exact_registration() -> Result<(), CoseError> {
+    let policy = broad()?;
     let certificates = vec![vec![0x30, 0x03, 0x02, 0x01, 0x01]];
     for algorithm in [Exact::Es256, Exact::Esp256] {
         let signed = crate::cose_sign1_with_signature_algorithm_and_external_aad(
@@ -325,11 +330,11 @@ fn native_certificate_resolver_names_preserve_the_exact_registration() -> Result
             assert_eq!(received, certificates);
             Some(public())
         };
-        let _ = crate::cose_verify1_with_x5chain(&signed, &broad(), resolver)?;
-        let _ = crate::cose_verify1_with_x5chain_and_exact_algorithm(&signed, &broad(), resolver)?;
+        let _ = crate::cose_verify1_with_x5chain(&signed, &policy, resolver)?;
+        let _ = crate::cose_verify1_with_x5chain_and_exact_algorithm(&signed, &policy, resolver)?;
         if algorithm == Exact::Esp256 {
             assert_eq!(
-                crate::cose_verify1_with_x5chain(&signed, &broad(), |actual, _| (actual
+                crate::cose_verify1_with_x5chain(&signed, &policy, |actual, _| (actual
                     == Exact::Es256)
                     .then(public))
                 .err(),

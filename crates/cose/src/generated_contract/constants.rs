@@ -137,7 +137,6 @@ pub mod values {
     pub const MAX_COSE_PROTO_JSON_BYTES: usize = 3145728;
     /// Public contract constant.
     pub const MAX_COSE_SIGN1_ENCODED_BYTES: usize = 1048576;
-    #[cfg(feature = "cose-crypto")]
     pub(crate) const MAX_ALLOWLIST_ENTRIES: usize = 32;
     #[cfg(feature = "cose-crypto")]
     pub(crate) const MAX_AGREEMENT_CURVES: usize = 9;

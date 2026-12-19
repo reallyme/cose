@@ -209,7 +209,9 @@ fn sign_fixture(payload_len: usize, detached: bool) -> SignFixture {
 }
 
 fn verify_sign(fixture: &SignFixture) {
-    let policy = CosePolicy::new().allow_algorithm(Algorithm::Ed25519);
+    let policy = CosePolicy::new()
+        .allow_algorithm(Algorithm::Ed25519)
+        .unwrap_or_else(|error| benchmark_setup_failed(error));
     let result = if fixture.detached {
         cose_verify1_detached_with_policy(&fixture.cose, &fixture.payload, &policy, |_, _| {
             Some(fixture.public_key.to_vec())

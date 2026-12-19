@@ -149,7 +149,7 @@ fn generated_provider_registry_bounds_duplicates_and_authorization_fail_before_c
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[test]
 fn canonical_policy_has_one_allowlist_and_explicit_empty_denial() -> Result<(), CoseError> {
-    let policy = crate::CosePolicy::new().with_allowed_algorithms([crate::Algorithm::P256]);
+    let policy = crate::CosePolicy::new().with_allowed_algorithms([crate::Algorithm::P256])?;
     assert_eq!(
         policy.contract().allowed_algorithms,
         vec![

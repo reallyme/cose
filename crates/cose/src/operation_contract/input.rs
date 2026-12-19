@@ -10,6 +10,7 @@ use reallyme_cose_proto::generated::proto::reallyme::cose::v1::__buffa::oneof::c
 use reallyme_crypto::core::Algorithm;
 
 use crate::algorithm::CoseSignatureAlgorithm as NativeCoseSignatureAlgorithm;
+use crate::generated_contract::values::MAX_ALLOWLIST_ENTRIES;
 use crate::limits::{
     MAX_COSE_SIGN1_BYTES, MAX_COSE_SIGN1_ENCODED_BYTES, MAX_COSE_X5CHAIN_CERTIFICATES,
     MAX_COSE_X5CHAIN_CERTIFICATE_BYTES, MAX_COSE_X5CHAIN_TOTAL_BYTES, MAX_DETACHED_PAYLOAD_BYTES,
@@ -27,8 +28,6 @@ use crate::{
     CoseMlKemAlgorithm as NativeCoseMlKemAlgorithm, CosePolicy, CoseSign1EncodeOptions,
     X5ChainHeaderPlacement,
 };
-
-const MAX_WIRE_ALLOWED_SIGNATURE_ALGORITHMS: usize = 32;
 
 pub(crate) fn encode_options_from_proto(
     options: Option<&mut CoseSign1Options>,
@@ -105,16 +104,19 @@ pub(crate) fn policy_from_parts(
     require_tagged_sign1: bool,
     expected_type: Option<&WireCoseType>,
 ) -> CoseWireResult<CosePolicy> {
-    if allowed_algorithms.len() > MAX_WIRE_ALLOWED_SIGNATURE_ALGORITHMS {
+    if allowed_algorithms.len() > MAX_ALLOWLIST_ENTRIES {
         return Err(CoseWireError::primitive_internal(
             CoseErrorReason::CommonResourceLimitExceeded,
         ));
     }
-    let mut allowed = Vec::with_capacity(allowed_algorithms.len());
+    // The legacy request represents an unrestricted policy with an empty list.
+    let mut policy = CosePolicy::new();
     for candidate in allowed_algorithms {
-        allowed.push(signature_algorithm_from_proto(*candidate)?);
+        policy = policy
+            .allow_cose_algorithm(signature_algorithm_from_proto(*candidate)?)
+            .map_err(|error| CoseWireError::from_reason(error.reason()))?;
     }
-    let mut policy = CosePolicy::new()
+    policy = policy
         .with_require_kid(require_kid)
         .with_require_tagged_sign1(require_tagged_sign1)
         .with_max_cose_sign1_bytes(optional_sign1_limit(max_cose_sign1_bytes)?)
@@ -122,11 +124,6 @@ pub(crate) fn policy_from_parts(
             max_detached_payload_bytes,
             MAX_DETACHED_PAYLOAD_BYTES,
         )?);
-    policy = if allowed.is_empty() {
-        policy.allow_any_algorithm()
-    } else {
-        policy.with_allowed_cose_algorithms(allowed)
-    };
     if let Some(expected_type) = expected_type {
         let value = expected_type
             .value

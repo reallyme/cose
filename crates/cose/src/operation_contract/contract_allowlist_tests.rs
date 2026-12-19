@@ -343,3 +343,47 @@ fn mac_allowlist_bound_matches_the_native_detached_contract() -> Result<(), Cose
     );
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn sign1_policy_bounds_exact_and_expanded_registrations_before_collection() -> Result<(), CoseError>
+{
+    use crate::{Algorithm, CosePolicy};
+
+    // Keep the protocol boundary independent of the generated implementation.
+    let limit = wire::CoseErrorReason::CommonResourceLimitExceeded;
+    let exact = CoseSignatureAlgorithm::Ed25519;
+    let full = CosePolicy::new().with_allowed_cose_algorithms([exact; 32])?;
+    assert_eq!(full.allowed_cose_algorithms().count(), 32);
+    let mut contract = full.contract().clone();
+    contract
+        .allowed_algorithms
+        .push(wire::CoseSignatureAlgorithm::Ed25519.into());
+    assert_eq!(failure(CosePolicy::from_contract(contract))?, limit);
+    assert_eq!(failure(full.allow_cose_algorithm(exact))?, limit);
+    let mut entries = [exact; 34].into_iter();
+    assert_eq!(
+        failure(CosePolicy::new().with_allowed_cose_algorithms(&mut entries))?,
+        limit
+    );
+    assert_eq!(entries.len(), 1);
+
+    // P-256 expands into ES256 and ESP256. No partial family may escape.
+    let expanded = CosePolicy::new().with_allowed_algorithms([Algorithm::P256; 16])?;
+    assert_eq!(expanded.allowed_cose_algorithms().count(), 32);
+    let almost_full = CosePolicy::new().with_allowed_cose_algorithms([exact; 31])?;
+    assert_eq!(
+        failure(almost_full.allow_algorithm(Algorithm::P256))?,
+        limit
+    );
+    assert_eq!(
+        failure(
+            CosePolicy::new().with_allowed_algorithms([Algorithm::Ed25519, Algorithm::X25519])
+        )?,
+        wire::CoseErrorReason::CommonUnsupportedAlgorithm
+    );
+    let replaced = expanded.with_allowed_cose_algorithms([])?;
+    assert!(!replaced.contract().allow_any_algorithm);
+    assert!(replaced.contract().allowed_algorithms.is_empty());
+    Ok(())
+}

@@ -211,7 +211,9 @@ fn es256_sign1_roundtrip_reports_exact_registration_and_policy_distinguishes_it(
         Some(test_kid()),
     )
     .expect("ES256 COSE_Sign1 must sign");
-    let policy = CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Es256);
+    let policy = CosePolicy::new()
+        .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
+        .expect("bounded test policy");
 
     let verified = cose_verify1_with_policy(&cose, &policy, |algorithm, kid| {
         (algorithm == CoseSignatureAlgorithm::Es256 && kid == test_kid())
@@ -221,8 +223,9 @@ fn es256_sign1_roundtrip_reports_exact_registration_and_policy_distinguishes_it(
     assert_eq!(verified.alg, Algorithm::P256);
     assert_eq!(verified.cose_algorithm, CoseSignatureAlgorithm::Es256);
 
-    let incompatible_policy =
-        CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Esp256);
+    let incompatible_policy = CosePolicy::new()
+        .allow_cose_algorithm(CoseSignatureAlgorithm::Esp256)
+        .expect("bounded test policy");
     assert_eq!(
         cose_verify1_with_policy(&cose, &incompatible_policy, |_, _| {
             Some(keypair.public.clone())
@@ -263,7 +266,7 @@ fn full_sign1_allowlist_requires_the_exact_p256_registration_at_every_position(
             for entry in [other, registration] {
                 let mut allowlist = [CoseSignatureAlgorithm::Ed25519; ALLOWLIST_LIMIT];
                 allowlist[position] = entry;
-                let builder = CosePolicy::new().with_allowed_cose_algorithms(allowlist);
+                let builder = CosePolicy::new().with_allowed_cose_algorithms(allowlist)?;
                 let policy = CosePolicy::from_contract(builder.contract().clone())?;
                 let accepted = entry == registration;
                 let expected = if accepted {
@@ -328,7 +331,9 @@ fn x5chain_verification_is_explicit_bounded_and_preserves_exact_es256() {
         CoseSign1EncodeOptions::new().with_x5chain_der(vec![LEAF_CERTIFICATE_DER.to_vec()]),
     )
     .expect("ES256 x5chain COSE_Sign1 must sign");
-    let policy = CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Es256);
+    let policy = CosePolicy::new()
+        .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
+        .expect("bounded test policy");
 
     let parsed: ciborium::value::Value =
         ciborium::de::from_reader(cose.as_slice()).expect("signed COSE must decode");

@@ -11,13 +11,13 @@ use coset::CoseSign1;
 use reallyme_crypto::core::Algorithm;
 
 use crate::algorithm::CoseSignatureAlgorithm;
+use crate::generated_contract::values::MAX_ALLOWLIST_ENTRIES;
 use crate::limits::{
     native_limit, normalize_byte_limits, portable_limit, MAX_COSE_SIGN1_BYTES,
     MAX_DETACHED_PAYLOAD_BYTES,
 };
 #[cfg(feature = "cose-crypto")]
 use crate::sign1::CoseType;
-#[cfg(feature = "cose-crypto")]
 use crate::CoseError;
 
 use buffa::{EnumValue, MessageField};
@@ -58,9 +58,10 @@ impl CosePolicy {
     /// Rejects unknown selectors, contradictory allowlist modes, invalid typ,
     /// or unrepresentable schema limits.
     pub fn from_contract(mut contract: ContractPolicy) -> Result<Self, crate::CoseError> {
-        if contract.allowed_algorithms.len() > 32
-            || (contract.allow_any_algorithm && !contract.allowed_algorithms.is_empty())
-        {
+        if contract.allowed_algorithms.len() > MAX_ALLOWLIST_ENTRIES {
+            return Err(CoseError::ResourceLimitExceeded);
+        }
+        if contract.allow_any_algorithm && !contract.allowed_algorithms.is_empty() {
             return Err(crate::error::CoseErrorReason::CommonInvalidParameter.into());
         }
         for value in &contract.allowed_algorithms {
@@ -134,44 +135,65 @@ impl CosePolicy {
         self.contract.require_kid = value;
         self
     }
-    /// Legacy primitive convenience selection expands immediately into exact IDs.
-    pub fn with_allowed_algorithms(self, values: impl IntoIterator<Item = Algorithm>) -> Self {
-        self.with_allowed_cose_algorithms(values.into_iter().flat_map(|primitive| {
-            CoseSignatureAlgorithm::ALL
-                .iter()
-                .copied()
-                .filter(move |candidate| candidate.crypto_algorithm() == Ok(primitive))
-        }))
+    /// Replace the allowlist with the exact registrations for these primitives.
+    /// An empty input denies all registrations.
+    ///
+    /// # Errors
+    /// Rejects unsupported primitives and expansions beyond the schema limit.
+    pub fn with_allowed_algorithms(
+        mut self,
+        values: impl IntoIterator<Item = Algorithm>,
+    ) -> Result<Self, CoseError> {
+        self.contract.allowed_algorithms.clear();
+        self.contract.allow_any_algorithm = false;
+        values.into_iter().try_fold(self, Self::allow_algorithm)
     }
-    /// Add a legacy primitive family by immediately expanding its exact registrations.
-    pub fn allow_algorithm(mut self, primitive: Algorithm) -> Self {
+    /// Add every exact registration for one primitive.
+    ///
+    /// # Errors
+    /// Rejects unsupported primitives and expansions beyond the schema limit.
+    pub fn allow_algorithm(mut self, primitive: Algorithm) -> Result<Self, CoseError> {
+        let previous = self.contract.allowed_algorithms.len();
         for algorithm in CoseSignatureAlgorithm::ALL {
             if algorithm.crypto_algorithm() == Ok(primitive) {
-                self = self.allow_cose_algorithm(*algorithm);
+                self = self.allow_cose_algorithm(*algorithm)?;
             }
         }
-        self.contract.allow_any_algorithm = false;
-        self
+        if self.contract.allowed_algorithms.len() == previous {
+            return Err(CoseError::UnsupportedAlgorithm);
+        }
+        Ok(self)
     }
-    /// Replace the one exact-registration allowlist; empty rejects all.
+    /// Replace the exact-registration allowlist. Empty input denies all.
+    ///
+    /// # Errors
+    /// Rejects more entries than the generated policy permits.
     pub fn with_allowed_cose_algorithms(
         mut self,
         values: impl IntoIterator<Item = CoseSignatureAlgorithm>,
-    ) -> Self {
-        self.contract.allowed_algorithms = values
-            .into_iter()
-            .map(|value| ContractAlgorithm::from(value).into())
-            .collect();
+    ) -> Result<Self, CoseError> {
+        self.contract.allowed_algorithms.clear();
         self.contract.allow_any_algorithm = false;
-        self
+        values
+            .into_iter()
+            .try_fold(self, Self::allow_cose_algorithm)
     }
-    /// Add one exact registration to the same generated allowlist.
-    pub fn allow_cose_algorithm(mut self, value: CoseSignatureAlgorithm) -> Self {
+    /// Add one exact registration to the generated allowlist.
+    ///
+    /// # Errors
+    /// Rejects additions to a full list before growing its storage.
+    pub fn allow_cose_algorithm(
+        mut self,
+        value: CoseSignatureAlgorithm,
+    ) -> Result<Self, CoseError> {
+        if self.contract.allowed_algorithms.len() >= MAX_ALLOWLIST_ENTRIES {
+            return Err(CoseError::ResourceLimitExceeded);
+        }
         self.contract
             .allowed_algorithms
             .push(ContractAlgorithm::from(value).into());
         self.contract.allow_any_algorithm = false;
-        self
+        Ok(self)
     }
     /// Explicitly clear restrictions within the modern operation profile.
     pub fn allow_any_algorithm(mut self) -> Self {

@@ -2164,7 +2164,7 @@ enum CoseErrorReason {
 // Rust transport adapter: wire.rs#decode_operation_response_for_request => CoseOperationResponseV2
 // Rust transport adapter: wire.rs#decode_cose_error => CoseError
 // Rust internal limit: MAX_ALLOWLIST_ENTRIES: usize = 32
-// Rust internal limit: MAX_AGREEMENT_CURVES: usize = 9
+// Rust internal limit: MAX_AGREEMENT_CURVES: usize = 9; feature: cose-crypto
 
 // Buffa validates these native compatibility views against the complete wire
 // descriptors. No COSE-local generator emits their enum declarations.

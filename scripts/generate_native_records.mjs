@@ -96,8 +96,15 @@ function generateConstants(schema) {
   const entries=[...schema.matchAll(/\/\/ Rust constant: ([a-z0-9_/]+\.rs)#(\w+): (i64|usize)(?:; feature: ([a-z-]+))?\n\s*\/\/ Value: (-?\d+)\n\s*(COSE_IMPLEMENTATION_CONSTANT_\w+) = \d+;/gu)];
   const definitions=entries.map(([, ,name,type,feature,value])=>`    /// Public contract constant.\n${feature===undefined?"":`    #[cfg(feature="${feature}")]\n`}    pub const ${name}: ${type} = ${value};`).join("\n");
   const values=entries.map(([, , , , ,value,variant])=>`    (Wire::${variant}, ${value}),`).join("\n");
-  const internal=[...schema.matchAll(/^\/\/ Rust internal limit: (\w+): usize = (\d+)$/gmu)].map(([,name,value])=>`    #[cfg(feature="cose-crypto")]\n    pub(crate) const ${name}: usize = ${value};`).join("\n");
-  return header+`#[cfg(feature="wire")]\nuse reallyme_cose_proto::generated::proto::reallyme::cose::v1::CoseImplementationConstant as Wire;\n\n#[cfg(feature="wire")]\npub const CONSTANTS: &[(Wire,i64)] = &[\n${values}\n];\n\npub mod values {\n${definitions}\n${internal}\n}\n`;
+  const internal=[...schema.matchAll(/^\/\/ Rust internal limit: (\w+): usize = (\d+)(?:; feature: (cose-crypto))?$/gmu)];
+  if (internal.length !== [...schema.matchAll(/^\/\/ Rust internal limit:/gmu)].length) {
+    throw new TypeError("invalid internal limit declaration");
+  }
+  const limits=internal.map(([,name,value,feature])=>{
+    const gate=feature===undefined?"":`    #[cfg(feature="${feature}")]\n`;
+    return `${gate}    pub(crate) const ${name}: usize = ${value};`;
+  }).join("\n");
+  return header+`#[cfg(feature="wire")]\nuse reallyme_cose_proto::generated::proto::reallyme::cose::v1::CoseImplementationConstant as Wire;\n\n#[cfg(feature="wire")]\npub const CONSTANTS: &[(Wire,i64)] = &[\n${values}\n];\n\npub mod values {\n${definitions}\n${limits}\n}\n`;
 }
 
 function generateClosedValues(schema, files, modules) {

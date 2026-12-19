@@ -30,7 +30,9 @@ fn operation_families_are_deterministic_and_independently_owned_under_concurrenc
         .expect("ML-KEM COSE_Key construction must succeed");
     let kem_kid =
         derive_kid_from_cose_key_public(&kem_key).expect("ML-KEM kid derivation must succeed");
-    let policy = CosePolicy::new().allow_algorithm(Algorithm::Ed25519);
+    let policy = CosePolicy::new()
+        .allow_algorithm(Algorithm::Ed25519)
+        .expect("bounded test policy");
 
     let outputs = std::thread::scope(|scope| {
         let mut handles = Vec::with_capacity(CONCURRENT_WORKERS);

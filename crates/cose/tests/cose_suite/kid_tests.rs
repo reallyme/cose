@@ -37,7 +37,9 @@ fn signing_rejects_present_but_empty_kid() {
 fn explicitly_empty_algorithm_policy_rejects_before_key_resolution() {
     let key = gen_ed25519();
     let signed = cose_sign1(key.alg, b"hello", &key.private, Some(test_kid())).unwrap();
-    let policy = CosePolicy::new().with_allowed_algorithms(vec![]);
+    let policy = CosePolicy::new()
+        .with_allowed_algorithms(vec![])
+        .expect("bounded test policy");
     let result = cose_verify1_with_policy(&signed, &policy, |_, _| None);
     assert!(matches!(result, Err(CoseError::UnsupportedAlgorithm)));
 }
@@ -91,7 +93,9 @@ fn verify_fails_with_unknown_kid() {
 }
 
 fn policy_allows_algorithm(k: &TestKey, alg: Algorithm) {
-    let policy = CosePolicy::new().allow_algorithm(alg);
+    let policy = CosePolicy::new()
+        .allow_algorithm(alg)
+        .expect("bounded test policy");
 
     let cose_bytes = cose_sign1(k.alg, b"hello", &k.private, Some(test_kid())).unwrap();
 

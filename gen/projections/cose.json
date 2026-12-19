@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "87d99cce7bdbbe448781505e9b99157be828bc5c6b3439db1e98484d8bb4c925"
+      "2210dc94f9d87ebe30bb7f250f2ddd00b029dc93a3530a29a2bf4f286f57ab96"
     ],
     [
       "rust-toolchain.toml",
@@ -35,7 +35,7 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "d1a9aee3a30f216fb8cd6fda137ff182c66a5c6f42ac65391e3f652cb1a6e1d8"
+      "c7043cfcbeed2d5a95db621344a3eb500b00efcf6b04cd90e36ae864c06a1753"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
@@ -69,7 +69,7 @@
     ],
     [
       "crates/cose/src/generated_contract/constants.rs",
-      "28017887167157ba352a670683421149237c225129b44f04770f14f296ddbaa8"
+      "9a3f3ca877e53dbee87f3c24a78efd6f7de830ce964b578b6c2f7321bdb3bfcc"
     ],
     [
       "crates/cose/src/generated_contract/container_content.rs",

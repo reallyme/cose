@@ -119,7 +119,7 @@ fn exercise(case: &Fixture) -> Result<(), CoseError> {
         Some(&case.kid),
     )?;
     assert!(attached.as_slice() == case.attached.as_slice());
-    let policy = CosePolicy::new().allow_cose_algorithm(case.registration);
+    let policy = CosePolicy::new().allow_cose_algorithm(case.registration)?;
     let resolve = |algorithm, kid: &[u8]| {
         (algorithm == case.registration && kid == case.kid.as_slice()).then(|| case.public.to_vec())
     };

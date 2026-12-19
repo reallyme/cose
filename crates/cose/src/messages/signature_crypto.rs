@@ -6,7 +6,7 @@ use crate::api::contract::{CoseNamedCurve as Curve, CoseSignatureSuite};
 use crate::{CoseError, CoseSignatureAlgorithm as Registration};
 use reallyme_crypto::core::Algorithm;
 
-pub(super) const MAX_ALLOWED_SUITES: usize = 32;
+pub(super) use crate::generated_contract::values::MAX_ALLOWLIST_ENTRIES as MAX_ALLOWED_SUITES;
 
 #[derive(Clone, Copy)]
 pub(super) enum Backend {

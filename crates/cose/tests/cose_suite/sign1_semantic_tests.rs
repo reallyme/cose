@@ -463,6 +463,7 @@ fn verification_policy(allowed_algorithms: Vec<Algorithm>) -> CosePolicy {
     CosePolicy::new()
         .with_require_kid(true)
         .with_allowed_algorithms(allowed_algorithms)
+        .expect("bounded test policy")
 }
 
 fn execute_create(operation: Operation) -> Zeroizing<Vec<u8>> {

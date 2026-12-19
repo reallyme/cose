@@ -63,7 +63,7 @@ fn exact_sign1_verifiers_reject_mismatched_payload_placement_before_key_resoluti
     let key = gen_ed25519();
     let kid = test_kid();
     let payload = b"payload";
-    let policy = CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Ed25519);
+    let policy = CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Ed25519)?;
     let attached = cose_sign1(key.alg, payload, &key.private, Some(kid))?;
     let detached = cose_sign1_detached(key.alg, payload, &key.private, Some(kid))?;
 

@@ -21,7 +21,7 @@
 //!     let cose_bytes = cose_sign1(Algorithm::Ed25519, b"payload", &private_key, Some(kid))?;
 //!     let policy = CosePolicy::new()
 //!         .with_require_kid(true)
-//!         .allow_algorithm(Algorithm::Ed25519);
+//!         .allow_algorithm(Algorithm::Ed25519)?;
 //!
 //!     let verified = cose_verify1_with_policy(&cose_bytes, &policy, |algorithm, requested_kid| {
 //!         (algorithm == CoseSignatureAlgorithm::Ed25519 && requested_kid == kid).then(|| public_key.clone())

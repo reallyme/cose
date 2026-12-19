@@ -76,7 +76,8 @@ fn provider_owned_key_signs_attached_and_detached_without_key_export() {
     };
     let policy = CosePolicy::new()
         .with_require_kid(true)
-        .allow_algorithm(Algorithm::Ed25519);
+        .allow_algorithm(Algorithm::Ed25519)
+        .expect("bounded test policy");
 
     let attached = cose_sign1_with_signer(
         &signer,
@@ -148,7 +149,9 @@ fn provider_exact_registration_must_match_its_crypto_primitive() {
         CoseSign1EncodeOptions::default(),
     )
     .expect("provider-backed ES256 signing must succeed");
-    let policy = CosePolicy::new().allow_cose_algorithm(CoseSignatureAlgorithm::Es256);
+    let policy = CosePolicy::new()
+        .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
+        .expect("bounded test policy");
     let verified = cose_verify1_with_policy(&encoded, &policy, |_, _| Some(public_key.clone()))
         .expect("provider-backed ES256 signature must verify");
     assert_eq!(verified.cose_algorithm, CoseSignatureAlgorithm::Es256);
