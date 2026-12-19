@@ -1019,6 +1019,19 @@ if (npmPackage.name !== "@reallyme/cose" || npmPackage.version !== expectedVersi
 }
 assertContains(".github/workflows/npm-package-release.yml", "digest-mismatch: error");
 assertContains(".github/workflows/npm-package-release.yml", "sha256sum --check");
+for (const workflow of [
+  ".github/workflows/crates-release.yml",
+  ".github/workflows/npm-package-release.yml",
+  ".github/workflows/swift-package-release.yml",
+  ".github/workflows/kotlin-android-package-release.yml",
+]) {
+  const steps = extractWorkflowSteps(workflow);
+  const validateIndex = steps.findIndex(({ name }) => name === "Validate source selection");
+  const checkoutIndex = steps.findIndex(({ uses }) => uses?.startsWith("actions/checkout@"));
+  if (validateIndex === -1 || checkoutIndex === -1 || validateIndex > checkoutIndex) {
+    fail(`${workflow} must validate inputs.source_sha before checking out the candidate`);
+  }
+}
 assertNotContains(".github/workflows/npm-package-preflight.yml", "npm publish");
 if (generatedFreshnessMode) {
   runCommands([["npm", ["--prefix", "packages/ts", "run", "generate:check"]]]);

@@ -38,6 +38,20 @@ jobs:
       preflight_run_id: ${{ steps.candidate.outputs.preflight_run_id }}
       package_artifact_ids: ${{ steps.candidate.outputs.package_artifact_ids }}
     steps:
+      - name: Validate source selection
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            gh api --hostname github.com "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA?per_page=1" |
+              jq -e '.behind_by == 0 and (.status == "ahead" or .status == "identical")' >/dev/null
+          fi
+
       - name: Checkout release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
