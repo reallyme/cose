@@ -12,16 +12,16 @@ pub use crate::generated_contract::values::X5T_SHA256_IDENTIFIER;
 
 /// Borrowed, bounded certificate discovery input, never a trust verdict.
 pub struct CertificateHeaders<'a> {
-    pub(super) certificates: [&'a [u8]; MAX_COSE_X5CHAIN_CERTIFICATES],
-    pub(super) count: usize,
-    pub(super) placement: Option<X5ChainHeaderPlacement>,
-    pub(super) thumbprint: Option<&'a [u8; 32]>,
+    certificates: [&'a [u8]; MAX_COSE_X5CHAIN_CERTIFICATES],
+    count: usize,
+    placement: Option<X5ChainHeaderPlacement>,
+    thumbprint: Option<&'a [u8; 32]>,
 }
 
 impl CertificateHeaders<'_> {
     /// End-entity-first exact DER byte slices as received.
     pub fn certificates(&self) -> impl ExactSizeIterator<Item = &[u8]> {
-        self.certificates[..self.count].iter().copied()
+        self.certificates.iter().take(self.count).copied()
     }
     /// Header bucket containing x5chain.
     #[must_use]

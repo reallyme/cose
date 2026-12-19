@@ -70,7 +70,9 @@ pub(crate) fn verify_container_operation(
     )?;
     let headers = &envelope.headers.certificates;
     let has_certificate = matches!(&source, VerificationSource::Certificates(_));
-    if !has_certificate && (headers.count != 0 || headers.thumbprint.is_some()) {
+    if !has_certificate
+        && (headers.certificates().next().is_some() || headers.sha256_thumbprint().is_some())
+    {
         return Err(Reason::Profile.into());
     }
     let provenance = check_placement(request.policy, headers, has_certificate)?;
@@ -170,7 +172,7 @@ fn check_certificate(
     }
     let digest = Zeroizing::new(hash::sha2_256(der).into_bytes());
     if headers
-        .thumbprint
+        .sha256_thumbprint()
         .is_some_and(|expected| !constant_time::equal(expected, digest.as_ref()))
     {
         return Err(Reason::CertificateMismatch.into());
@@ -186,22 +188,22 @@ pub(super) fn check_placement(
     use ContainerPurpose as Purpose;
     use X5ChainHeaderPlacement::{Protected, Unprotected};
     match policy.purpose {
-        Purpose::IssuerMso | Purpose::Vical if headers.placement.is_none() => {
+        Purpose::IssuerMso | Purpose::Vical if headers.placement().is_none() => {
             return Err(Reason::Profile.into())
         }
         Purpose::ReaderAuthentication | Purpose::ReaderAuthenticationAll
-            if has_certificate && headers.placement.is_none() =>
+            if has_certificate && headers.placement().is_none() =>
         {
             return Err(Reason::Profile.into())
         }
         _ => {}
     }
     if matches!(policy.purpose, Purpose::MsoRevocation | Purpose::Rical)
-        && headers.placement != Some(Protected)
+        && headers.placement() != Some(Protected)
     {
         return Err(Reason::Profile.into());
     }
-    if policy.purpose == Purpose::Vical && headers.placement != Some(Unprotected) {
+    if policy.purpose == Purpose::Vical && headers.placement() != Some(Unprotected) {
         return Err(Reason::Profile.into());
     }
     if policy.profile == ContainerProfile::Iso2021
@@ -209,16 +211,17 @@ pub(super) fn check_placement(
             policy.purpose,
             Purpose::IssuerMso | Purpose::ReaderAuthentication
         )
-        && headers.placement != Some(Unprotected)
+        && headers.placement() != Some(Unprotected)
         && has_certificate
     {
         return Err(Reason::Profile.into());
     }
-    let integrity = if headers.thumbprint.is_some() {
+    let integrity = if headers.sha256_thumbprint().is_some() {
         EndEntityIntegrity::ProtectedThumbprint
-    } else if headers.placement == Some(Protected) {
+    } else if headers.placement() == Some(Protected) {
         EndEntityIntegrity::ProtectedChain
-    } else if headers.placement == Some(Unprotected) && policy.profile != ContainerProfile::Rfc9360
+    } else if headers.placement() == Some(Unprotected)
+        && policy.profile != ContainerProfile::Rfc9360
     {
         EndEntityIntegrity::IsoUnprotectedChain
     } else if !has_certificate {
@@ -227,8 +230,8 @@ pub(super) fn check_placement(
         return Err(Reason::Profile.into());
     };
     Ok(HeaderProvenance {
-        chain_placement: headers.placement,
-        protected_thumbprint: headers.thumbprint.is_some(),
+        chain_placement: headers.placement(),
+        protected_thumbprint: headers.sha256_thumbprint().is_some(),
         end_entity_integrity: integrity,
     })
 }

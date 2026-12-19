@@ -103,7 +103,8 @@ pub(crate) fn sign_container_operation(
     super::verify::check_placement(
         request.policy,
         &headers.certificates,
-        headers.certificates.placement.is_some() || headers.certificates.thumbprint.is_some(),
+        headers.certificates.placement().is_some()
+            || headers.certificates.sha256_thumbprint().is_some(),
     )?;
     if attached && request.policy.profile != super::ContainerProfile::Rfc9360 {
         if request.policy.purpose == super::ContainerPurpose::IssuerMso {
