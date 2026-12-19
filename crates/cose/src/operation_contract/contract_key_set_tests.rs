@@ -252,3 +252,42 @@ fn key_set_boundaries_and_sensitive_clear_are_explicit() -> Result<(), CoseError
     assert!(request.keys.is_empty());
     Ok(())
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[test]
+fn key_set_rejects_nonpreferred_outer_array_empty_coordinates_and_akp_without_alg(
+) -> Result<(), CoseError> {
+    // Non-preferred outer array header (0x98 0x01 instead of 0x81).
+    let mut nonpreferred = vec![0x98, 0x01];
+    nonpreferred.extend_from_slice(&rfc_key());
+    let response = codec_parity(Operation::KeySetParse(Box::new(CoseKeySetParseRequest {
+        encoded: nonpreferred.into(),
+        policy: field(policy(Projection::SensitiveStorage)),
+    })))?;
+    assert_eq!(reason(&response), CoseError::NonCanonicalCbor.reason());
+
+    // Empty OKP x, empty EC2 x, empty EC2 y, and AKP without alg (label 3).
+    let empty_okp_x = hex("a3010120062140");
+    let empty_ec2_x = hex("a4010220012140224101");
+    let empty_ec2_y = hex("a4010220012141012240");
+    let akp_without_alg = hex("a20107204101");
+    let encoded = set(&[&empty_okp_x, &empty_ec2_x, &empty_ec2_y, &akp_without_alg])?;
+    let response = success(codec_parity(Operation::KeySetParse(Box::new(
+        CoseKeySetParseRequest {
+            encoded: encoded.into(),
+            policy: field(policy(Projection::SensitiveStorage)),
+        },
+    )))?);
+    let Branch::KeySetParse(parsed) = &response else {
+        return Err(CoseError::InvalidFormat);
+    };
+    assert_eq!(parsed.entries.len(), 4);
+    for entry in &parsed.entries {
+        assert!(matches!(
+            entry.outcome.as_ref(),
+            Some(Outcome::Rejected(reason))
+                if reason.as_known() == Some(CoseError::InvalidKeyMaterial.reason())
+        ));
+    }
+    Ok(())
+}

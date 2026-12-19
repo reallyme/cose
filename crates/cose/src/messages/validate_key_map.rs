@@ -87,7 +87,12 @@ pub(super) fn validate(fields: &[Frame<'_>]) -> Result<CoseKeySetKeyType, CoseEr
     match kty {
         CoseKeySetKeyType::Okp => {
             label(parameter(fields, -1)?.ok_or(CoseError::InvalidKeyMaterial)?)?;
-            if public(-2)?.is_none() && public(-4)?.is_none() {
+            let x = public(-2)?;
+            let d = public(-4)?;
+            if x.is_some_and(<[u8]>::is_empty) || d.is_some_and(<[u8]>::is_empty) {
+                return Err(CoseError::InvalidKeyMaterial);
+            }
+            if x.is_none() && d.is_none() {
                 return Err(CoseError::MissingKeyMaterial);
             }
         }
@@ -96,13 +101,16 @@ pub(super) fn validate(fields: &[Frame<'_>]) -> Result<CoseKeySetKeyType, CoseEr
             let x = public(-2)?;
             let d = public(-4)?;
             let y = parameter(fields, -3)?;
+            if x.is_some_and(<[u8]>::is_empty) || d.is_some_and(<[u8]>::is_empty) {
+                return Err(CoseError::InvalidKeyMaterial);
+            }
             if let Some(y) = y {
                 if y.header().major_type() == MajorType::Simple {
                     if !matches!(y.simple_value().map_err(cbor_boundary::error)?, 20 | 21) {
                         return Err(CoseError::InvalidFormat);
                     }
-                } else {
-                    y.as_bytes().map_err(cbor_boundary::error)?;
+                } else if y.as_bytes().map_err(cbor_boundary::error)?.is_empty() {
+                    return Err(CoseError::InvalidKeyMaterial);
                 }
             }
             if d.is_none() && (x.is_none() || y.is_none()) {
@@ -123,7 +131,11 @@ pub(super) fn validate(fields: &[Frame<'_>]) -> Result<CoseKeySetKeyType, CoseEr
                 return Err(CoseError::MissingKeyMaterial);
             }
             if kty == CoseKeySetKeyType::Akp {
-                public(-2)?;
+                // RFC 9964 section 4 requires alg (label 3) for every AKP key.
+                parameter(fields, 3)?.ok_or(CoseError::InvalidKeyMaterial)?;
+                if public(-2)?.is_some_and(<[u8]>::is_empty) {
+                    return Err(CoseError::InvalidKeyMaterial);
+                }
             }
         }
         _ => return Err(CoseError::UnsupportedAlgorithm),

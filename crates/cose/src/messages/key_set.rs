@@ -83,7 +83,7 @@ fn project(fields: &[Frame<'_>], kind: Kind) -> Result<SecretBytes, CoseError> {
         Kind::Akp => &[1, 3, -1],
         _ => return Err(CoseError::InvalidKeyMaterial),
     };
-    for required in labels.iter().filter(|label| **label != 3) {
+    for required in labels.iter().filter(|label| **label != 3 || kind == Kind::Akp) {
         parameter(fields, *required)?.ok_or(CoseError::MissingKeyMaterial)?;
     }
     let mut projected = Vec::new();
@@ -112,6 +112,9 @@ pub(crate) fn parse(
     // Frame the outer array first, then validate each key independently. A
     // semantically invalid member must not discard its valid neighbours.
     let set = bounded::frame(&request.encoded)?;
+    if set.header().has_preferred_argument() == Some(false) {
+        return Err(CoseError::NonCanonicalCbor);
+    }
     if set.header().major_type() != MajorType::Array {
         return Err(CoseError::InvalidFormat);
     }
