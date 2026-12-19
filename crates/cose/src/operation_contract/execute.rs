@@ -191,7 +191,7 @@ pub(crate) fn execute_typed(
 ) -> crate::wire::CoseOperationResponseV2 {
     let result = crate::wire::admit_operation(request)
         .and_then(|request| dispatch_operation(request, providers));
-    super::response_v2::from_result(result)
+    super::response_v2::admit_response(super::response_v2::from_result(result))
 }
 
 pub(crate) fn execute_proto_with_providers(

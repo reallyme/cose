@@ -282,13 +282,37 @@ fn version_two_decoder_rejects_mismatched_and_hostile_responses_as_backend_failu
     );
 
     let oversized_len = MAX_COSE_PROTO_MESSAGE_BYTES
-        .checked_add(33)
+        .checked_add(65_537)
         .expect("test response size must fit usize");
     let oversized = Zeroizing::new(vec![0_u8; oversized_len]);
     assert_backend_error(
         decode_operation_response_for_request(&request, &oversized),
         CoseErrorReason::BackendResourceLimitExceeded,
     );
+
+    // A Sign1SignatureStructure request near the 2 MiB ceiling must never emit a
+    // wire response whose single field exceeds guarded_decode::MAX_FIELD_BYTES.
+    let boundary_request = CoseOperationRequest {
+        operation: Some(cose_operation_request::Operation::Sign1SignatureStructure(
+            Box::new(
+                reallyme_cose::wire::CoseSign1SignatureStructureRequest::default()
+                    .with_payload(vec![0_u8; 2_097_136])
+                    .with_max_output_bytes(3_000_000),
+            ),
+        )),
+    };
+    let wire_response = execute_operation_proto(&boundary_request.encode_to_vec());
+    let decoded = decode_operation_response_for_request(&boundary_request, &wire_response)
+        .expect("emitted wire error response must always decode cleanly");
+    assert!(matches!(
+        decoded.outcome,
+        Some(ResponseOutcome::Error(ref error))
+            if matches!(
+                error.error,
+                Some(cose_error_proto::Error::Primitive(ref primitive))
+                    if primitive.reason == CoseErrorReason::CommonResourceLimitExceeded
+            )
+    ));
 }
 
 #[derive(Clone, Copy)]

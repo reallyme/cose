@@ -4,6 +4,7 @@
 
 //! Generated operation-response construction and validation.
 
+use buffa::Message;
 use zeroize::Zeroizing;
 
 use crate::wire::{
@@ -18,7 +19,9 @@ use super::response_metadata::{
 };
 use crate::wire::CoseSignatureAlgorithm;
 
-const MAX_RESPONSE_OVERHEAD_BYTES: usize = 32;
+// Covers envelope framing plus ContainerVerify metadata (headers, working key,
+// policy, and certificate digest) alongside 1 MiB encoded + 1 MiB payload fields.
+const MAX_RESPONSE_OVERHEAD_BYTES: usize = 65_536;
 
 #[cfg(test)]
 #[path = "verify_request_result_routing_tests.rs"]
@@ -38,12 +41,38 @@ pub(crate) fn from_error(error: CoseWireError) -> CoseOperationResponseV2 {
     from_result(Err(error))
 }
 
+pub(crate) fn admit_response(response: CoseOperationResponseV2) -> CoseOperationResponseV2 {
+    let maximum = match maximum_response_bytes() {
+        Ok(maximum) => maximum,
+        Err(error) => return from_error(error),
+    };
+    let encoded_len = match response.try_encoded_len() {
+        Ok(length) => usize::try_from(length).ok(),
+        Err(_) => None,
+    };
+    match encoded_len {
+        Some(length) if length <= maximum => response,
+        _ => from_error(CoseWireError::backend_internal(
+            CoseErrorReason::BackendResourceLimitExceeded,
+        )),
+    }
+}
+
 pub(crate) fn encode_or_error(response: &CoseOperationResponseV2) -> Zeroizing<Vec<u8>> {
-    let encoded = encode_protobuf(response);
     let maximum = match maximum_response_bytes() {
         Ok(maximum) => maximum,
         Err(error) => return encode_protobuf(&from_result(Err(error))),
     };
+    let encoded_len = match response.try_encoded_len() {
+        Ok(length) => usize::try_from(length).ok(),
+        Err(_) => None,
+    };
+    if encoded_len.is_none_or(|length| length > maximum) {
+        return encode_protobuf(&from_result(Err(CoseWireError::backend_internal(
+            CoseErrorReason::BackendResourceLimitExceeded,
+        ))));
+    }
+    let encoded = encode_protobuf(response);
     if encoded.len() > maximum {
         return encode_protobuf(&from_result(Err(CoseWireError::backend_internal(
             CoseErrorReason::BackendResourceLimitExceeded,
@@ -477,7 +506,8 @@ fn maximum_response_bytes() -> CoseWireResult<usize> {
 const fn response_boundary_error(error: CoseWireError) -> CoseWireError {
     if matches!(
         error.reason(),
-        CoseErrorReason::BackendResourceLimitExceeded
+        CoseErrorReason::CommonResourceLimitExceeded
+            | CoseErrorReason::BackendResourceLimitExceeded
     ) {
         CoseWireError::backend_internal(CoseErrorReason::BackendResourceLimitExceeded)
     } else {

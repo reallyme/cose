@@ -11,9 +11,11 @@ use crate::wire::{
 pub(crate) fn build(
     request: CoseSign1SignatureStructureRequest,
 ) -> CoseWireResult<CoseOperationResult> {
-    // A budget above this platform's address space covers all representable
-    // outputs. Transport admission still bounds the aggregate request bytes.
-    let maximum = usize::try_from(request.max_output_bytes).unwrap_or(usize::MAX);
+    // Bound output to the protobuf single-field ceiling so every emitted
+    // wire response remains decodable by decode_operation_response.
+    let maximum = usize::try_from(request.max_output_bytes)
+        .unwrap_or(usize::MAX)
+        .min(crate::wire::MAX_COSE_PROTO_MESSAGE_BYTES);
     let mut structure = build_sign1_signature_structure(
         &request.protected,
         &request.external_aad,
