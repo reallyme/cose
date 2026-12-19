@@ -72,7 +72,7 @@ public class CosePreparedSign1 private constructor(
     internal companion object {
         @JvmSynthetic
         internal fun prepare(
-            input: Sign1Proto.CoseSign1PrepareExternalRequest,
+            builder: Sign1Proto.CoseSign1PrepareExternalRequest.Builder,
             algorithm: CoseSign1Algorithm,
             publicKey: ByteArray,
         ): CosePreparedSign1 {
@@ -80,6 +80,8 @@ public class CosePreparedSign1 private constructor(
             var transferred = false
             try {
                 CoseSign1.deriveKeyId(algorithm, enrolled).fill(0)
+                // Encode the same registration used to validate the enrolled key.
+                val input = builder.setAlgorithmValue(algorithm.selector).build()
                 val request = CoseOperationRequest.newBuilder().setSign1PrepareExternal(input).build()
                 val result = externalSign1(request)
                 if (!result.hasSign1PrepareExternal() || result.sign1PrepareExternal.signatureStructure.isEmpty) {
@@ -123,10 +125,9 @@ internal fun prepareSign1(
             )
     }
     options.type?.let { headers.setProtectedType(it.toProto()) }
-    val input =
+    val builder =
         Sign1Proto.CoseSign1PrepareExternalRequest
             .newBuilder()
-            .setAlgorithmValue(algorithm.selector)
             .setMode(
                 if (options.detached) {
                     CoseContentMode.COSE_CONTENT_MODE_DETACHED
@@ -137,8 +138,7 @@ internal fun prepareSign1(
             .setKid(ByteString.copyFrom(keyId))
             .setExternalAad(ByteString.copyFrom(externalAad))
             .setOptions(headers)
-            .build()
-    return CosePreparedSign1.prepare(input, algorithm, publicKey)
+    return CosePreparedSign1.prepare(builder, algorithm, publicKey)
 }
 
 internal fun verifySign1(
