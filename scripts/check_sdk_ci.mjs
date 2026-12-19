@@ -16,8 +16,25 @@ function requireCommands(workflow, job, requirements) {
 }
 
 switch (process.argv[2]) {
+  case "typescript": {
+    const workflow = ".github/workflows/npm-package-ci.yml";
+    context.assertWorkflowRunStep(workflow, "Check TypeScript", "npm --prefix packages/ts run typecheck", "package");
+    context.assertWorkflowRunStep(workflow, "Test the TypeScript package and WASM", "npm --prefix packages/ts test", "package");
+    // A workflow command only proves that npm invoked a script. Verify that
+    // the script still checks the sources and tests a fresh WASM build.
+    const { scripts } = context.readJson("packages/ts/package.json");
+    if (scripts?.typecheck !== "tsc --noEmit" ||
+        scripts.test !== "npm run build && node --test test/*.test.mjs" ||
+        scripts.build !== "node scripts/clean-dist.mjs && npm run build:wasm && tsc" ||
+        scripts["build:wasm"] !== "node scripts/build-wasm.mjs" ||
+        scripts["generate:check"] !== "node scripts/generate-proto.mjs --check") {
+      context.fail("TypeScript CI must check generated bindings, compile sources and exercise the rebuilt WASM package");
+    }
+    break;
+  }
   case "swift":
     requireCommands(".github/workflows/swift-package-ci.yml", "link", [
+      ["Check generated Swift and Java lite bindings", "node packages/ts/scripts/generate-mobile-proto.mjs --check"],
       ["Check Swift formatting and lint rules", "swift format lint --strict --recursive Package.swift packages/swift"],
       ["Test Swift package", "swift test -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete"],
     ]);
@@ -44,5 +61,5 @@ switch (process.argv[2]) {
     ]);
     break;
   default:
-    context.fail("Choose the Swift or Android CI source policy");
+    context.fail("Choose the Swift, Android or TypeScript CI source policy");
 }

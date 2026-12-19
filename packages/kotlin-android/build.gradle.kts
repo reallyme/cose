@@ -44,6 +44,7 @@ android {
     sourceSets.named("main") {
         jniLibs.directories.add(nativeLibraries.path)
         kotlin.directories.add("../kotlin/src/main/kotlin")
+        java.directories.add("../kotlin/src/main/generated/java")
     }
     publishing { singleVariant("release") { withSourcesJar() } }
 }
@@ -56,6 +57,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.google.protobuf:protobuf-javalite:4.37.0")
     implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {

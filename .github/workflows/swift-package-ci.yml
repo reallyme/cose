@@ -42,6 +42,31 @@ jobs:
           REALLYME_COSE_SWIFTPM_USE_LOCAL: '1'
         run: swift test -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete
 
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Check generated Swift and Java lite bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/ts --ignore-scripts
+          tools="$RUNNER_TEMP/mobile-tools"
+          mkdir -p "$tools/bin"
+          curl --fail --location --proto '=https' --retry 4 -o "$tools/bin/buf" \
+            https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Darwin-arm64
+          curl --fail --location --proto '=https' --retry 4 -o "$tools/protoc.zip" \
+            https://github.com/protocolbuffers/protobuf/releases/download/v37.0/protoc-37.0-osx-aarch_64.zip
+          echo "e911a56bc976944429e4435e754a7bcd2431354e797be622eeed891611f2664c  $tools/bin/buf" | shasum -a 256 -c -
+          echo "72926acc267c6da43ae81b8d1ba099c700a6a453d517e44ee12980f05cd59be5  $tools/protoc.zip" | shasum -a 256 -c -
+          chmod 0755 "$tools/bin/buf"
+          unzip -q "$tools/protoc.zip" bin/protoc -d "$tools"
+          # Use the same SwiftProtobuf revision as the SDK under test.
+          swift build --package-path .build/checkouts/swift-protobuf --product protoc-gen-swift
+          export PATH="$tools/bin:$PWD/.build/checkouts/swift-protobuf/.build/debug:$PATH"
+          node packages/ts/scripts/generate-mobile-proto.mjs --check
+
       - name: Record verified candidate
         id: verified
         run: |

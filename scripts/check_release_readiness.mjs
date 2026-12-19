@@ -94,6 +94,9 @@ assertRustSourcePolicy({
 // compile and exercise the SDKs instead of substituting host-only checks.
 assertSwiftSourcePolicy({
   roots: ["packages/swift"],
+  // SwiftProtobuf emits untyped runtime witnesses. Swift CI regenerates
+  // this file byte for byte before accepting the candidate.
+  generatedPrefixes: ["packages/swift/Sources/Generated/cose.pb.swift"],
   auditedConcurrencyBridges: [{
     path: "packages/swift/Sources/SecureEnclaveSigner.swift",
     digest: "0c46d41d570c2d03508ab4f3187e07e44451529c01d0bcacba4f488c6eacb4bd",
@@ -105,7 +108,7 @@ assertSwiftSourcePolicy({
     required: ['"NeverForceUnwrap": true', '"NeverUseForceTry": true', '"NeverUseImplicitlyUnwrappedOptionals": true'],
   }] },
   verification: [{ roles: ["format", "lint", "build", "test"], command: process.execPath,
-    args: ["scripts/check_mobile_ci.mjs", "swift"] }],
+    args: ["scripts/check_sdk_ci.mjs", "swift"] }],
 });
 assertKotlinSourcePolicy({
   houseStyle: {
@@ -124,11 +127,8 @@ assertKotlinSourcePolicy({
     required: ["explicitApi()", "allWarningsAsErrors.set(true)", 'version.set("2.0.0")'],
   }] },
   verification: [{ roles: ["format", "static-analysis", "compile", "test"], command: process.execPath,
-    args: ["scripts/check_mobile_ci.mjs", "android"] }],
+    args: ["scripts/check_sdk_ci.mjs", "android"] }],
 });
-const npmCi = ".github/workflows/npm-package-ci.yml";
-assertWorkflowRunStep(npmCi, "Check TypeScript", "npm --prefix packages/ts run typecheck");
-assertWorkflowRunStep(npmCi, "Test the TypeScript package and WASM", "npm --prefix packages/ts test");
 assertTypeScriptSourcePolicy({
   roots: ["packages/ts/src"],
   generatedPrefixes: ["packages/ts/src/generated"],
@@ -137,7 +137,8 @@ assertTypeScriptSourcePolicy({
     path: "packages/ts/tsconfig.json",
     required: ['"noImplicitReturns": true', '"noUnusedLocals": true', '"noUnusedParameters": true'],
   }] },
-  verification: [{ roles: ["typecheck", "lint", "test"], command: process.execPath, args: ["--version"] }],
+  verification: [{ roles: ["typecheck", "lint", "test"], command: process.execPath,
+    args: ["scripts/check_sdk_ci.mjs", "typescript"] }],
 });
 // Generated sources are covered by their package's bundled license text.
 assertSpdxHeaders({

@@ -29,6 +29,7 @@ let package = Package(
     platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "ReallyMeCose", targets: ["ReallyMeCose"])],
     dependencies: [
+        .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0"),
         .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.7")),
         .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.4.9")),
     ],
@@ -38,6 +39,7 @@ let package = Package(
             name: "ReallyMeCose",
             dependencies: [
                 "ReallyMeCoseFFI",
+                .product(name: "SwiftProtobuf", package: "swift-protobuf"),
                 .product(name: "ReallyMeCrypto", package: "crypto"),
             ],
             path: "packages/swift/Sources"),

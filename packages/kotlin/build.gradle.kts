@@ -52,6 +52,7 @@ configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
 dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
+    implementation("com.google.protobuf:protobuf-javalite:4.37.0")
     implementation("me.really:crypto") { version { strictly("[0.5.7,0.6.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
@@ -66,7 +67,10 @@ val nativeResources =
         .gradleProperty("coseJvmNativeResources")
         .map { file(it) }
         .getOrElse(file("../../build/jvm/native-resources"))
-sourceSets.named("main") { resources.srcDir(nativeResources) }
+sourceSets.named("main") {
+    java.srcDir("src/main/generated/java")
+    resources.srcDir(nativeResources)
+}
 
 val useHostTestJar = providers.gradleProperty("coseHostTestOnly").map(String::toBooleanStrict).getOrElse(false)
 val verifyPublishedNatives =
