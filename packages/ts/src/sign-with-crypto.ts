@@ -3,14 +3,13 @@
 
 import { create, isMessage } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError, ReallyMeMlDsa, ReallyMeP256Ecdsa } from "@reallyme/crypto";
-import { CoseBoundaryError, type Cose } from "./create-cose.js";
+import { CoseBoundaryError, type Cose, type Sign1WithCrypto } from "./wasm-contract.js";
 import {
   CoseErrorReason,
   type CoseOperationRequest,
   CoseOperationRequestSchema,
   type CoseOperationResult,
   CoseSign1FinishExternalRequestSchema,
-  type CoseSign1PrepareExternalRequest,
   CoseSign1PrepareExternalRequestSchema,
   CoseSignatureAlgorithm,
 } from "./generated/reallyme/cose/v1/cose_pb.js";
@@ -47,12 +46,7 @@ function cryptoSigner(algorithm: CoseSignatureAlgorithm): Sign {
  * ML-DSA. COSE authenticates the signature against the enrolled public key
  * during assembly, including when the payload is detached.
  */
-export function sign1WithCrypto(
-  cose: Cose,
-  request: Readonly<CoseSign1PrepareExternalRequest>,
-  publicKey: Uint8Array,
-  secretKey: Uint8Array,
-): Uint8Array {
+export const sign1WithCrypto: Sign1WithCrypto = (cose, request, publicKey, secretKey) => {
   if (!isMessage(request, CoseSign1PrepareExternalRequestSchema) ||
       !ArrayBuffer.isView(publicKey) || !(publicKey instanceof Uint8Array) ||
       !ArrayBuffer.isView(secretKey) || !(secretKey instanceof Uint8Array) ||
@@ -66,9 +60,10 @@ export function sign1WithCrypto(
     throw new CoseBoundaryError(CoseErrorReason.BACKEND_INTERNAL);
   }
   const message = prepared.value.signatureStructure;
-  const key = new Uint8Array(secretKey);
+  let key: Uint8Array | undefined;
   let signature: Uint8Array;
   try {
+    key = new Uint8Array(secretKey);
     signature = sign(message, key);
   } catch (error: unknown) {
     const reason = error instanceof ReallyMeCryptoError && error.code === "invalid-input"
@@ -76,7 +71,7 @@ export function sign1WithCrypto(
       : CoseErrorReason.PROVIDER_UNAVAILABLE;
     throw new CoseBoundaryError(reason);
   } finally {
-    key.fill(0);
+    key?.fill(0);
     message.fill(0);
   }
   try {
@@ -91,4 +86,4 @@ export function sign1WithCrypto(
   } finally {
     signature.fill(0);
   }
-}
+};

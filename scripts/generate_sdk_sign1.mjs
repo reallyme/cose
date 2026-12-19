@@ -17,6 +17,7 @@ function sdkFields(document) {
       throw new TypeError("Unsupported SDK projection " + record + "." + name);
     }
     return {
+      number: field.number,
       key: field.name.replace(/_([a-z])/gu, (_, token) => token.toUpperCase()),
       kind: field.typeName?.split(".").at(-1) ?? field.type.replace(/^TYPE_/u, ""),
       repeated: field.label === "LABEL_REPEATED",
@@ -28,6 +29,7 @@ function sdkFields(document) {
 export const sdkPaths = [
   "packages/swift/Sources/Sign1Contract.swift",
   "packages/kotlin/src/main/kotlin/me/really/cose/Sign1Contract.kt",
+  "packages/ts/src/wasm-contract.ts",
 ];
 
 const header = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n" +
@@ -62,7 +64,7 @@ function keyRegistrations(document, swift, kotlin) {
   kotlin.push("}", "");
 }
 
-export function sign1Models(document, abiVersion) {
+export function sign1Models(document, abiVersion, schema) {
   if (!/^[1-9]\d*$/u.test(abiVersion)) throw new TypeError("Missing mobile ABI version");
   const fields = sdkFields(document);
   const swift = [header, "import Foundation", "", "let coseNativeABIVersion: Int32 = " + abiVersion, "", "/// An RFC 9596 protected typ value.", "public enum CoseSign1Type: Equatable, Sendable {"];
@@ -124,5 +126,116 @@ export function sign1Models(document, abiVersion) {
     kotlin.push(")", "");
   }
   keyRegistrations(document, swift, kotlin);
-  return new Map([[sdkPaths[0], swift.join("\n")], [sdkPaths[1], kotlin.join("\n")]]);
+  signerContracts(document, schema, fields, swift, kotlin);
+  return new Map([[sdkPaths[0], swift.join("\n")], [sdkPaths[1], kotlin.join("\n")],
+    [sdkPaths[2], wasmContract(schema, fields)]]);
+
+}
+
+// A signer is only a message-signing capability. The enrolled public key,
+// signature encoding and exact registration stay bound to the same profile.
+function signerContracts(document, schema, fields, swift, kotlin) {
+  const file = document.file.find(item => item.package === "reallyme.cose.v1");
+  function selector(type, value) {
+    const entry = file.enumType.find(item => item.name === type)?.value.find(item => item.name === value);
+    if (!entry?.number || entry.options?.deprecated) throw new TypeError("Invalid signing selector " + value);
+  }
+  fields("CoseProviderSignerDescription", "key", "CoseWorkingKey");
+  fields("CoseWorkingKey", "public_key", "BYTES");
+  fields("CoseProviderSignerDescription", "signing_mode", "CoseSigningMode");
+  fields("CoseProviderSignerDescription", "signature_encoding", "CoseSignatureEncoding");
+  const call = fields("CoseProviderCallRequest", "sign", "CoseSigningInput");
+  const input = fields("CoseSigningInput", "message", "CoseOpaqueBytes");
+  const result = fields("CoseProviderCallResult", "sign", "CoseOpaqueBytes");
+  fields("CoseOpaqueBytes", "encoded", "BYTES");
+  if ([call, input, result].some(field => field.oneof === undefined) || call.number !== result.number) {
+    throw new TypeError("Signer must be a paired message callback");
+  }
+  kotlin.push("public class CoseException(public val reason: CoseErrorReason) : java.security.GeneralSecurityException() {",
+    "    public val reasonNumber: Int get() = reason.number", "}", "");
+  const profiles = new Map([
+    ["ES256", ["CoseES256Signer", "publicKeyX963", "ECDSA_DER", "Sign the full message with P-256 and SHA-256 and return ASN.1 DER."]],
+    ["ML_DSA_44,ML_DSA_65,ML_DSA_87", ["CoseMLDSASigner", "publicKey", "COSE_NATIVE", "Sign the full message with pure ML-DSA and an empty context and return the raw signature."]],
+  ]);
+  for (const line of schema.split("\n").filter(line => line.startsWith("// Mobile signer:"))) {
+    const row = /^\/\/ Mobile signer: (\w+)\.(\w+) => ([A-Z0-9_,]+) MESSAGE (\w+)$/u.exec(line);
+    if (!row) throw new TypeError("Invalid signer declaration");
+    const [, name, key, algorithms, encoding] = row;
+    const profile = profiles.get(algorithms);
+    if (!profile || profile[0] !== name || profile[1] !== key || profile[2] !== encoding) throw new TypeError("Inconsistent signer profile");
+    profiles.delete(algorithms);
+    selector("CoseSigningMode", "COSE_SIGNING_MODE_MESSAGE");
+    selector("CoseSignatureEncoding", "COSE_SIGNATURE_ENCODING_" + encoding);
+    for (const id of algorithms.split(",")) selector("CoseSignatureAlgorithm", "COSE_SIGNATURE_ALGORITHM_" + id);
+    swift.push("/// " + profile[3], "public protocol " + name + ": Sendable {",
+      "    var " + key + ": Data { get }", "    func sign(message: Data) throws(CoseErrorReason) -> Data", "}", "");
+    kotlin.push("/** " + profile[3] + " */", "public interface " + name + " {", "    public val " + key + ": ByteArray", "",
+      "    /** The caller takes ownership of the returned signature and wipes it after use. */",
+      "    @Throws(CoseException::class)", "    public fun sign(message: ByteArray): ByteArray", "}", "");
+  }
+  if (profiles.size) throw new TypeError("Incomplete signer profiles");
+}
+
+function wasmContract(schema, fields) {
+  const lines = schema.split("\n").filter(line => line.startsWith("// WASM "));
+  const expected = [
+    "// WASM factory: createCose => CoseOperationRequest CoseOperationResponseV2",
+    "// WASM bytes: executeProtobuf => executeOperation",
+    "// WASM bytes: executeProtoJson => executeOperationJson",
+    "// WASM signer: sign1WithCrypto => sign1_prepare_external sign1_finish_external",
+  ];
+  if (lines.length !== expected.length || expected.some(line => !lines.includes(line))) throw new TypeError("Incomplete WASM factory");
+  const outcome = fields("CoseOperationResponseV2", "result", "CoseOperationResult");
+  const failure = fields("CoseOperationResponseV2", "error", "CoseError");
+  if (outcome.oneof === undefined || outcome.oneof !== failure.oneof) throw new TypeError("Invalid WASM outcome");
+  for (const [branch, request, result] of [
+    ["sign1_prepare_external", "CoseSign1PrepareExternalRequest", "CoseSign1SignatureStructureResult"],
+    ["sign1_finish_external", "CoseSign1FinishExternalRequest", "CoseSign1CreateResult"],
+  ]) {
+    const input = fields("CoseOperationRequest", branch, request);
+    const output = fields("CoseOperationResult", branch, result);
+    if (input.oneof === undefined || output.oneof === undefined || input.number !== output.number) throw new TypeError("Unpaired WASM operation");
+  }
+  fields("CoseSign1PrepareExternalRequest", "algorithm", "CoseSignatureAlgorithm");
+  fields("CoseSign1SignatureStructureResult", "signature_structure", "BYTES");
+  fields("CoseSign1FinishExternalRequest", "prepared", "CoseSign1PrepareExternalRequest");
+  fields("CoseSign1CreateResult", "cose_sign1", "BYTES");
+  fields("CoseSign1FinishExternalRequest", "public_key", "BYTES");
+  fields("CoseSign1FinishExternalRequest", "signature", "BYTES");
+  const operations = expected.slice(1, 3).map(line => {
+    const [method, symbol] = line.slice("// WASM bytes: ".length).split(" => ");
+    const abi = schema.split("\n").filter(entry => entry.startsWith("// ABI wasm: #[wasm_bindgen(js_name = " + symbol + ")] "));
+    if (abi.length !== 1 || !abi[0].endsWith("(input: &Uint8Array) -> Uint8Array")) throw new TypeError("Invalid WASM byte operation");
+    return "  " + method + "(request: Uint8Array): Uint8Array;";
+  });
+  return header + `
+import type {
+  CoseErrorReason,
+  CoseOperationRequest,
+  CoseOperationResponseV2,
+  CoseSign1PrepareExternalRequest,
+} from "./generated/reallyme/cose/v1/cose_pb.js";
+
+/** Public failures retain only the generated reason, never the host exception. */
+export class CoseBoundaryError extends Error {
+  constructor(public readonly reason: CoseErrorReason) {
+    super("COSE request failed");
+    this.name = "CoseBoundaryError";
+  }
+}
+
+export type Cose = Readonly<{
+  executeOperation(request: Readonly<CoseOperationRequest>): CoseOperationResponseV2;
+${operations.join("\n")}
+}>;
+
+export type CoseWasmSource = BufferSource | URL | Request | Response | WebAssembly.Module;
+export type CoseFactory = (source?: CoseWasmSource) => Promise<Cose>;
+export type Sign1WithCrypto = (
+  cose: Cose,
+  request: Readonly<CoseSign1PrepareExternalRequest>,
+  publicKey: Uint8Array,
+  secretKey: Uint8Array,
+) => Uint8Array;
+`;
 }

@@ -98,7 +98,7 @@ ${equalityExtensions(schema)}
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
   const abi=nativeAbi(schema);
   for(const [path,source] of abi.files) files.set(join(root,path),source);
-  for(const [path,source] of sign1Models(descriptor,abi.version)) files.set(join(root,path),source);
+  for(const [path,source] of sign1Models(descriptor,abi.version,schema)) files.set(join(root,path),source);
   for(const adapter of nativeAdapterBindings(schema)) {
     const source=join(root,"crates/proto/src/generated/buffa",adapter.file);
     const bytes=readFileSync(source);

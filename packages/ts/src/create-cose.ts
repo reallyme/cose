@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { fromBinary, toBinary } from "@bufbuild/protobuf";
+import { fromBinary, isMessage, toBinary } from "@bufbuild/protobuf";
 import {
   CoseErrorReason,
   type CoseOperationRequest,
@@ -9,22 +9,7 @@ import {
   type CoseOperationResponseV2,
   CoseOperationResponseV2Schema,
 } from "./generated/reallyme/cose/v1/cose_pb.js";
-
-/** SDK failures use the stable reason codes defined by the protobuf contract. */
-export class CoseBoundaryError extends Error {
-  constructor(public readonly reason: CoseErrorReason) {
-    super("COSE request failed");
-    this.name = "CoseBoundaryError";
-  }
-}
-
-export type Cose = Readonly<{
-  executeOperation(request: Readonly<CoseOperationRequest>): CoseOperationResponseV2;
-  executeProtobuf(request: Uint8Array): Uint8Array;
-  executeProtoJson(request: Uint8Array): Uint8Array;
-}>;
-
-export type CoseWasmSource = BufferSource | URL | Request | Response | WebAssembly.Module;
+import { CoseBoundaryError, type CoseFactory } from "./wasm-contract.js";
 
 function isBytes(value: unknown): value is Uint8Array {
   return ArrayBuffer.isView(value) && value instanceof Uint8Array;
@@ -46,7 +31,7 @@ function executeBytes(operation: unknown, request: Uint8Array): Uint8Array {
 }
 
 /** Initialize the bundled WASM, or provide its bytes in runtimes without file-URL fetch. */
-export async function createCose(source?: CoseWasmSource): Promise<Cose> {
+export const createCose: CoseFactory = async (source) => {
   let binaryOperation: unknown;
   let jsonOperation: unknown;
   try {
@@ -69,6 +54,9 @@ export async function createCose(source?: CoseWasmSource): Promise<Cose> {
     executeOperation(request: Readonly<CoseOperationRequest>): CoseOperationResponseV2 {
       let encoded: Uint8Array;
       try {
+        if (!isMessage(request, CoseOperationRequestSchema)) {
+          throw new CoseBoundaryError(CoseErrorReason.COMMON_INVALID_PARAMETER);
+        }
         encoded = toBinary(CoseOperationRequestSchema, request);
       } catch {
         throw new CoseBoundaryError(CoseErrorReason.COMMON_INVALID_PARAMETER);
@@ -94,4 +82,4 @@ export async function createCose(source?: CoseWasmSource): Promise<Cose> {
       return executeBytes(jsonOperation, request);
     },
   });
-}
+};

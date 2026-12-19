@@ -184,5 +184,9 @@ test("binary and ProtoJSON share routing and typed limits", () => {
   const transferred = new Uint8Array(32);
   structuredClone(transferred.buffer, { transfer: [transferred.buffer] });
   failure(decode(cose.executeProtobuf(transferred)), CoseErrorReason.COMMON_INVALID_PARAMETER);
+  for (const invalid of [null, {}, { operation: {} }, { $typeName: "reallyme.cose.v1.CoseOperationResult" }]) {
+    assert.throws(() => cose.executeOperation(invalid),
+      { name: CoseBoundaryError.name, reason: CoseErrorReason.COMMON_INVALID_PARAMETER });
+  }
   assert.throws(() => cose.executeProtobuf("invalid"), { name: CoseBoundaryError.name, reason: CoseErrorReason.COMMON_INVALID_PARAMETER });
 });

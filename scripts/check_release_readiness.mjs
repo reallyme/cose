@@ -400,7 +400,9 @@ assertContains(".github/workflows/fuzz-scheduled.yml", "cose_encrypt");
 assertContains("crates/cose/src/generated_contract/cose_ml_kem_algorithm.rs", "pub enum CoseMlKemAlgorithm");
 assertContains("crates/cose/src/generated_contract/cose_ml_kem_encrypt_request.rs", "#[non_exhaustive]\npub struct CoseMlKemEncryptRequest");
 assertContains("crates/cose/src/generated_contract/cose_ml_kem_encrypt_request.rs", "pub(crate) kem_algorithm: super::CoseMlKemAlgorithm");
-assertContains("crates/cose/src/encrypt/types.rs", "pub const fn new(");
+for (const operation of ["encrypt", "decrypt"]) {
+  assertContains(`crates/cose/src/generated_contract/cose_ml_kem_${operation}_request.rs`, "pub const fn new(");
+}
 assertContains("crates/cose/src/zeroize_coset.rs", "pub(crate) fn zeroize_cose_encrypt");
 assertContains("crates/cose/src/zeroize_coset.rs", "pub(crate) fn zeroize_cose_sign1");
 for (const sensitiveCborEncoder of [
@@ -835,7 +837,7 @@ assertContains(
   "crates/cose/src/multikey/convert.rs",
   "Result<Zeroizing<String>, CoseError>",
 );
-assertContains("crates/cose/src/sign1/provider.rs", "pub trait CoseSigner");
+assertContains("crates/cose/src/generated_contract/callback_cose_signer.rs", "pub trait CoseSigner");
 assertContains("crates/cose/src/sign1/provider.rs", "pub type CoseSignerError = CoseError;");
 assertContains("crates/cose/src/generated_contract/sign1_create.rs", "pub fn cose_sign1_with_signer(");
 assertContains("crates/cose/src/generated_contract/sign1_create.rs", "pub fn cose_sign1_detached_with_signer(");

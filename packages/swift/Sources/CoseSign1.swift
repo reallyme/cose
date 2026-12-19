@@ -4,20 +4,6 @@
 import Foundation
 import ReallyMeCoseFFI
 
-/// An enrolled P-256 signer. It signs the supplied message using SHA-256 and
-/// returns ASN.1 DER. COSE binds the result to the corresponding public key.
-public protocol CoseES256Signer: Sendable {
-    var publicKeyX963: Data { get }
-    func sign(message: Data) throws(CoseErrorReason) -> Data
-}
-
-/// Sign the complete COSE Sig_structure with pure ML-DSA and an empty FIPS 204
-/// context. Return the raw signature for the selected registration.
-public protocol CoseMLDSASigner: Sendable {
-    var publicKey: Data { get }
-    func sign(message: Data) throws(CoseErrorReason) -> Data
-}
-
 public enum CoseSign1 {
     private static let es256 = CoseSign1Algorithm.es256.rawValue
     private static let keyIDBytes = 32

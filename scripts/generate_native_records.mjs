@@ -375,6 +375,55 @@ export function signatureChecks(schema) {
   return outputs;
 }
 
+// The default registration is part of the provider contract. Keep it on the
+// generated trait so implementations and borrowed callers see the same API.
+function signerTrait(signatures) {
+  function signature(name) {
+    const declaration = signatures.get(name);
+    if (!declaration) throw new TypeError("Missing signer callback " + name);
+    return declaration;
+  }
+  if (signatures.size !== 3) throw new TypeError("Unexpected signer callback");
+  return `/// Provider for signing with an application-owned or non-exportable key.
+///
+/// The provider receives the complete COSE \`Sig_structure\` and returns the
+/// native signature representation expected for [\`Self::algorithm\`]: DER for
+/// NIST ECDSA algorithms and fixed-width bytes for the other supported
+/// algorithms. The COSE layer checks its encoding and converts that result
+/// before it is emitted. The provider remains responsible for signing with
+/// the intended key; this boundary cannot authenticate a signature without
+/// the corresponding public key.
+pub trait CoseSigner {
+    /// Algorithm bound to the provider's key handle.
+    ${signature("algorithm")};
+
+    /// Exact COSE registration emitted for signatures from this provider.
+    ///
+    /// The default preserves the historical fully specified mappings. A
+    /// provider that represents a WebAuthn-compatible P-256 key can override
+    /// this method to return [\`CoseSignatureAlgorithm::Es256\`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [\`CoseSignerError::UnsupportedAlgorithm\`] when the provider's
+    /// crypto selector has no supported COSE signature registration.
+    ${signature("cose_algorithm")} {
+        CoseSignatureAlgorithm::from_crypto_algorithm(self.algorithm())
+            .map_err(|_| CoseSignerError::UnsupportedAlgorithm)
+    }
+
+    /// Sign an exact COSE \`Sig_structure\` without exporting private key bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns a fixed [\`CoseSignerError\`] when the key, provider, algorithm,
+    /// or backend cannot complete the operation.
+    ${signature("sign")};
+}
+
+`;
+}
+
 // Exercise the trait as a borrowed object. The provider controls the lifetime
 // of returned references, independently of temporary message and key slices.
 export function callbackChecks(schema) {
@@ -389,10 +438,12 @@ export function callbackChecks(schema) {
     const prefix = "// Rust port method: " + path + "#" + owner + ".";
     const methods = new Set(lines.filter(line => line.startsWith(prefix)).map(line => line.slice(prefix.length).split(" ")[0]));
     const checks = [];
+    const signatures = new Map();
     while (lines[i + 1]?.startsWith("//   ")) {
       const row = /^\/\/   ([a-z]\w*)\(([^()]*)\) -> ([\w&' :,<>[\]();]+)$/u.exec(lines[++i]);
       if (!row || !methods.delete(row[1])) throw new TypeError("unknown callback method");
       const [, method, parameters, result] = row;
+      signatures.set(method, "fn " + method + "(&self" + (parameters ? ", " + parameters : "") + ") -> " + result);
       const args = [];
       const types = ["&'a dyn " + owner];
       for (const input of parameters ? parameters.split(", ") : []) {
@@ -409,7 +460,8 @@ export function callbackChecks(schema) {
     }
     const file = "callback_" + owner.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase() + ".rs";
     if (!checks.length || methods.size || files.has(file)) throw new TypeError("incomplete callback checks");
-    files.set(file, header + checks.join("\n") + "\n");
+    const declaration = owner === "CoseSigner" ? signerTrait(signatures) : "";
+    files.set(file, header + declaration + checks.join("\n") + "\n");
   }
   if (ports.size) throw new TypeError("missing callback checks");
   return files;

@@ -17,17 +17,36 @@ const descriptor = JSON.parse(execFileSync("buf", [
 ], { cwd, maxBuffer: 4_194_304 }));
 
 test("both SDKs preserve absent detached payloads and binary certificate chains", () => {
-  const models = sign1Models(descriptor, version);
-  assert.equal(models.size, 2);
+  const models = sign1Models(descriptor, version, schema);
+  assert.equal(models.size, 3);
   for (const [path, source] of models) {
     assert.equal(readFileSync(new URL(path, cwd), "utf8"), source);
+    if (path.endsWith(".ts")) continue;
     assert.match(source, /payload: (?:Data|ByteArray)\?/u);
     assert.match(source, /x5chain: (?:\[Data\]|List<ByteArray>)/u);
   }
 });
 
-test("unexpected certificate, content and type layouts fail generation", () => {
+test("signer encodings, registrations and WASM operation routes are closed", () => {
+  for (const [from, to] of [
+    ["ES256 MESSAGE ECDSA_DER", "ES256 MESSAGE COSE_NATIVE"],
+    ["ML_DSA_87 MESSAGE", "ES256 MESSAGE"],
+    ["executeProtoJson => executeOperationJson", "executeProtoJson => executeOperation"],
+    ["createCose => CoseOperationRequest", "createCose => CoseOperationResult"],
+    ["sign1WithCrypto => sign1_prepare_external", "sign1WithCrypto => sign1_finish_external"],
+  ]) {
+    assert.throws(() => sign1Models(descriptor, version, schema.replace(from, to)), TypeError);
+  }
+});
+
+test("unexpected callback, certificate, content and type layouts fail generation", () => {
   for (const [record, key, patch] of [
+    ["CoseProviderCallRequest", "sign", {number: 999}],
+    ["CoseSigningInput", "message", {oneofIndex: undefined}],
+    ["CoseOperationResponseV2", "error", {oneofIndex: 99}],
+    ["CoseOperationResult", "sign1_finish_external", {number: 999}],
+    ["CoseSign1FinishExternalRequest", "prepared", {typeName: ".reallyme.cose.v1.CoseOpaqueBytes"}],
+    ["CoseSign1SignatureStructureResult", "signature_structure", {type: "TYPE_STRING"}],
     ["CoseX5Chain", "certificates_der", {label: "LABEL_OPTIONAL"}],
     ["CoseSign1VerifyResult", "payload", {type: "TYPE_STRING"}],
     ["CoseSign1Options", "tag", {proto3Optional: true}],
@@ -36,7 +55,7 @@ test("unexpected certificate, content and type layouts fail generation", () => {
     const changed = structuredClone(descriptor);
     const message = changed.file.flatMap(file => file.messageType ?? []).find(value => value.name === record);
     Object.assign(message.field.find(value => value.name === key), patch);
-    assert.throws(() => sign1Models(changed, version), TypeError);
+    assert.throws(() => sign1Models(changed, version, schema), TypeError);
   }
 });
 
@@ -104,6 +123,6 @@ test("inspected keys expose only the canonical registrations emitted by Rust", (
     const file = changed.file.find(item => item.name === "reallyme/cose/v1/cose.proto");
     const selector = file.options["[buffa.ext.file]"].adapters.selectors.find(item => item.name === "CoseSignatureAlgorithm");
     selector.variants.find(item => item.name === "Ed25519").source = source;
-    assert.throws(() => sign1Models(changed, version), /canonical key registration/u);
+    assert.throws(() => sign1Models(changed, version, schema), /canonical key registration/u);
   }
 });

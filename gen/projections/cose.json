@@ -15,7 +15,7 @@
     ],
     [
       "crates/proto/proto/reallyme/cose/v1/cose.proto",
-      "f4f1c8dffe848950a38a3478e8cebd75716e4526e51e7090671f2cc094577f74"
+      "d41b1a375ec58efeeb744d2786b9123527a7d1d98c93bf7ef9c44bea3f7d64b7"
     ],
     [
       "rust-toolchain.toml",
@@ -23,7 +23,7 @@
     ],
     [
       "scripts/generate_cose_contract.mjs",
-      "f2c3e724ff935a262968e656004be37cf75e967c73cd809dd02f1ea00bf69c0a"
+      "5e776d2e293ddd3b64bc66a041298b2fc54e76655a1422c3aeb670faeb8f0a22"
     ],
     [
       "scripts/generate_mobile_errors.mjs",
@@ -39,11 +39,11 @@
     ],
     [
       "scripts/generate_native_records.mjs",
-      "db3211d51c60c7320893998c51a916e846bf51023e74acb8b727bfe502bd1a02"
+      "aac1e1a1e2c1b0669b16213a5ca8b03259991be82b25b53783389c8ca1fb3ab3"
     ],
     [
       "scripts/generate_sdk_sign1.mjs",
-      "4da26629d5d40e0487d09f3b46d35a6e43e4b1968ba6ea2e9ed9ba855e95df4a"
+      "4e83774a011e12170f432c325304f653be822c1b423e30569669a3d1941f8b98"
     ],
     [
       "scripts/native_adapter_bindings.mjs",
@@ -93,7 +93,7 @@
     ],
     [
       "crates/cose/src/generated_contract/callback_cose_signer.rs",
-      "181a7144b666c2be8653762ede78d9347c4d1e316bb21a3be37cac1d503a1288"
+      "3a3cb62e115207a8320c47e90504aca4e71bbd1ccf737d281c9d5511048f7a40"
     ],
     [
       "crates/cose/src/generated_contract/callback_iso18013_verifier.rs",
@@ -441,7 +441,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/cose/Sign1Contract.kt",
-      "42577011ede80641dd90458b8e2267b58fade88ed042a3af14a014a812317a13"
+      "47d4c1b55405f43c387502f351d80c5282b5f4029bc6eeb23765ce62bec6f4c8"
     ],
     [
       "packages/swift/Sources/CoseErrorReason.swift",
@@ -449,7 +449,11 @@
     ],
     [
       "packages/swift/Sources/Sign1Contract.swift",
-      "27fe261c5fda26d7145f05a755efb36166b46f96015178f48978901a7c20ac66"
+      "3b0e96ab7ba1d3ec113130c68091aba8f82685605a86991f30c5690bbff85a6c"
+    ],
+    [
+      "packages/ts/src/wasm-contract.ts",
+      "ae8d88201ee3ef11ec5b1e85da9aba7562f57509a8b930bdd44ad2e9bbb9e215"
     ],
     [
       "packages/ts/src/wasm-loader.d.ts",

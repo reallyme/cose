@@ -61,3 +61,15 @@ public enum CoseKeySignatureAlgorithm: Int32, Sendable {
     case rs384 = 311
     case rs512 = 312
 }
+
+/// Sign the full message with P-256 and SHA-256 and return ASN.1 DER.
+public protocol CoseES256Signer: Sendable {
+    var publicKeyX963: Data { get }
+    func sign(message: Data) throws(CoseErrorReason) -> Data
+}
+
+/// Sign the full message with pure ML-DSA and an empty context and return the raw signature.
+public protocol CoseMLDSASigner: Sendable {
+    var publicKey: Data { get }
+    func sign(message: Data) throws(CoseErrorReason) -> Data
+}

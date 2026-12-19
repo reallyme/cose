@@ -2148,6 +2148,12 @@ enum CoseErrorReason {
 // Rust capability owner: key/owned.rs#CoseKey
 // Rust capability owner: operation_contract/providers.rs#BuiltinProviders
 // Rust capability owner: mac0/key.rs#CoseMacKey
+// Mobile signer: CoseES256Signer.publicKeyX963 => ES256 MESSAGE ECDSA_DER
+// Mobile signer: CoseMLDSASigner.publicKey => ML_DSA_44,ML_DSA_65,ML_DSA_87 MESSAGE COSE_NATIVE
+// WASM factory: createCose => CoseOperationRequest CoseOperationResponseV2
+// WASM bytes: executeProtobuf => executeOperation
+// WASM bytes: executeProtoJson => executeOperationJson
+// WASM signer: sign1WithCrypto => sign1_prepare_external sign1_finish_external
 // Rust callbacks: mac0/key.rs#CoseMacVerifier
 //   algorithm() -> CoseMacAlgorithm
 //   verify(message: &[u8], tag: &[u8]) -> Result<(), CoseMac0Error>

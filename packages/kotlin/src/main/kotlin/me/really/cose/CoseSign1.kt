@@ -8,28 +8,6 @@ import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeRustNativeProvider
 import me.really.crypto.ReallyMeSignatureAlgorithm
 
-public class CoseException(public val reason: CoseErrorReason) : java.security.GeneralSecurityException() {
-    public val reasonNumber: Int get() = reason.number
-}
-
-/** An enrolled P-256 key that signs the full message with SHA-256 and returns DER. */
-public interface CoseES256Signer {
-    public val publicKeyX963: ByteArray
-
-    /** The caller takes ownership of the returned signature and wipes it after use. */
-    @Throws(CoseException::class)
-    public fun sign(message: ByteArray): ByteArray
-}
-
-/** Sign the complete COSE Sig_structure using pure ML-DSA and an empty FIPS 204 context. */
-public interface CoseMLDSASigner {
-    public val publicKey: ByteArray
-
-    /** Returns a raw signature. The caller takes ownership and wipes it after use. */
-    @Throws(CoseException::class)
-    public fun sign(message: ByteArray): ByteArray
-}
-
 public object CoseSign1 {
     private const val MAX_ENVELOPE_BYTES = 65_536
     private val ES256 = CoseSign1Algorithm.ES256.selector

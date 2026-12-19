@@ -50,3 +50,25 @@ public enum class CoseKeySignatureAlgorithm(public val number: Int) {
     RS384(311),
     RS512(312),
 }
+
+public class CoseException(public val reason: CoseErrorReason) : java.security.GeneralSecurityException() {
+    public val reasonNumber: Int get() = reason.number
+}
+
+/** Sign the full message with P-256 and SHA-256 and return ASN.1 DER. */
+public interface CoseES256Signer {
+    public val publicKeyX963: ByteArray
+
+    /** The caller takes ownership of the returned signature and wipes it after use. */
+    @Throws(CoseException::class)
+    public fun sign(message: ByteArray): ByteArray
+}
+
+/** Sign the full message with pure ML-DSA and an empty context and return the raw signature. */
+public interface CoseMLDSASigner {
+    public val publicKey: ByteArray
+
+    /** The caller takes ownership of the returned signature and wipes it after use. */
+    @Throws(CoseException::class)
+    public fun sign(message: ByteArray): ByteArray
+}

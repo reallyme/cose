@@ -40,7 +40,11 @@ export function assertCompleteTypeContract({readText,loadTrackedFiles,fail}) {
   const seen=new Set();const seenMethods=new Set();
   for (const path of loadTrackedFiles()) {
     if (!path.startsWith("crates/cose/src/") || !path.endsWith(".rs") || /(?:tests|test_support)\.rs$/u.test(path) || path.includes("/generated_contract/")) continue;
-    const source=maskRustNonCode(readText(path));
+    let source=maskRustNonCode(readText(path));
+    if (path==="crates/cose/src/sign1/provider.rs") {
+      if (!readText(path).includes('include!("../generated_contract/callback_cose_signer.rs");')) fail("missing generated signer");
+      source+="\n"+maskRustNonCode(readText("crates/cose/src/generated_contract/callback_cose_signer.rs"));
+    }
     for (const projection of projections.filter((value)=>path===`crates/cose/src/${value.path}`)) {
       if (!new RegExp(`pub use crate::generated_contract::${projection.name};`,"u").test(source)) fail(`native projection ${projection.name} must reexport its generated declaration`);
       seen.add(`${projection.path}#${projection.name}`);
