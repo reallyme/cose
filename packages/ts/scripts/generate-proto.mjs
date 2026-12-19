@@ -8,10 +8,16 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const output = resolve(root, "packages/ts/src/generated");
+const packageRoot = resolve(root, "packages/ts");
+const output = join(packageRoot, "src/generated");
 const plugin = resolve(root, "packages/ts/node_modules/.bin/protoc-gen-es");
-const checking = process.argv.includes("--check");
-const stage = mkdtempSync(join(tmpdir(), "cose-typescript-proto-"));
+const args = process.argv.slice(2);
+const checking = args.length === 1 && args[0] === "--check";
+if (!checking && args.length !== 0) {
+  throw new TypeError("Expected only --check or no arguments");
+}
+const scratch = mkdtempSync(join(tmpdir(), "cose-typescript-proto-"));
+const stage = join(scratch, "src/generated");
 const files = (directory) =>
   readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -24,13 +30,11 @@ try {
     process.stderr.write("COSE protobuf generation requires Buf 1.76.0 and protoc-gen-es 2.17.0.\n");
     process.exitCode = 1;
   } else {
-    const template = {
-      version: "v2",
-      plugins: [{ local: plugin, out: stage, opt: ["target=ts", "import_extension=js"], include_imports: true }],
-    };
+    // Resolve the package's Buf template and pinned plugin together. Stage
+    // the entire output tree so a freshness check never rewrites sources.
     execFileSync("buf", [
-      "generate", "--path", "crates/proto/proto/reallyme", "--template", JSON.stringify(template),
-    ], { cwd: root, stdio: "inherit" });
+      "generate", "../..", "--path", "../../crates/proto/proto/reallyme", "--output", scratch,
+    ], { cwd: packageRoot, stdio: "inherit" });
     const actual = files(stage);
     for (const file of actual) {
       const path = join(stage, file);
@@ -49,5 +53,5 @@ try {
     }
   }
 } finally {
-  rmSync(stage, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true });
 }
