@@ -137,10 +137,19 @@ test("the JavaScript Crypto SDK signs ES256 and all three ML-DSA suites for the 
     const publicKey = new Uint8Array(ECDH.convertKey(compressed, "prime256v1", undefined, undefined, "uncompressed"));
     checkSigned(CoseSignatureAlgorithm.ES256, publicKey);
     const es256 = prepare(CoseSignatureAlgorithm.ES256);
-    for (const args of [[es256, publicKey, Uint8Array.of(1)], [null, publicKey, seed], [es256, [], seed]]) {
+    assert.throws(() => sign1WithCrypto(null, es256, publicKey, seed),
+      (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.COMMON_INVALID_PARAMETER);
+    for (const args of [
+      [es256, publicKey, Uint8Array.of(1)],
+      [null, publicKey, seed],
+      [es256, [], seed],
+      [es256, new Uint8Array(new SharedArrayBuffer(65)), seed],
+    ]) {
       assert.throws(() => sign1WithCrypto(cose, ...args),
         (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.COMMON_INVALID_PARAMETER);
     }
+    assert.throws(() => sign1WithCrypto(cose, es256, new Uint8Array(65), seed),
+      (error) => error instanceof CoseBoundaryError && error.reason === CoseErrorReason.KEY_INVALID_KEY_MATERIAL);
     const other = new Uint8Array(32).fill(2);
     try {
       assert.throws(() => sign1WithCrypto(cose, prepare(CoseSignatureAlgorithm.ES256), publicKey, other),

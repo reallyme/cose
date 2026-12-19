@@ -15,7 +15,14 @@ private const val MESSAGE_LIMIT = 204_800
 private const val CERTIFICATE_LIMIT = 8
 private const val MEDIA_TYPE_LIMIT = 256
 
-/** Holds an immutable signing snapshot until closed. Use with Kotlin's use block. */
+/**
+ * Holds an immutable signing snapshot until closed. Use with Kotlin's `use` block.
+ *
+ * The protobuf-backed profile APIs (`prepare`, `finish`, `verifyWithMetadata`) copy
+ * message fields through immutable protobuf `ByteString` instances on the JVM heap;
+ * use the direct `sign`/`verify` overloads when callers require mutable `ByteArray`
+ * wiping across the full call path.
+ */
 public class CosePreparedSign1 private constructor(
     private val prepared: ByteArray,
     private val publicKey: ByteArray,
