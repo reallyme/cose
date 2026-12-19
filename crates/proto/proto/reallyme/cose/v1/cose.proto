@@ -2148,6 +2148,127 @@ enum CoseErrorReason {
 // Rust capability owner: key/owned.rs#CoseKey
 // Rust capability owner: operation_contract/providers.rs#BuiltinProviders
 // Rust capability owner: mac0/key.rs#CoseMacKey
+// Native function types are checked with Rust function-pointer assignments.
+// Rust signatures: algorithm/signature.rs
+//   CoseSignatureAlgorithm::crypto_algorithm(self) -> Result<Algorithm, CoseError>
+//   CoseSignatureAlgorithm::is_iso(self) -> bool
+//   [cose-crypto] CoseSignatureAlgorithm::ecdsa_hash(self) -> Option<crate::iso18013::Iso18013EcdsaHash>
+// Rust signatures: containers/agreement_key.rs
+//   AgreementKey::from_slice(encoded: &[u8], policy: AgreementKeyPolicy<'_>, provider: &dyn AgreementKeyProvider) -> Result<Self, ContainerError>
+//   AgreementKey::original_cose_key(&self) -> &[u8]
+//   AgreementKey::public_material(&self) -> &[u8]
+//   AgreementKey::curve(&self) -> PeerCurve
+//   AgreementKey::point_encoding(&self) -> PeerPointEncoding
+// Rust signatures: containers/construct_agreement_key.rs
+//   AgreementKey::from_public_key(curve: PeerCurve, public_material: &[u8], encoding: PeerPointEncoding, policy: AgreementKeyPolicy<'_>, provider: &dyn AgreementKeyProvider) -> Result<Self, ContainerError>
+// Rust signatures: containers/inspect_key.rs
+//   inspect_peer_key(encoded: &[u8], usage: PeerKeyUsage, optional: OptionalKeyPolicy) -> Result<InspectedPeerKey, ContainerError>
+// Rust signatures: containers/peer_curve.rs
+//   PeerCurve::coordinate_bytes(self) -> Option<usize>
+//   PeerCurve::okp_bytes(self) -> Option<usize>
+// Rust signatures: containers/peer_key.rs
+//   InspectedPeerKey::validate(self, validator: &dyn PeerKeyValidator) -> Result<ValidatedPeerKey, ContainerError>
+//   ValidatedPeerKey::public_view(&self) -> &InspectedPeerKey
+// Rust signatures: containers/preflight.rs
+//   validate_preferred_cbor(encoded: &[u8]) -> Result<(), ContainerError>
+// Rust signatures: containers/provider.rs
+//   CryptoVerificationKey::new(suite: SignatureSuite, public_key: Zeroizing<Vec<u8>>, context_id: [u8; 32]) -> Result<Self, ContainerError>
+// Rust signatures: containers/sign.rs
+//   sign_container(request: ContainerSignRequest<'_>, signer: &dyn ContainerSigner) -> Result<SignedContainer, ContainerError>
+// Rust signatures: containers/signature.rs
+//   validate_cose_signature(curve: Iso18013SignatureCurve, signature: &[u8]) -> Result<(), ContainerError>
+//   signature_to_cose(curve: Iso18013SignatureCurve, encoding: SignatureEncoding, signature: &[u8]) -> Result<Zeroizing<Vec<u8>>, ContainerError>
+//   cose_signature_to_der(curve: Iso18013SignatureCurve, signature: &[u8]) -> Result<Zeroizing<Vec<u8>>, ContainerError>
+// Rust signatures: containers/suite.rs
+//   SignatureSuite::iso(algorithm: Legacy, curve: Curve) -> Result<Self, ContainerError>
+//   SignatureSuite::modern(algorithm: CoseSignatureAlgorithm) -> Result<Self, ContainerError>
+//   SignatureSuite::registration(self) -> CoseSignatureAlgorithm
+//   SignatureSuite::curve(self) -> Curve
+//   SignatureSuite::new(algorithm: Iso18013SignatureAlgorithm, curve: Iso18013SignatureCurve) -> Result<Self, CoseError>
+//   SignatureSuite::algorithm(self) -> Iso18013SignatureAlgorithm
+//   SignatureSuite::has_builtin_provider(self) -> bool
+// Rust signatures: containers/verify.rs
+//   verify_container(request: ContainerVerifyRequest<'_>, source: VerificationSource<'_>) -> Result<VerifiedContainer, ContainerError>
+// Rust signatures: encrypt/create.rs
+//   cose_encrypt_ml_kem_direct(request: &CoseMlKemEncryptRequest<'_>) -> Result<Zeroizing<Vec<u8>>, CoseError>
+//   cose_encrypt_ml_kem_direct_with_external_aad(request: &CoseMlKemEncryptRequest<'_>, external_aad: &[u8]) -> Result<Zeroizing<Vec<u8>>, CoseError>
+//   cose_encrypt_ml_kem_key_wrap(request: &CoseMlKemEncryptRequest<'_>) -> Result<Zeroizing<Vec<u8>>, CoseError>
+//   cose_encrypt_ml_kem_key_wrap_with_external_aad(request: &CoseMlKemEncryptRequest<'_>, external_aad: &[u8]) -> Result<Zeroizing<Vec<u8>>, CoseError>
+// Rust signatures: encrypt/decrypt.rs
+//   cose_decrypt_ml_kem(request: &CoseMlKemDecryptRequest<'_>) -> Result<DecryptedCoseEncrypt, CoseError>
+//   cose_decrypt_ml_kem_with_external_aad(request: &CoseMlKemDecryptRequest<'_>, external_aad: &[u8]) -> Result<DecryptedCoseEncrypt, CoseError>
+// Rust signatures: iso18013/curve.rs
+//   Iso18013SignatureCurve::signature_length(self) -> Result<usize, CoseError>
+// Rust signatures: iso18013/provider.rs
+//   Iso18013CryptoVerifier::new(suite: Iso18013SignatureSuite, public_key: Zeroizing<Vec<u8>>) -> Result<Self, CoseError>
+//   Iso18013CryptoVerifier::from_cose_key(suite: Iso18013SignatureSuite, encoded: &[u8]) -> Result<Self, CoseError>
+// Rust signatures: iso18013/verify.rs
+//   cose_verify_iso18013_sign1(request: Iso18013Sign1Request<'_>, verifier: &dyn Iso18013Verifier) -> Result<VerifiedIso18013Sign1, CoseError>
+// Rust signatures: key/derive_kid.rs
+//   derive_kid_from_cose_key_public(key: &CoseKey) -> Result<Zeroizing<Vec<u8>>, CoseError>
+// Rust signatures: key/facade.rs
+//   cose_key_to_vec(key: &CoseKey) -> Result<Zeroizing<Vec<u8>>, CoseError>
+//   cose_key_to_public_vec(key: &CoseKey) -> Result<Zeroizing<Vec<u8>>, CoseError>
+//   cose_key_from_public_bytes(algorithm: Algorithm, public_key: &[u8]) -> Result<CoseKey, CoseError>
+//   cose_key_from_public_bytes_with_encoding(algorithm: Algorithm, public_key: &[u8], encoding: CoseEc2PointEncoding) -> Result<CoseKey, CoseError>
+//   cose_key_from_signature_public_bytes(algorithm: CoseSignatureAlgorithm, public_key: &[u8]) -> Result<CoseKey, CoseError>
+//   cose_key_from_signature_public_bytes_with_encoding(algorithm: CoseSignatureAlgorithm, public_key: &[u8], encoding: CoseEc2PointEncoding) -> Result<CoseKey, CoseError>
+//   cose_key_to_public_bytes(key: &CoseKey) -> Result<Vec<u8>, CoseError>
+//   cose_key_from_private_bytes(algorithm: Algorithm, private_key: &[u8], public_key: Option<&[u8]>) -> Result<CoseKey, CoseError>
+//   cose_key_from_signature_private_bytes(algorithm: CoseSignatureAlgorithm, private_key: &[u8], public_key: Option<&[u8]>) -> Result<CoseKey, CoseError>
+//   cose_key_to_private_bytes(key: &CoseKey) -> Result<Zeroizing<Vec<u8>>, CoseError>
+// Rust signatures: key/parse.rs
+//   cose_key_from_slice(bytes: &[u8]) -> Result<CoseKey, CoseError>
+// Rust signatures: key/profile.rs
+//   cose_key_signature_algorithm(key: &CoseKey) -> Result<Option<CoseSignatureAlgorithm>, CoseError>
+// Rust signatures: mac0/algorithm.rs
+//   CoseMacAlgorithm::cose_id(self) -> i64
+//   CoseMacAlgorithm::tag_length(self) -> usize
+//   CoseMacAlgorithm::key_length(self) -> usize
+// Rust signatures: mac0/key.rs
+//   CoseMacKey::new(algorithm: CoseMacAlgorithm, bytes: Zeroizing<Vec<u8>>) -> Result<Self, CoseMac0Error>
+//   CoseMacKey::algorithm(&self) -> CoseMacAlgorithm
+// Rust signatures: mac0/verify.rs
+//   cose_verify_mac0_detached(request: CoseMac0VerifyRequest<'_>, key: &CoseMacKey) -> Result<VerifiedDetachedCoseMac0, CoseMac0Error>
+// Rust signatures: multikey/convert.rs
+//   cose_key_to_multikey(key: &CoseKey) -> Result<Zeroizing<String>, CoseError>
+//   multikey_to_cose_key(multikey: &str) -> Result<CoseKey, CoseError>
+// Rust signatures: policy/validate.rs
+//   CosePolicy::new() -> Self
+//   CosePolicy::contract(&self) -> &ContractPolicy
+//   CosePolicy::from_contract(mut contract: ContractPolicy) -> Result<Self, crate::CoseError>
+//   CosePolicy::require_kid(&self) -> bool
+//   CosePolicy::max_cose_sign1_bytes(&self) -> usize
+//   CosePolicy::max_detached_payload_bytes(&self) -> usize
+//   CosePolicy::require_tagged_sign1(&self) -> bool
+//   CosePolicy::allow_unprotected_x5chain(&self) -> bool
+//   [cose-crypto] CosePolicy::expected_type(&self) -> Option<&CoseType>
+//   CosePolicy::with_require_kid(mut self, value: bool) -> Self
+//   CosePolicy::allow_algorithm(mut self, primitive: Algorithm) -> Result<Self, CoseError>
+//   CosePolicy::allow_cose_algorithm(mut self, value: CoseSignatureAlgorithm) -> Result<Self, CoseError>
+//   CosePolicy::allow_any_algorithm(mut self) -> Self
+//   CosePolicy::with_max_cose_sign1_bytes(mut self, value: usize) -> Self
+//   CosePolicy::with_max_detached_payload_bytes(mut self, value: usize) -> Self
+//   CosePolicy::with_require_tagged_sign1(mut self, value: bool) -> Self
+//   CosePolicy::with_allow_unprotected_x5chain(mut self, value: bool) -> Self
+//   [cose-crypto] CosePolicy::with_expected_type(mut self, value: CoseType) -> Self
+// Rust signatures: sign1/build_sign1_signature_structure.rs
+//   build_sign1_signature_structure(protected: &[u8], external_aad: &[u8], payload: &[u8], max_output_bytes: usize) -> Result<Zeroizing<Vec<u8>>, CoseError>
+// Rust signatures: sign1/encode_options.rs
+//   CoseSign1EncodeOptions::new() -> Self
+//   CoseSign1EncodeOptions::tagged() -> Self
+//   CoseSign1EncodeOptions::contract(&self) -> &crate::api::contract::CoseSign1Options
+//   CoseSign1EncodeOptions::tag(&self) -> bool
+//   CoseSign1EncodeOptions::max_cose_sign1_bytes(&self) -> usize
+//   CoseSign1EncodeOptions::x5chain_der(&self) -> &[reallyme_cose_proto::SecretBytes]
+//   CoseSign1EncodeOptions::x5chain_header_placement(&self) -> X5ChainHeaderPlacement
+//   CoseSign1EncodeOptions::protected_type(&self) -> Option<&CoseType>
+//   CoseSign1EncodeOptions::with_tag(mut self, value: bool) -> Self
+//   CoseSign1EncodeOptions::with_max_cose_sign1_bytes(mut self, value: usize) -> Self
+//   CoseSign1EncodeOptions::with_x5chain_der(self, value: Vec<Vec<u8>>) -> Self
+//   CoseSign1EncodeOptions::with_x5chain_header_placement(mut self, value: X5ChainHeaderPlacement) -> Self
+//   CoseSign1EncodeOptions::with_protected_type(mut self, value: CoseType) -> Self
+
 // Rust alias: containers/error.rs#ContainerError => native.CoseError
 // Rust alias: containers/error.rs#ContainerErrorReason => proto.CoseErrorReason
 // Rust alias: containers/peer_curve.rs#PeerCurve => native.CoseCurve

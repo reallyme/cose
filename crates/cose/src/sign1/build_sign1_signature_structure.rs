@@ -37,3 +37,5 @@ pub fn build_sign1_signature_structure(
         max_output_bytes,
     )
 }
+
+include!("../generated_contract/check_sign1_build_sign1_signature_structure.rs");

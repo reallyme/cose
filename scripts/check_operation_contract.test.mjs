@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { assertCompleteOperationContract } from "./check_operation_contract.mjs";
-import { sign1CreateAdapters } from "./generate_native_records.mjs";
+import { sign1CreateAdapters, signatureChecks } from "./generate_native_records.mjs";
 import { schemaScalarClassifications } from "./schema_contract.mjs";
 import { rustFunctionBody } from "./release-readiness/operation-contract-routing.mjs";
 
@@ -73,5 +73,15 @@ test("Sign1 generation rejects mode drift, lost presence, wrong result and extra
     ["optional bytes kid = 4;", "bytes kid = 4;"],
   ]) {
     assert.throws(() => sign1CreateAdapters(schema.replaceAll(from, to)), /Sign1 creation/u);
+  }
+});
+
+test("Rust signatures require a declared method or operation and a unique destination", () => {
+  const schema = source.get("crates/proto/proto/reallyme/cose/v1/cose.proto");
+  const proof = signatureChecks(schema).get("check_algorithm_signature.rs");
+  assert.match(proof, /const _: fn\(CoseSignatureAlgorithm\) -> bool = CoseSignatureAlgorithm::is_iso;/u);
+  for (const replacement of ["Other::is_iso(self) -> bool", "CoseSignatureAlgorithm::undeclared(self) -> bool",
+    "CoseSignatureAlgorithm::is_iso(self) -> bool; pub fn extra() {}", "CoseSignatureAlgorithm::is_iso(self) -> bool\n//   CoseSignatureAlgorithm::is_iso(self) -> bool"]) {
+    assert.throws(() => signatureChecks(schema.replace("CoseSignatureAlgorithm::is_iso(self) -> bool", replacement)), TypeError);
   }
 });

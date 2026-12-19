@@ -16,3 +16,5 @@ impl PeerCurve {
         self.okp_public_length()
     }
 }
+
+include!("../generated_contract/check_containers_peer_curve.rs");

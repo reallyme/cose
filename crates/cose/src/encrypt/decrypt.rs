@@ -374,3 +374,5 @@ pub(crate) fn decrypt_content(
         .map(Zeroizing::new)
         .map_err(decrypt_error_from_crypto_error)
 }
+
+include!("../generated_contract/check_encrypt_decrypt.rs");

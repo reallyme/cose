@@ -91,3 +91,5 @@ pub(crate) fn verify_iso18013_operation(
         payload: decoded.payload,
     })
 }
+
+include!("../generated_contract/check_iso18013_verify.rs");

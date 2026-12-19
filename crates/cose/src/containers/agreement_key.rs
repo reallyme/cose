@@ -158,3 +158,5 @@ pub(crate) fn parse_agreement_key(
         normalized,
     })
 }
+
+include!("../generated_contract/check_containers_agreement_key.rs");

@@ -180,3 +180,5 @@ pub fn cose_key_to_private_bytes(key: &CoseKey) -> Result<Zeroizing<Vec<u8>>, Co
         .map(CoseKeyBytesOutput::into_zeroizing)
         .map_err(CoseFailure::into_native_error)
 }
+
+include!("../generated_contract/check_key_facade.rs");

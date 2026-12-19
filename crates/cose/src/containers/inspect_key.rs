@@ -194,3 +194,5 @@ fn check_operations(value: Item<'_>, usage: PeerKeyUsage) -> Result<(), Containe
     }
     Ok(())
 }
+
+include!("../generated_contract/check_containers_inspect_key.rs");

@@ -131,3 +131,5 @@ impl Iso18013Verifier for Iso18013CryptoVerifier {
 }
 
 impl ZeroizeOnDrop for Iso18013CryptoVerifier {}
+
+include!("../generated_contract/check_iso18013_provider.rs");

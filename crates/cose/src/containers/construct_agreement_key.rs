@@ -128,3 +128,5 @@ fn byte(output: &mut Vec<u8>, value: u8) -> Result<(), ContainerError> {
     output.push(value);
     Ok(())
 }
+
+include!("../generated_contract/check_containers_construct_agreement_key.rs");

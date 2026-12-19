@@ -122,3 +122,5 @@ impl CoseSignatureAlgorithm {
         }
     }
 }
+
+include!("../generated_contract/check_algorithm_signature.rs");

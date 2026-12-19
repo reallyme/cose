@@ -56,3 +56,5 @@ impl Iso18013SignatureCurve {
         width.checked_mul(2).ok_or(CoseError::ResourceLimitExceeded)
     }
 }
+
+include!("../generated_contract/check_iso18013_curve.rs");

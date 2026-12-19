@@ -121,3 +121,5 @@ impl CoseMacVerifier for CoseMacKey {
         self.verify(message, tag)
     }
 }
+
+include!("../generated_contract/check_mac0_key.rs");

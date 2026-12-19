@@ -150,3 +150,5 @@ impl CoseSign1EncodeOptions {
         self
     }
 }
+
+include!("../generated_contract/check_sign1_encode_options.rs");

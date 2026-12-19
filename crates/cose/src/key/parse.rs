@@ -180,3 +180,5 @@ fn parse_nonempty_bytes(value: &mut Value) -> Result<Vec<u8>, CoseError> {
 fn take_cbor_value(value: &mut Value) -> Value {
     core::mem::replace(value, Value::Null)
 }
+
+include!("../generated_contract/check_key_parse.rs");

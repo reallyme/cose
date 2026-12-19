@@ -90,3 +90,5 @@ fn authorize_tag(
     }
     Ok(())
 }
+
+include!("../generated_contract/check_mac0_verify.rs");

@@ -126,3 +126,5 @@ fn signature_error(error: crate::CoseError) -> ContainerError {
         Reason::SignatureEncoding.into()
     }
 }
+
+include!("../generated_contract/check_containers_signature.rs");

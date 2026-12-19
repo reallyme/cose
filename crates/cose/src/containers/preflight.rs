@@ -76,3 +76,5 @@ fn validate_profile_arguments(
 #[cfg(test)]
 #[path = "iso2021_payload_tests.rs"]
 mod iso2021_payload_tests;
+
+include!("../generated_contract/check_containers_preflight.rs");

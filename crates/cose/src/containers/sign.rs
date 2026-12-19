@@ -178,3 +178,5 @@ fn hash_structure(
         }
     }
 }
+
+include!("../generated_contract/check_containers_sign.rs");

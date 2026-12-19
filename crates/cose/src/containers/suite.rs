@@ -160,3 +160,5 @@ impl SignatureSuite {
         }
     }
 }
+
+include!("../generated_contract/check_containers_suite.rs");

@@ -101,3 +101,5 @@ pub trait CertificateValidator {
 
 /// Explicit key source, preventing an included certificate from replacing a key.
 pub use crate::generated_contract::VerificationSource;
+
+include!("../generated_contract/check_containers_provider.rs");

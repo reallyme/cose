@@ -63,6 +63,10 @@ export function nativeContractFiles(root, schema) {
     if (files.has(name)) throw new TypeError("duplicate transport output");
     files.set(name, source);
   }
+  for (const [file, code] of signatureChecks(schema)) {
+    if (files.has(file)) throw new TypeError("conflicting Rust signature destination");
+    files.set(file, code);
+  }
   files.set("alias_checks.rs", aliasChecks(schema));
   files.set("sign1_create.rs", sign1CreateAdapters(schema));
   files.set("error_aliases.rs",generateErrorAliases(schema).native);
@@ -311,4 +315,60 @@ export function aliasChecks(schema) {
     checks.push(gate + "const _: fn(" + path + ") -> " + target + " = core::convert::identity;");
   }
   return header + checks.join("\n") + "\n";
+}
+
+// Emit checks in the declaring module so private imports resolve exactly as
+// they do for the adapter. No wrapper takes ownership of a secret argument.
+export function signatureChecks(schema) {
+  const outputs = new Map();
+  const bindings = new Set();
+  for (const [, path, owner, names] of schema.matchAll(/^\/\/ Rust value methods: ([\w/]+\.rs)#(\w+) => \w+: ([\w, ]+)$/gmu)) {
+    for (const name of names.split(", ")) bindings.add(path + "#" + owner + "::" + name);
+  }
+  const requests = schemaMessageBodies(schema).get("CoseOperationRequest") ?? "";
+  const operations = new Set([...requests.matchAll(/^    \/\/ Rust adapter: ([\w/]+\.rs#\w+)$/gmu)].map(match => match[1]));
+  const lines = schema.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].startsWith("// Rust signatures:")) continue;
+    const path = /^\/\/ Rust signatures: ([a-z0-9_]+\/[a-z0-9_]+\.rs)$/u.exec(lines[i])?.[1];
+    if (!path) throw new TypeError("invalid Rust signature path");
+    const file = "check_" + path.replace("/", "_");
+    const checks = [];
+    const aliases = new Map();
+    const seen = new Set();
+    while (lines[i + 1]?.startsWith("//   ")) {
+      const match = /^\/\/   (?:\[(cose-crypto|wire)\] )?(?:([A-Z]\w*)::)?([a-z]\w*)\(([^()]*)\) -> (.+)$/u.exec(lines[++i]);
+      if (!match) throw new TypeError("invalid Rust signature");
+      const [, feature, owner, name, parameters, result] = match;
+      const target = (owner ?? "self") + "::" + name;
+      if (seen.has(target) || (!bindings.has(path + "#" + target) && !operations.has(path + "#" + name))) {
+        throw new TypeError("duplicate or unbound Rust signature: " + target);
+      }
+      seen.add(target);
+      const inputs = parameters ? parameters.split(", ").map((parameter, index) => {
+        if (owner && !index && ["self", "mut self", "&self"].includes(parameter)) {
+          return (parameter === "&self" ? "&" : "") + owner;
+        }
+        const type = /^(?:mut )?[a-z]\w*: (.+)$/u.exec(parameter)?.[1];
+        if (!type) throw new TypeError("invalid Rust parameter");
+        return type;
+      }) : [];
+      const output = owner ? result.replace(/\bSelf\b/gu, owner) : result;
+      for (const type of [...inputs, output]) {
+        if (!/^[\w&' :,<>[\]()]+$/u.test(type.replaceAll("[u8; 32]", "[u8]"))) throw new TypeError("invalid Rust adapter type");
+      }
+      const gate = feature ? '#[cfg(feature = "' + feature + '")]\n' : "";
+      const signature = "fn(" + inputs.join(", ") + ") -> " + output;
+      // Reuse complex function types across adapters with the same contract.
+      if (!feature && inputs.length >= 2 && output.startsWith("Result<") && !aliases.has(signature)) {
+        const alias = "Check" + (owner ?? "") + title(name);
+        aliases.set(signature, alias);
+        checks.push("type " + alias + " = " + signature + ";");
+      }
+      checks.push(gate + "const _: " + (aliases.get(signature) ?? signature) + " = " + target + ";");
+    }
+    if (!checks.length || outputs.has(file)) throw new TypeError("empty or duplicate Rust signature group");
+    outputs.set(file, header + checks.join("\n") + "\n");
+  }
+  return outputs;
 }

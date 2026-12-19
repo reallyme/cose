@@ -339,3 +339,5 @@ pub(crate) fn encrypt_content(
     }
     Ok(ciphertext)
 }
+
+include!("../generated_contract/check_encrypt_create.rs");

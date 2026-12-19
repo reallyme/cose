@@ -232,3 +232,5 @@ pub(super) fn check_placement(
         end_entity_integrity: integrity,
     })
 }
+
+include!("../generated_contract/check_containers_verify.rs");

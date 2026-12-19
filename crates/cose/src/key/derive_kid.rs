@@ -122,3 +122,5 @@ pub(crate) fn derive_kid_from_ml_kem_public_key(
     canonical.zeroize();
     Ok(kid)
 }
+
+include!("../generated_contract/check_key_derive_kid.rs");

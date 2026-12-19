@@ -136,3 +136,5 @@ fn algorithm_for_codec_name(codec_name: &str) -> Result<Algorithm, CoseError> {
     };
     Ok(algorithm)
 }
+
+include!("../generated_contract/check_multikey_convert.rs");

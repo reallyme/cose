@@ -336,3 +336,5 @@ fn get_param_i64(key: &coset::CoseKey, label: i64) -> Option<i64> {
         .and_then(Value::as_integer)
         .and_then(|value| value.try_into().ok())
 }
+
+include!("../generated_contract/check_key_profile.rs");

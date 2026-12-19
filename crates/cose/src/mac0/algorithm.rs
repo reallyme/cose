@@ -55,3 +55,5 @@ impl CoseMacAlgorithm {
         }
     }
 }
+
+include!("../generated_contract/check_mac0_algorithm.rs");

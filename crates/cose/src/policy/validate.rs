@@ -304,3 +304,5 @@ fn exact_signature_registrations(
         .iter()
         .filter_map(|value| CoseSignatureAlgorithm::try_from(*value).ok())
 }
+
+include!("../generated_contract/check_policy_validate.rs");

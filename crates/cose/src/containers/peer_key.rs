@@ -85,3 +85,5 @@ impl PeerKeyValidator for CryptoPeerKeyValidator {
         crate::key::validate_public_key(algorithm, public_material)
     }
 }
+
+include!("../generated_contract/check_containers_peer_key.rs");
