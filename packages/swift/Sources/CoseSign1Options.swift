@@ -36,10 +36,11 @@ public final class CosePreparedSign1: Sendable {
         var encodedRequest = try encodeMessage(request)
         defer { encodedRequest.resetBytes(in: encodedRequest.startIndex..<encodedRequest.endIndex) }
         // Store uniquely owned byte arrays so copy-on-write never defeats wiping.
-        self.state = OSAllocatedUnfairLock(initialState: State(
-            prepared: Array(encodedRequest),
-            publicKey: Array(publicKey),
-            message: Array(value.signatureStructure)))
+        self.state = OSAllocatedUnfairLock(
+            initialState: State(
+                prepared: Array(encodedRequest),
+                publicKey: Array(publicKey),
+                message: Array(value.signatureStructure)))
     }
 
     /// Explicitly wipe retained preparation buffers and invalidate this snapshot.
@@ -99,9 +100,11 @@ public final class CosePreparedSign1: Sendable {
         defer {
             wipePrepareRequest(&operation.sign1FinishExternal.prepared)
             operation.sign1FinishExternal.publicKey.resetBytes(
-                in: operation.sign1FinishExternal.publicKey.startIndex..<operation.sign1FinishExternal.publicKey.endIndex)
+                in: operation.sign1FinishExternal.publicKey
+                    .startIndex..<operation.sign1FinishExternal.publicKey.endIndex)
             operation.sign1FinishExternal.signature.resetBytes(
-                in: operation.sign1FinishExternal.signature.startIndex..<operation.sign1FinishExternal.signature.endIndex)
+                in: operation.sign1FinishExternal.signature
+                    .startIndex..<operation.sign1FinishExternal.signature.endIndex)
         }
         var result = try externalSign1(operation)
         defer { wipeOperationResult(&result) }
@@ -169,11 +172,16 @@ extension CoseSign1 {
         let suite = try registration(algorithm)
         var profile = MobileCoseSign1VerifyProfileRequest()
         defer {
-            profile.request.coseSign1.resetBytes(in: profile.request.coseSign1.startIndex..<profile.request.coseSign1.endIndex)
-            profile.request.externalAad.resetBytes(in: profile.request.externalAad.startIndex..<profile.request.externalAad.endIndex)
-            profile.request.publicKey.resetBytes(in: profile.request.publicKey.startIndex..<profile.request.publicKey.endIndex)
-            profile.request.expectedKid.resetBytes(in: profile.request.expectedKid.startIndex..<profile.request.expectedKid.endIndex)
-            profile.detachedPayload.resetBytes(in: profile.detachedPayload.startIndex..<profile.detachedPayload.endIndex)
+            profile.request.coseSign1.resetBytes(
+                in: profile.request.coseSign1.startIndex..<profile.request.coseSign1.endIndex)
+            profile.request.externalAad.resetBytes(
+                in: profile.request.externalAad.startIndex..<profile.request.externalAad.endIndex)
+            profile.request.publicKey.resetBytes(
+                in: profile.request.publicKey.startIndex..<profile.request.publicKey.endIndex)
+            profile.request.expectedKid.resetBytes(
+                in: profile.request.expectedKid.startIndex..<profile.request.expectedKid.endIndex)
+            profile.detachedPayload.resetBytes(
+                in: profile.detachedPayload.startIndex..<profile.detachedPayload.endIndex)
         }
         profile.request.coseSign1 = encoded
         profile.request.externalAad = externalAAD
@@ -191,15 +199,20 @@ extension CoseSign1 {
         operation.sign1VerifyExternal = profile
         defer {
             operation.sign1VerifyExternal.request.coseSign1.resetBytes(
-                in: operation.sign1VerifyExternal.request.coseSign1.startIndex..<operation.sign1VerifyExternal.request.coseSign1.endIndex)
+                in: operation.sign1VerifyExternal.request.coseSign1
+                    .startIndex..<operation.sign1VerifyExternal.request.coseSign1.endIndex)
             operation.sign1VerifyExternal.request.externalAad.resetBytes(
-                in: operation.sign1VerifyExternal.request.externalAad.startIndex..<operation.sign1VerifyExternal.request.externalAad.endIndex)
+                in: operation.sign1VerifyExternal.request.externalAad
+                    .startIndex..<operation.sign1VerifyExternal.request.externalAad.endIndex)
             operation.sign1VerifyExternal.request.publicKey.resetBytes(
-                in: operation.sign1VerifyExternal.request.publicKey.startIndex..<operation.sign1VerifyExternal.request.publicKey.endIndex)
+                in: operation.sign1VerifyExternal.request.publicKey
+                    .startIndex..<operation.sign1VerifyExternal.request.publicKey.endIndex)
             operation.sign1VerifyExternal.request.expectedKid.resetBytes(
-                in: operation.sign1VerifyExternal.request.expectedKid.startIndex..<operation.sign1VerifyExternal.request.expectedKid.endIndex)
+                in: operation.sign1VerifyExternal.request.expectedKid
+                    .startIndex..<operation.sign1VerifyExternal.request.expectedKid.endIndex)
             operation.sign1VerifyExternal.detachedPayload.resetBytes(
-                in: operation.sign1VerifyExternal.detachedPayload.startIndex..<operation.sign1VerifyExternal.detachedPayload.endIndex)
+                in: operation.sign1VerifyExternal.detachedPayload
+                    .startIndex..<operation.sign1VerifyExternal.detachedPayload.endIndex)
         }
         var result = try externalSign1(operation, requireUntagged, requireLowS)
         defer { wipeOperationResult(&result) }

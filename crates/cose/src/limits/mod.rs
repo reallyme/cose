@@ -7,6 +7,8 @@
 mod normalize_limits;
 mod profile;
 mod validate;
+mod validate_key_input;
+pub(crate) use validate_key_input::validate_key_input;
 #[cfg(feature = "cose-crypto")]
 mod validate_media_type;
 #[cfg(feature = "cose-crypto")]

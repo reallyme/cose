@@ -170,7 +170,7 @@ fn check_certificate(
             return Err(Reason::CertificateMismatch.into());
         }
     }
-    let digest = Zeroizing::new(hash::sha2_256(der).into_bytes());
+    let digest = hash::sha2_256(der).into_bytes();
     if headers
         .sha256_thumbprint()
         .is_some_and(|expected| !constant_time::equal(expected, digest.as_ref()))

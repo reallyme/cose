@@ -53,7 +53,11 @@ struct ExpectedFailure {
 
 #[test]
 fn native_protobuf_and_proto_json_success_outputs_are_identical() {
-    for (fixture_index, encoded) in success_fixtures().into_iter().enumerate() {
+    for (fixture_index, encoded) in success_fixtures()
+        .into_iter()
+        .chain(super::rfc9964_tests::published_keys())
+        .enumerate()
+    {
         let native = cose_key_from_slice(&encoded);
         assert!(
             native.is_ok(),
@@ -170,6 +174,20 @@ fn success_fixtures() -> Vec<Zeroizing<Vec<u8>>> {
 
 fn failure_fixtures() -> Vec<(Zeroizing<Vec<u8>>, ExpectedFailure)> {
     let mut cases = vec![
+        (
+            Zeroizing::new(hex::decode("a5024101010703382f20402040").unwrap()),
+            primitive(
+                ExpectedNative::DuplicateMapLabel,
+                CoseErrorReason::CommonDuplicateMapLabel,
+            ),
+        ),
+        (
+            Zeroizing::new(hex::decode("a4024101010703382f2040").unwrap()),
+            primitive(
+                ExpectedNative::InvalidKeyMaterial,
+                CoseErrorReason::KeyInvalidKeyMaterial,
+            ),
+        ),
         (
             Zeroizing::new(vec![0xff]),
             primitive(ExpectedNative::Cbor, CoseErrorReason::CommonCbor),

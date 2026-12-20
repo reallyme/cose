@@ -10,8 +10,8 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
-const expectedReleaseReadinessVersion = "0.9.18";
-const expectedReleaseReadinessRevision = "edded9c6625f9fca72dd523fa900989e261f8a5d";
+const expectedReleaseReadinessVersion = "0.9.24";
+const expectedReleaseReadinessRevision = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== expectedReleaseReadinessVersion || !releaseReadinessCoreUrl) {
   console.error(`Run the COSE checker through the pinned Release Readiness ${expectedReleaseReadinessVersion} runner.`);
@@ -166,7 +166,7 @@ assertContains(".github/dependabot.yml", 'package-ecosystem: "github-actions"');
 
 const expectedPackageName = "reallyme-cose";
 const expectedProtoPackageName = "reallyme-cose-proto";
-const expectedVersion = "0.5.5";
+const expectedVersion = "0.6.0";
 const historicalPlatformScopeVersion = "0.5.2";
 const expectedDevelopmentRustToolchain = "1.100.1";
 const expectedBufLinuxX86_64Sha256 =
@@ -303,12 +303,12 @@ assertContains("crates/cose/src/wire.rs", "fn decode_json(bytes: &[u8]) -> CoseW
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
-  'reallyme-codec = { version = "^0.4.9", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
+  'reallyme-codec = { version = "^0.5.1", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
 assertContains("crates/cose/src/lib.rs", 'reallyme-cose `wire` requires a runtime lane');
-assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.4", features = ["json", "zeroize"] }');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.5", features = ["json", "zeroize"] }');
 assertContains("Cargo.toml", 'rust-version = "1.100"');
 assertContains("rust-toolchain.toml", `channel = "${expectedDevelopmentRustToolchain}"`);
 assertContains(
@@ -867,7 +867,8 @@ assertNotContains("crates/cose/src/wire.rs", "pub type CoseWireBytes = Zeroizing
 assertNotContains("crates/cose/src/wire.rs", "pub fn encode_protobuf<M: Message>");
 assertContains("crates/cose/src/wire.rs", "Zeroizing::new(message.encode_to_vec())");
 assertContains("crates/cose/src/wire.rs", "COSE_PROTO_PACKAGE");
-assertContains("crates/cose/src/operation_contract/input.rs", "if limit > MAX_COSE_PROTO_MESSAGE_BYTES");
+assertContains("crates/cose/src/operation_contract/input.rs", "let maximum = u64::try_from(MAX_COSE_PROTO_MESSAGE_BYTES)");
+assertContains("crates/cose/src/operation_contract/input.rs", "if value > maximum");
 assertNotContains(
   "crates/proto/src/generated/buffa/reallyme.cose.v1.cose.rs",
   "CoseSign1Error",
@@ -956,7 +957,7 @@ for (const [name, command] of [
     }
   }
 }
-for (const workflow of loadTrackedFiles().filter((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/u.test(file))) {
+for (const workflow of [...loadTrackedFiles()].filter((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/u.test(file))) {
   const lines = readText(workflow).split(/\r?\n/u);
   for (const step of extractWorkflowSteps(workflow)) {
     if (step.uses === null || !step.uses.startsWith("actions/checkout@")) {
@@ -1107,13 +1108,13 @@ assertCargoMetadataPolicy({
       dependencies: [
         {
           name: "reallyme-codec",
-          requirement: "^0.4.9",
+          requirement: "^0.5.1",
           source: "registry",
           defaultFeatures: false,
         },
         {
           name: "reallyme-crypto",
-          requirement: "^0.5.7",
+          requirement: "^0.6.0",
           source: "registry",
           defaultFeatures: false,
         },

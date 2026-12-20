@@ -4,7 +4,7 @@
 use core::cell::Cell;
 
 use coset::{iana, CoseSign1, ProtectedHeader, RegisteredLabelWithPrivate};
-use reallyme_crypto::dispatch::AlgorithmError;
+use reallyme_crypto::core::CryptoError;
 use zeroize::Zeroizing;
 
 use super::super::{verify_cose_sign1, verify_detached_cose_sign1};
@@ -178,7 +178,7 @@ fn observe_backend(
     key: &[u8],
     message: &[u8],
     signature: &[u8],
-) -> Result<(), AlgorithmError> {
+) -> Result<(), CryptoError> {
     let Some(observation) = OBSERVATION.get() else {
         assert!(false, "backend reached without an observation");
         return Ok(());

@@ -6,8 +6,6 @@ use thiserror::Error;
 
 #[cfg(feature = "cose-crypto")]
 use reallyme_crypto::core::{CryptoError, CryptoErrorReason};
-#[cfg(feature = "cose-crypto")]
-use reallyme_crypto::dispatch::AlgorithmError;
 
 /// Fixed generated reason retained without diagnostic or input allocation.
 #[non_exhaustive]
@@ -43,7 +41,7 @@ impl From<CoseErrorReason> for CoseError {
 }
 
 #[cfg(feature = "cose-crypto")]
-pub(crate) fn signature_error_from_algorithm_error(error: AlgorithmError) -> CoseError {
+pub(crate) fn signature_error_from_algorithm_error(error: CryptoError) -> CoseError {
     use CryptoErrorReason as Reason;
     match error.reason() {
         Reason::ProviderUnsupportedAlgorithm => CoseError::UnsupportedAlgorithm,

@@ -268,19 +268,22 @@ fn cose_key_rejects_off_curve_raw_and_uncompressed_points() {
 fn uncompressed_public_key(key: &super::support::TestKey) -> Option<Vec<u8>> {
     match key.alg {
         Algorithm::P256 => Some(
-            reallyme_crypto::p256::decompress_public_key(&key.public)
+            reallyme_crypto::operations::key_encoding::decompress_p256_public_key(&key.public)
                 .expect("P-256 fixture must decompress"),
         ),
         Algorithm::P384 => Some(
-            reallyme_crypto::p384::decompress_p384(&key.public)
+            reallyme_crypto::operations::key_encoding::decompress_p384_public_key(&key.public)
                 .expect("P-384 fixture must decompress"),
         ),
         Algorithm::P521 => Some(
-            reallyme_crypto::p521::decompress_p521(&key.public)
+            reallyme_crypto::operations::key_encoding::decompress_p521_public_key(&key.public)
                 .expect("P-521 fixture must decompress"),
         ),
         Algorithm::Secp256k1 => {
-            let (x, y) = reallyme_crypto::secp256k1::decompress_public_key(&key.public)
+            let (x, y) =
+                reallyme_crypto::operations::key_encoding::decompress_secp256k1_public_key(
+                    &key.public,
+                )
                 .expect("secp256k1 fixture must decompress");
             let mut uncompressed = Vec::with_capacity(65);
             uncompressed.push(0x04);

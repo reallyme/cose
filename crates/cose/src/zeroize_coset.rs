@@ -18,7 +18,7 @@ use coset::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::limits::validate_cose_key_bytes;
+use crate::limits::validate_key_input;
 #[cfg(feature = "cose-crypto")]
 use crate::limits::{
     validate_cose_encrypt_bytes, validate_cose_sign1_bytes_with_limit, validate_iso_cose_key_bytes,
@@ -46,7 +46,7 @@ impl SensitiveCborValue {
     }
 
     pub(crate) fn decode_cose_key(bytes: &[u8]) -> Result<Self, CoseError> {
-        validate_cose_key_bytes(bytes)?;
+        validate_key_input(bytes)?;
         Self::decode_validated(bytes)
     }
 

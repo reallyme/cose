@@ -40,7 +40,7 @@ impl CoseKeyParseOutput {
     }
 }
 
-/// Parses and validates one canonical, untagged COSE_Key.
+/// Parses and validates one untagged COSE_Key.
 ///
 /// This function accepts only domain input. Transport decoding, generated
 /// protobuf ownership, and result serialization remain adapter concerns.
@@ -52,13 +52,16 @@ pub(crate) fn parse_cose_key(
     Ok(CoseKeyParseOutput { key })
 }
 
-/// Decode a COSE_Key from canonical, untagged CBOR bytes.
+/// Decode a COSE_Key from untagged CBOR bytes.
+/// Deterministic map order is required except for the RFC 9964 Appendix A.2
+/// ML-DSA layout (kid, kty, alg, pub, optionally priv). Encoding always uses
+/// deterministic order.
 /// A private signature key with explicit `key_ops` must permit signing, since
 /// raw private extraction cannot preserve a verification-only restriction.
 ///
 /// # Errors
 ///
-/// Returns [`CoseError`] when the CBOR is malformed, non-canonical, oversized,
+/// Returns [`CoseError`] when the CBOR is malformed, incorrectly ordered, oversized,
 /// tagged, duplicated, or does not satisfy the supported COSE_Key profiles.
 pub fn cose_key_from_slice(bytes: &[u8]) -> Result<CoseKey, CoseError> {
     parse_cose_key(CoseKeyParseInput::new(bytes))

@@ -6,7 +6,7 @@ use coset::CoseRecipient;
 use reallyme_crypto::aes::{
     decrypt, decrypt_aes128_gcm, decrypt_aes192_gcm, Aes128GcmDecryptRequest, Aes128GcmKey,
     Aes128GcmNonce, Aes192GcmDecryptRequest, Aes192GcmKey, Aes192GcmNonce, Aes256GcmKey,
-    Aes256GcmNonce, CiphertextWithTag, DecryptRequest,
+    Aes256GcmNonce, CiphertextWithTagRef, DecryptRequest,
 };
 use reallyme_crypto::aes_kw::{
     unwrap_key_aes128, unwrap_key_aes192, unwrap_key_aes256, Aes128KwKek, Aes192KwKek, Aes256KwKek,
@@ -331,13 +331,8 @@ pub(crate) fn decrypt_content(
     if ciphertext.len() < AES_GCM_TAG_LENGTH {
         return Err(CoseError::InvalidFormat);
     }
-    let mut owned = Zeroizing::new(Vec::new());
-    owned
-        .try_reserve_exact(ciphertext.len())
-        .map_err(|_| CoseError::ResourceLimitExceeded)?;
-    owned.extend_from_slice(ciphertext);
-    let ciphertext = CiphertextWithTag::from_vec(core::mem::take(&mut *owned))
-        .map_err(|_| CoseError::InvalidFormat)?;
+    let ciphertext =
+        CiphertextWithTagRef::from_slice(ciphertext).map_err(|_| CoseError::InvalidFormat)?;
     let result = match algorithm {
         CoseContentEncryptionAlgorithm::Aes128Gcm => {
             let key = Aes128GcmKey::from_slice(key).map_err(|_| CoseError::Crypto)?;
@@ -346,7 +341,7 @@ pub(crate) fn decrypt_content(
                 key: &key,
                 nonce,
                 aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             })
         }
         CoseContentEncryptionAlgorithm::Aes192Gcm => {
@@ -356,7 +351,7 @@ pub(crate) fn decrypt_content(
                 key: &key,
                 nonce,
                 aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             })
         }
         CoseContentEncryptionAlgorithm::Aes256Gcm => {
@@ -366,13 +361,11 @@ pub(crate) fn decrypt_content(
                 key: &key,
                 nonce,
                 aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             })
         }
     };
-    result
-        .map(Zeroizing::new)
-        .map_err(decrypt_error_from_crypto_error)
+    result.map_err(decrypt_error_from_crypto_error)
 }
 
 include!("../generated_contract/check_encrypt_decrypt.rs");

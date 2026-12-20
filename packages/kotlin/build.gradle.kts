@@ -16,7 +16,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.5"
+version = "0.6.0"
 
 dependencyLocking { lockAllConfigurations() }
 
@@ -53,7 +53,10 @@ dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
     implementation("com.google.protobuf:protobuf-javalite:4.37.1")
-    implementation("me.really:crypto") { version { strictly("[0.5.7,0.6.0)") } }
+    constraints {
+        implementation("me.really:codec") { version { strictly("[0.5.1,0.6.0)") } }
+    }
+    implementation("me.really:crypto") { version { strictly("[0.6.0,0.7.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")

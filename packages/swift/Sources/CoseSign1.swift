@@ -110,12 +110,13 @@ private func signMessage(
         signature.copyBytes(to: destination, count: signature.count)
         return rm_cose_receipt(status: 0, written: signature.count)
     } catch {
-        let status: Int32 = switch error {
-        case .providerUnavailable, .sign1InvalidSignatureEncoding:
-            error.rawValue
-        default:
-            CoseErrorReason.backendInternal.rawValue
-        }
+        let status: Int32 =
+            switch error {
+            case .providerUnavailable, .sign1InvalidSignatureEncoding:
+                error.rawValue
+            default:
+                CoseErrorReason.backendInternal.rawValue
+            }
         return rm_cose_receipt(status: status, written: 0)
     }
 }

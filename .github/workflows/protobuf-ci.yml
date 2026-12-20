@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  BUFFA_VERSION: 0.1.4
+  BUFFA_VERSION: 0.1.5
   BUF_VERSION: 1.76.0
   BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
 
@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: bbc691f2c24b5356796f7f6dde605376b3c783ce
           path: .release-readiness
           persist-credentials: false
 

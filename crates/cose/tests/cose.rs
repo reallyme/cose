@@ -63,6 +63,8 @@ mod platform_consumer_tests;
 mod platform_signer_tests;
 #[path = "cose_suite/rfc9052_9053_profile_tests.rs"]
 mod rfc9052_9053_profile_tests;
+#[path = "cose_suite/rfc9964_tests.rs"]
+mod rfc9964_tests;
 #[path = "cose_suite/roundtrip_eddsa_tests.rs"]
 mod roundtrip_eddsa_tests;
 #[path = "cose_suite/roundtrip_es256k_tests.rs"]
