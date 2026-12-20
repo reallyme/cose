@@ -52,7 +52,9 @@ configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
 dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
-    implementation("com.google.protobuf:protobuf-javalite:4.37.1")
+    implementation("com.google.protobuf:protobuf-javalite") {
+        version { strictly("[4.37.1,5.0.0)") }
+    }
     constraints {
         implementation("me.really:codec") { version { strictly("[0.5.1,0.6.0)") } }
     }

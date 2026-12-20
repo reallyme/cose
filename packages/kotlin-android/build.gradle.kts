@@ -57,7 +57,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.google.protobuf:protobuf-javalite:4.37.1")
+    implementation("com.google.protobuf:protobuf-javalite") {
+        version { strictly("[4.37.1,5.0.0)") }
+    }
     constraints {
         implementation("me.really:codec-android") { version { strictly("[0.5.1,0.6.0)") } }
     }
