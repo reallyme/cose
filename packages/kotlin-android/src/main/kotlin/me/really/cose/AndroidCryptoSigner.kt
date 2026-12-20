@@ -3,6 +3,7 @@
 
 package me.really.cose
 
+import me.really.crypto.ReallyMeAndroidKeyLimits
 import me.really.crypto.ReallyMeAndroidPlatformKeys
 import me.really.crypto.ReallyMeCryptoException
 
@@ -63,7 +64,7 @@ public class AndroidCryptoSigner private constructor(
                 // returned by Crypto's handle API.
                 CoseSign1.deriveKeyId(point).fill(0)
                 val expected =
-                    point.copyOf(ReallyMeAndroidPlatformKeys.COMPRESSED_PUBLIC_KEY_LENGTH).apply {
+                    point.copyOf(ReallyMeAndroidKeyLimits.COMPRESSED_PUBLIC_KEY_LENGTH).apply {
                         this[0] = (COMPRESSED_POINT_EVEN_Y or (point.last().toInt() and 1)).toByte()
                     }
                 val publicKey = ReallyMeAndroidPlatformKeys.getPublicKey(handle)
