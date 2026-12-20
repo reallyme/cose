@@ -45,7 +45,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.5.5", features = ["wire"] }
+reallyme-cose = { version = "0.6.0", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -117,7 +117,10 @@ field and its numeric behavior for older clients. Generated SDKs therefore do no
 an algorithm from the curve.
 
 The generic signing COSE_Key parser and encoder require RFC 8949 core
-deterministic map ordering, including nested extension maps. The separate
+deterministic map ordering, including nested extension maps. On input, ML-DSA
+also accepts the [RFC 9964 Appendix A.2](https://www.rfc-editor.org/rfc/rfc9964.html#appendix-A.2)
+order (`kid`, `kty`, `alg`, `pub`, optionally `priv`). The AKP thumbprint hashes
+only `kty`, `alg`, and `pub` in deterministic order. The separate
 [`AgreementKey` contract](https://github.com/reallyme/cose/blob/main/docs/agreement-keys.md) accepts unsorted unique public
 COSE_Key maps, preserves their exact bytes, and constructs agreement keys without
 a signature algorithm. Callers select explicit curve and point-encoding policies;
@@ -137,7 +140,7 @@ This example generates its key pair with `reallyme-crypto`, so add that direct
 dependency alongside `reallyme-cose`:
 
 ```toml
-reallyme-crypto = { version = "^0.5.7", default-features = false, features = ["native", "dispatch", "ed25519"] }
+reallyme-crypto = { version = "^0.6.0", default-features = false, features = ["native", "dispatch", "ed25519"] }
 ```
 
 ```rust
@@ -152,7 +155,7 @@ fn sign_and_verify() -> Result<(), CoseError> {
     let cose_bytes = cose_sign1(Algorithm::Ed25519, b"payload", &private_key, Some(kid))?;
     let policy = CosePolicy::new()
         .with_require_kid(true)
-        .allow_algorithm(Algorithm::Ed25519);
+        .allow_algorithm(Algorithm::Ed25519)?;
 
     let verified = cose_verify1_with_policy(&cose_bytes, &policy, |algorithm, requested_kid| {
         (algorithm == CoseSignatureAlgorithm::Ed25519 && requested_kid == kid).then(|| public_key.clone())
@@ -200,7 +203,7 @@ use reallyme_cose::{cose_verify1_with_policy, Algorithm, CosePolicy};
 let policy = CosePolicy::new()
     .with_require_kid(true)
     .with_require_tagged_sign1(true)
-    .allow_algorithm(Algorithm::Ed25519)
+    .allow_algorithm(Algorithm::Ed25519)?
     .with_max_cose_sign1_bytes(32 * 1024);
 
 let verified = cose_verify1_with_policy(&cose, &policy, |algorithm, requested_kid| {
@@ -463,7 +466,7 @@ an unsorted protected header map.
 
 ## Protobuf Wire Boundary
 
-The protobuf schema defines every public operation. ReallyMe Buffa 0.1.4 generates its
+The protobuf schema defines every public operation. ReallyMe Buffa 0.1.5 generates its
 request/result types, policy selectors, operation discriminants and error codes.
 Use `api::contract` for those definitions and `api::execute` for typed Rust
 execution. `api::execute_with_providers` accepts explicit application-local
@@ -491,7 +494,7 @@ The wire lane has two layers:
 
 - `reallyme-cose-proto` owns generated request, result, and error message
   types and policy selectors. These are the authoritative public definitions.
-  ReallyMe Buffa 0.1.4 emits `SecretBytes` / `SecretString` storage and native
+  ReallyMe Buffa 0.1.5 emits `SecretBytes` / `SecretString` storage and native
   `ZeroizeOnDrop` / `Drop` cleanup directly during `buf generate`, so request,
   result, key, payload, AAD, and `kid` fields are redacted from `Debug`,
   zeroized by `clear`, and zeroized on drop. Buffa
@@ -804,10 +807,14 @@ not an npm package. The exact artifact scope is recorded in
 `ReallyMeCose` for SwiftPM, `me.really:cose-android` for
 Android, and `me.really:cose` for the desktop JVM expose Sign1 for
 ES256, ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+Rebuild both SDKs with native ABI 6 for protobuf Sign1 requests. Swift throws
+`CoseErrorReason` directly. Kotlin callers should match `CoseException.reason`
+against the generated names, such as `CoseErrorReason.SIGN1_INVALID_SIGNATURE`.
+
 SwiftPM requires iOS 16 or macOS 13 for the published Crypto SDK.
 Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
 with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
-`testRuntimeOnly("me.really:cose:0.5.5")` to supply JNI without adding desktop
+`testRuntimeOnly("me.really:cose:0.6.0")` to supply JNI without adding desktop
 libraries to the APK. Host tests supply their own `CoseES256Signer`.
 
 Signing supports external AAD and opt-in COSE tag 18. Verification requires
@@ -847,7 +854,7 @@ the protected-header format on the server before switching the client.
 
 From source, run `bash scripts/build_swift_xcframework.sh --host-only` followed
 by `REALLYME_COSE_SWIFTPM_USE_LOCAL=1 swift test`. Android builds use Gradle
-9.9.3, JDK 21, Android SDK 37, and
+9.9.4, JDK 21, Android SDK 37, and
 NDK r30. Set `ANDROID_NDK_HOME` to that NDK and run
 `bash scripts/build_android_native.sh` before publishing the
 candidate AAR to the local Maven repository with
@@ -903,16 +910,17 @@ bash scripts/install_external_type_checker.sh .local-tools
 node scripts/run_pinned_release_readiness.mjs
 ```
 
-Protobuf regeneration requires Buf 1.76.0 and the ReallyMe Buffa 0.1.4 runtime
+Protobuf regeneration requires Buf 1.76.0 and the ReallyMe Buffa 0.1.5 runtime
 and tools. See the [Buffa integration](docs/buffa-migration.md) for the generated
 ownership contract.
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
-test "$(protoc-gen-reallyme-buffa --version)" = "protoc-gen-reallyme-buffa 0.1.4"
-test "$(protoc-gen-reallyme-buffa-packaging --version)" = "protoc-gen-reallyme-buffa-packaging 0.1.4"
+cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
+test "$(protoc-gen-reallyme-buffa --version)" = "protoc-gen-reallyme-buffa 0.1.5"
+test "$(protoc-gen-reallyme-buffa-packaging --version)" = "protoc-gen-reallyme-buffa-packaging 0.1.5"
 node scripts/generate_cose_contract.mjs
+node scripts/generate_mobile_errors.mjs
 node scripts/run_pinned_release_readiness.mjs --generated-freshness
 ```
 
@@ -924,6 +932,10 @@ The driver formats the generated Rust with `rustfmt`. Freshness
 regenerates into a temporary directory and compares every output against the
 checked-in files.
 `node scripts/generate_cose_contract.mjs --check` runs that comparison directly.
+To regenerate the private Swift and Java lite protobuf bindings, run `npm ci --prefix packages/ts --ignore-scripts` and
+`node packages/ts/scripts/generate-mobile-proto.mjs` with Buf 1.76.0,
+protoc 37.0 and protoc-gen-swift 1.44.0. Append `--check` to verify freshness.
+
 CI uses the pinned shared release-readiness runner;
 crate publication additionally requires its package-preflight checks. Locally,
 `node scripts/run_pinned_release_readiness.mjs` executes the shared package from
@@ -937,7 +949,7 @@ The [formal verification guide](https://github.com/reallyme/cose/blob/main/docs/
 documents the Kani checks, their input bounds, and how to run them locally.
 
 Release readiness requires crates.io dependencies for the published ReallyMe
-foundational crates: `reallyme-crypto` `^0.5.7` and `reallyme-codec` `^0.4.9`.
+foundational crates: `reallyme-crypto` `^0.6.0` and `reallyme-codec` `^0.5.1`.
 Local `../crypto` or `../codec` path dependencies are not accepted for release.
 
 The package preflight verifies the requested release commit and crate version,
