@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +14,8 @@ import sys
 import tempfile
 
 from check_repository_privacy import PrivacyError, Reason
+from hook_installation import HOOKS, encode_installation
+from run_repository_privacy_hook import previous_hooks
 
 
 def git(*args: str) -> str:
@@ -45,27 +46,19 @@ def main() -> int:
     if destination.is_symlink():
         raise PrivacyError(Reason.INSTALL)
     if destination.exists():
-        if not state_path.is_file():
-            raise PrivacyError(Reason.INSTALL)
-        state = json.loads(state_path.read_text())
-        if (not isinstance(state, dict) or type(state.get("version")) is not int
-                or state.get("version") != 1 or not isinstance(state.get("previous"), dict)):
-            raise PrivacyError(Reason.INSTALL)
-        for name, value in state["previous"].items():
-            if name not in ("pre-commit", "pre-push") or not isinstance(value, str) or not Path(value).is_absolute():
-                raise PrivacyError(Reason.INSTALL)
+        chained = previous_hooks(destination)
     else:
         previous = Path(git("rev-parse", "--path-format=absolute", "--git-path", "hooks"))
         if not previous.is_absolute():
             previous = (root / previous).resolve()
-        state = {"version": 1, "previous": {
-            name: str(previous / name) for name in ("pre-commit", "pre-push")
+        chained = {
+            name: str(previous / name) for name in HOOKS
             if (previous / name).is_file() and os.access(previous / name, os.X_OK)
-        }}
+        }
         destination.mkdir(mode=0o700)
     # The installed copies survive branch switches and serve all linked
     # worktrees. Git still supplies the active worktree and staged index.
-    for name in ("check_repository_privacy.py", "run_repository_privacy_hook.py"):
+    for name in ("check_repository_privacy.py", "hook_installation.py", "run_repository_privacy_hook.py"):
         replace(destination / name, (root / "scripts" / name).read_bytes(), 0o600)
     hook = b'''#!/bin/sh
 # SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
@@ -74,9 +67,9 @@ set -eu
 hook_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 exec python3 "$hook_directory/run_repository_privacy_hook.py" "$(basename -- "$0")" "$@"
 '''
-    for name in ("pre-commit", "pre-push"):
+    for name in HOOKS:
         replace(destination / name, hook, 0o700)
-    replace(state_path, (json.dumps(state) + "\n").encode(), 0o600)
+    replace(state_path, encode_installation(chained), 0o600)
     git("config", "--local", "core.hooksPath", str(destination))
     print("Repository privacy hooks installed; existing hooks are chained.")
     return 0

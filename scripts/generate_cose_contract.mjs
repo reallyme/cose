@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { hookState, hookStatePath } from "./generate_hook_state.mjs";
 import { vectorContracts, vectorPaths } from "./generate_vector_contracts.mjs";
 import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
 import { createHash } from "node:crypto";
@@ -20,6 +21,7 @@ const inventoryPath = "gen/projections/cose.json";
 export const generatedPaths = [
   inventoryPath,
   ...vectorPaths,
+  hookStatePath,
   ...abiPaths,
   ...errorPaths,
   ...sdkPaths,
@@ -52,7 +54,7 @@ export function filesUnder(root,path) {
 }
 
 // This inventory binds the public cose.proto projections only. Both the SDK
-// and independent fixture codecs are regenerated and compared by checkFreshness.
+// and independent tool codecs are regenerated and compared by checkFreshness.
 function writeProjectionInventory(root) {
   const scripts = [
     "generate_cose_contract", "generate_mobile_errors", "generate_native_abi", "generate_native_projections",
@@ -101,7 +103,12 @@ ${equalityExtensions(schema)}
     "build", ...paths, "--as-file-descriptor-set", "--exclude-imports", "--exclude-source-info", "-o", "-#format=json",
   ], root));
   const descriptor = describe();
-  for (const [path, source] of vectorContracts(describe("tools/proto"))) files.set(join(root, path), source);
+  const tools = describe("tools/proto").file;
+  const hooks = tools.filter(file => file.package === "reallyme.cose.hooks.v1");
+  if (hooks.length !== 1) throw new TypeError("expected one hook installation schema");
+  files.set(join(root, hookStatePath), hookState(hooks[0]));
+  const vectors = tools.filter(file => file !== hooks[0]);
+  for (const [path, source] of vectorContracts({ file: vectors })) files.set(join(root, path), source);
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
   const abi=nativeAbi(schema);
   for(const [path,source] of abi.files) files.set(join(root,path),source);

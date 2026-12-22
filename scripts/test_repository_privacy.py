@@ -17,6 +17,8 @@ import tempfile
 import unittest
 
 from check_repository_privacy import snapshot
+from hook_installation import decode_installation, encode_installation
+from run_repository_privacy_hook import MAX_STATE_BYTES, previous_hooks
 
 SOURCE = Path(__file__).resolve().parent
 POLICY = (SOURCE.parent / ".gitignore").read_bytes()
@@ -198,9 +200,40 @@ class PrivacyTests(unittest.TestCase):
                 package.addfile(entry, io.BytesIO(b"x"))
         self.assertNotEqual(self.check("--archive", str(archive)).returncode, 0)
 
+    def test_installed_state_keeps_the_existing_v1_format(self) -> None:
+        legacy = b'{"version": 1, "previous": {"pre-commit": "/tmp/example hook"}}\n'
+        previous = {"pre-commit": "/tmp/example hook"}
+        self.assertEqual(decode_installation(legacy), previous)
+        self.assertEqual(encode_installation(previous), legacy)
+        self.assertEqual(decode_installation(encode_installation({})), {})
+
+    def test_hook_state_rejects_ambiguous_or_unsafe_installations(self) -> None:
+        path = self.root / "installation.json"
+        for data in [
+            b'{"version": true, "previous": {}}',
+            b'{"version": 2, "previous": {}}',
+            b'{"version": 1, "previous": {}, "previous": {}}',
+            b'{"version": 1, "previous": {"pre-push": "/one", "pre-push": "/two"}}',
+            b'{"version": 1, "previous": {"post-commit": "/tmp/run"}}',
+            b'{"version": 1, "previous": {"pre-push": "relative"}}',
+            b'{"version": 1, "previous": {"pre-push": false}}',
+            encode_installation({"pre-push": str(self.root.resolve() / "pre-push")}),
+            encode_installation({}) + b" " * MAX_STATE_BYTES,
+            b"[" * 5000 + b"]" * 5000,
+        ]:
+            path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                previous_hooks(self.root.resolve())
+        other = self.root / "elsewhere"
+        path.rename(other)
+        other.write_bytes(encode_installation({}))
+        path.symlink_to(other)
+        with self.assertRaises(ValueError):
+            previous_hooks(self.root.resolve())
+
     def test_installed_hooks_chain_existing_hooks_and_recheck_the_final_index(self) -> None:
         (self.root / "scripts").mkdir()
-        for name in ["check_repository_privacy.py", "run_repository_privacy_hook.py", "install_repository_privacy_hooks.py"]:
+        for name in ["check_repository_privacy.py", "hook_installation.py", "run_repository_privacy_hook.py", "install_repository_privacy_hooks.py"]:
             shutil.copyfile(SOURCE / name, self.root / "scripts" / name)
         previous = self.root / ".git/hooks/pre-commit"
         previous.parent.mkdir(parents=True, exist_ok=True)
@@ -210,6 +243,14 @@ class PrivacyTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "scripts/install_repository_privacy_hooks.py"],
                                 cwd=self.root, capture_output=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
+        installed = self.root / ".git/repository-privacy-hooks/installation.json"
+        self.assertEqual(decode_installation(installed.read_bytes()), {"pre-commit": str(previous.resolve())})
+        before = installed.read_bytes()
+        again = subprocess.run([sys.executable, "scripts/install_repository_privacy_hooks.py"],
+                               cwd=self.root, capture_output=True, check=False)
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(installed.read_bytes(), before)
+        shutil.rmtree(self.root / "scripts")
         hook = subprocess.run(["git", "hook", "run", "pre-commit"], cwd=self.root,
                               capture_output=True, check=False)
         self.assertNotEqual(hook.returncode, 0)

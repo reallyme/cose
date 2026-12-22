@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto2";
+
+package reallyme.cose.hooks.v1;
+
+// Keep the installed v1 JSON readable across branch and worktree changes.
+message Installation {
+  required uint32 version = 1 [default = 1];
+  required PreviousHooks previous = 2;
+}
+
+message PreviousHooks {
+  optional string pre_commit = 1 [json_name = "pre-commit"];
+  optional string pre_push = 2 [json_name = "pre-push"];
+}
