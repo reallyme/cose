@@ -19,11 +19,12 @@ use reallyme_cose::{
     cose_sign1_with_signature_algorithm, Algorithm, CoseSign1EncodeOptions, CoseSignatureAlgorithm,
     CoseType,
 };
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use vector_contract::{Sign1Case as Case, Sign1Suite as Suite};
 
 mod ml_kem_encrypt;
 mod pq;
+mod vector_contract;
 
 const VECTOR_PATH: &str = "vectors/cose-sign1.json";
 const ED25519_ALGORITHM: i64 = -19;
@@ -66,40 +67,6 @@ enum RegenerateError {
     IntegerConversion,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-struct Suite {
-    schema: String,
-    suite: String,
-    cases: Vec<Case>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-struct Case {
-    id: String,
-    operation: String,
-    algorithm: String,
-    kid_hex: String,
-    public_key_hex: String,
-    private_key_seed_hex: String,
-    payload_hex: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    external_aad_hex: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    protected_type: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    x5chain_der_hex: Option<Vec<String>>,
-    cose_sign1_hex: String,
-    expected_error: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    provenance: Option<Provenance>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum Provenance {
-    NodeOpenSslRfc8032,
-}
-
 struct Bases {
     ed_attached: Vec<u8>,
     ed_detached: Vec<u8>,
@@ -123,8 +90,7 @@ fn regenerate_sign1() -> Result<(), RegenerateError> {
     let root = repository_root();
     let path = root.join(VECTOR_PATH);
     let input = fs::read(&path).map_err(|_| RegenerateError::Read)?;
-    let mut suite: Suite =
-        serde_json::from_slice(&input).map_err(|_| RegenerateError::JsonDecode)?;
+    let mut suite: Suite = Suite::decode(&input).map_err(|_| RegenerateError::JsonDecode)?;
     let bases = build_bases(&suite)?;
 
     for case in &mut suite.cases {
@@ -132,8 +98,7 @@ fn regenerate_sign1() -> Result<(), RegenerateError> {
         case.cose_sign1_hex = hex::encode(bytes);
     }
 
-    let mut output = serde_json::to_vec_pretty(&suite).map_err(|_| RegenerateError::JsonEncode)?;
-    output.push(b'\n');
+    let output = suite.encode().map_err(|_| RegenerateError::JsonEncode)?;
     fs::write(path, output).map_err(|_| RegenerateError::Write)
 }
 
@@ -183,6 +148,7 @@ fn sign_case(case: &Case, detached: bool) -> Result<Vec<u8>, RegenerateError> {
         }
         if let Some(chain) = &case.x5chain_der_hex {
             let certificates = chain
+                .certificates
                 .iter()
                 .map(|certificate| decode_hex(certificate))
                 .collect::<Result<Vec<_>, _>>()?;
@@ -420,4 +386,19 @@ fn encode_cbor(value: &Value) -> Result<Vec<u8>, RegenerateError> {
     ciborium::ser::into_writer(value, Cursor::new(&mut bytes))
         .map_err(|_| RegenerateError::CborEncode)?;
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod fixture_tests {
+    use super::{repository_root, RegenerateError, Suite, VECTOR_PATH};
+
+    #[test]
+    fn sign1_round_trip_preserves_omitted_fields_nulls_and_arrays() -> Result<(), RegenerateError> {
+        let bytes = std::fs::read(repository_root().join(VECTOR_PATH))
+            .map_err(|_| RegenerateError::Read)?;
+        let suite = Suite::decode(&bytes).map_err(|_| RegenerateError::JsonDecode)?;
+        let encoded = suite.encode().map_err(|_| RegenerateError::JsonEncode)?;
+        assert!(encoded == bytes);
+        Ok(())
+    }
 }

@@ -13,6 +13,7 @@
 use std::collections::HashSet;
 use std::io::Cursor;
 
+use crate::vector_contract::{EncryptCase as Case, EncryptSuite as Suite};
 use aes_gcm::aead::consts::U12;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::aes::Aes192;
@@ -21,7 +22,6 @@ use aes_kw::{KwAes128, KwAes192, KwAes256};
 use ciborium::value::Value;
 use ml_kem::kem::{Decapsulate, KeyExport};
 use ml_kem::{Seed, B32};
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use sha3_kmac::Kmac256;
 use zeroize::{Zeroize, Zeroizing};
@@ -42,30 +42,6 @@ const AES_KW_OVERHEAD: usize = 8;
 const BITS_PER_BYTE: usize = 8;
 
 type Aes192Gcm = AesGcm<Aes192, U12>;
-
-#[derive(Debug, Deserialize)]
-pub(super) struct Suite {
-    pub(super) cases: Vec<Case>,
-}
-
-#[derive(Debug, Deserialize)]
-pub(super) struct Case {
-    id: String,
-    kem_algorithm: String,
-    mode: String,
-    content_algorithm: String,
-    private_key_seed_hex: String,
-    public_key_hex: String,
-    recipient_kid_hex: String,
-    encapsulation_randomness_hex: String,
-    iv_hex: String,
-    cek_hex: String,
-    plaintext_hex: String,
-    external_aad_hex: String,
-    supp_priv_info_hex: String,
-    supp_priv_info_present: Option<bool>,
-    cose_encrypt_hex: String,
-}
 
 #[derive(Clone, Copy)]
 enum Kem {

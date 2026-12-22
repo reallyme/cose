@@ -230,62 +230,6 @@ enum AuditReason {
 
 type AuditResult<T> = Result<T, AuditError>;
 
-#[derive(Debug, serde::Deserialize)]
-struct Sign1Suite {
-    cases: Vec<Sign1Case>,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct Sign1Case {
-    id: String,
-    operation: String,
-    algorithm: String,
-    kid_hex: String,
-    public_key_hex: String,
-    private_key_seed_hex: String,
-    payload_hex: String,
-    external_aad_hex: Option<String>,
-    protected_type: Option<String>,
-    x5chain_der_hex: Option<Vec<String>>,
-    cose_sign1_hex: String,
-    expected_error: Option<String>,
-    provenance: Option<Provenance>,
-}
-
-#[derive(Clone, Copy, Debug, serde::Deserialize, Eq, PartialEq)]
-#[serde(rename_all = "snake_case")]
-enum Provenance {
-    NodeOpenSslRfc8032,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct KeySuite {
-    cases: Vec<KeyCase>,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct NegativeKeySuite {
-    cases: Vec<NegativeKeyCase>,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct NegativeKeyCase {
-    id: String,
-    public_key_hex: String,
-    cose_key_hex: String,
-    expected_error: String,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct KeyCase {
-    id: String,
-    algorithm: String,
-    public_key_hex: String,
-    cose_key_hex: String,
-    kid_hex: String,
-    multikey: String,
-}
-
 #[derive(Clone, Copy)]
 enum Algorithm {
     Ed25519,

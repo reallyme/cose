@@ -36,9 +36,9 @@ fn run() -> AuditResult<AuditSummary> {
     let keys: KeySuite = read_json(&repo_root, KEY_FILE, AuditContext::General)?;
     let negative_keys: NegativeKeySuite =
         read_json(&repo_root, NEGATIVE_KEY_FILE, AuditContext::General)?;
-    let ml_kem_encrypt: ml_kem_encrypt::Suite =
+    let ml_kem_encrypt: EncryptSuite =
         read_json(&repo_root, ML_KEM_ENCRYPT_FILE, AuditContext::General)?;
-    let manifest: verify_manifest::Manifest =
+    let manifest: Manifest =
         read_json(&repo_root, MANIFEST_FILE, AuditContext::Manifest)?;
 
     let mut ids = HashSet::new();
@@ -95,7 +95,7 @@ fn repo_root() -> AuditResult<PathBuf> {
     }
 }
 
-fn read_json<T: for<'de> serde::Deserialize<'de>>(
+fn read_json<T: VectorFile>(
     repo_root: &Path,
     path: &str,
     context: AuditContext,
@@ -104,7 +104,7 @@ fn read_json<T: for<'de> serde::Deserialize<'de>>(
         context,
         reason: AuditReason::ReadFile,
     })?;
-    serde_json::from_slice(&bytes).map_err(|_| AuditError {
+    T::decode(&bytes).map_err(|_| AuditError {
         context,
         reason: AuditReason::Json,
     })
@@ -258,7 +258,7 @@ fn audit_happy_sign1(
         )?;
     }
     if let Some(expected_chain_hex) = &case.x5chain_der_hex {
-        let expected_chain = expected_chain_hex
+        let expected_chain = expected_chain_hex.certificates
             .iter()
             .map(|certificate| decode_hex(certificate))
             .collect::<AuditResult<Vec<_>>>()?;

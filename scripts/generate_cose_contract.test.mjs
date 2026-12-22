@@ -14,7 +14,7 @@ import {nativeAdapterBindings} from "./native_adapter_bindings.mjs";
 function fixture(callback) {
   const root=mkdtempSync(join(tmpdir(),"cose-generation-test-"));
   try {
-    for(const path of ["buf.yaml","buf.gen.yaml","rust-toolchain.toml","crates/proto/proto"]) {
+    for(const path of ["buf.yaml","buf.gen.yaml","rust-toolchain.toml","crates/proto/proto","tools/proto"]) {
       mkdirSync(dirname(join(root,path)),{recursive:true});
       cpSync(path,join(root,path),{recursive:true});
     }
@@ -123,4 +123,28 @@ test("Buffa rejects incomplete selectors and borrowed callbacks before replacing
     assert.throws(()=>generate(root),/generation command failed/u);
     assert.deepEqual(snapshot(root),original);
   }
+}));
+
+test("vector projections follow the fixture schema and cannot drift independently", () => fixture(root => {
+  generate(root);
+  const schema = join(root, "tools/proto/reallyme/cose/vectors/v1/vectors.proto");
+  const initial = readFileSync(schema, "utf8");
+  const audit = join(root, "tools/vector-audit/src/vector_contract.rs");
+  const writer = join(root, "tools/vector-goldens/src/vector_contract.rs");
+  const publicInventory = readFileSync(join(root, "gen/projections/cose.json"));
+  const before = readFileSync(audit, "utf8");
+  assert.doesNotMatch(before, /serde::Serialize|to_vec_pretty/u);
+  assert.doesNotMatch(readFileSync(writer, "utf8"), /struct Manifest/u);
+  writeFileSync(audit, before + "\n// drift\n");
+  assert.throws(() => checkFreshness(root), /stale generated contract: tools\/vector-audit/u);
+  writeFileSync(audit, before);
+  writeFileSync(schema, initial.replace("message Sign1Case {", "message Sign1Case {\n  optional bool extra = 14;"));
+  assert.throws(() => checkFreshness(root), /stale generated contract: tools\/vector-audit/u);
+  generate(root);
+  for (const path of [audit, writer]) assert.match(readFileSync(path, "utf8"), /extra: Option<bool>/u);
+  assert.deepEqual(readFileSync(join(root, "gen/projections/cose.json")), publicInventory);
+  writeFileSync(schema, initial.replace("required string kid_hex", "required bytes kid_hex"));
+  const generated = snapshot(root);
+  assert.throws(() => generate(root), /unsupported vector field type/u);
+  assert.deepEqual(snapshot(root), generated);
 }));

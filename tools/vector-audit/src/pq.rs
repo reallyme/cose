@@ -8,12 +8,14 @@ use std::collections::HashSet;
 use std::io::Cursor;
 use std::path::Path;
 
+use crate::vector_contract::{
+    PqKeyCase as KeyCase, PqKeySuite, PqSign1Case as Sign1Case, PqSign1Suite,
+};
 use ciborium::value::Value;
 use ml_dsa::{
     EncodedVerifyingKey, KeyExport, Keypair, MlDsa44, MlDsa65, MlDsa87, MlDsaParams, Seed,
     Signature, SigningKey, Verifier, VerifyingKey,
 };
-use serde::Deserialize;
 
 use super::{
     attach_case, audit_multikey, audit_unique_id, decode_hex, encode_cbor, ensure, general,
@@ -26,34 +28,6 @@ const KEY_FILE: &str = "vectors/cose-key-pq.json";
 pub(super) struct Summary {
     pub(super) sign1_cases: usize,
     pub(super) key_cases: usize,
-}
-
-#[derive(Deserialize)]
-struct Suite<T> {
-    cases: Vec<T>,
-}
-
-#[derive(Deserialize)]
-struct Sign1Case {
-    id: String,
-    operation: String,
-    algorithm: String,
-    kid_hex: String,
-    public_key_hex: String,
-    private_key_seed_hex: String,
-    payload_hex: String,
-    cose_sign1_hex: String,
-    expected_error: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct KeyCase {
-    id: String,
-    algorithm: String,
-    private_key_seed_hex: String,
-    public_key_hex: String,
-    cose_key_hex: String,
-    multikey: String,
 }
 
 #[derive(Clone, Copy)]
@@ -112,8 +86,8 @@ impl PqAlgorithm {
 }
 
 pub(super) fn audit_suites(repo_root: &Path, ids: &mut HashSet<String>) -> AuditResult<Summary> {
-    let sign1: Suite<Sign1Case> = read_json(repo_root, SIGN1_FILE, AuditContext::General)?;
-    let keys: Suite<KeyCase> = read_json(repo_root, KEY_FILE, AuditContext::General)?;
+    let sign1: PqSign1Suite = read_json(repo_root, SIGN1_FILE, AuditContext::General)?;
+    let keys: PqKeySuite = read_json(repo_root, KEY_FILE, AuditContext::General)?;
 
     for case in &sign1.cases {
         audit_unique_id(ids, &case.id)?;

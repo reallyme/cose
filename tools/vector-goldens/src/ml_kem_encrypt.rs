@@ -13,6 +13,7 @@ use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
+use crate::vector_contract::{EncryptCase as Case, EncryptSuite as Suite};
 use aes_gcm::aead::KeyInit;
 use aes_kw::{KwAes128, KwAes192, KwAes256};
 use ciborium::value::Value;
@@ -24,7 +25,6 @@ use reallyme_cose::{
     REALLYME_COSE_ALG_ML_KEM_512, REALLYME_COSE_ALG_ML_KEM_512_A128KW,
     REALLYME_COSE_ALG_ML_KEM_768, REALLYME_COSE_ALG_ML_KEM_768_A192KW, REALLYME_COSE_HEADER_EK,
 };
-use serde::Serialize;
 use sha3_kmac::Kmac256;
 use thiserror::Error;
 use zeroize::{Zeroize, Zeroizing};
@@ -61,34 +61,6 @@ pub(super) enum GenerateError {
     Json,
     #[error("ML-KEM vector file could not be written")]
     Write,
-}
-
-#[derive(Serialize)]
-struct Suite {
-    schema: &'static str,
-    suite: &'static str,
-    note: &'static str,
-    cases: Vec<Case>,
-}
-
-#[derive(Serialize)]
-struct Case {
-    id: String,
-    kem_algorithm: &'static str,
-    mode: &'static str,
-    content_algorithm: &'static str,
-    private_key_seed_hex: String,
-    public_key_hex: String,
-    recipient_kid_hex: String,
-    encapsulation_randomness_hex: String,
-    iv_hex: String,
-    cek_hex: String,
-    plaintext_hex: String,
-    external_aad_hex: String,
-    supp_priv_info_hex: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    supp_priv_info_present: Option<bool>,
-    cose_encrypt_hex: String,
 }
 
 #[derive(Clone, Copy)]
@@ -199,13 +171,12 @@ pub(super) fn regenerate() -> Result<(), GenerateError> {
     )?);
 
     let suite = Suite {
-        schema: "reallyme.cose.ml_kem_encrypt.vectors.v1",
-        suite: "cose-encrypt-ml-kem",
-        note: "Deterministic maintenance fixtures for the ReallyMe pre-IANA COSE ML-KEM profile. Fixed private seeds, encapsulation randomness, CEKs, and nonces are test data only and MUST NOT be used as production key-generation examples.",
+        schema: "reallyme.cose.ml_kem_encrypt.vectors.v1".to_owned(),
+        suite: "cose-encrypt-ml-kem".to_owned(),
+        note: "Deterministic maintenance fixtures for the ReallyMe pre-IANA COSE ML-KEM profile. Fixed private seeds, encapsulation randomness, CEKs, and nonces are test data only and MUST NOT be used as production key-generation examples.".to_owned(),
         cases,
     };
-    let mut output = serde_json::to_vec_pretty(&suite).map_err(|_| GenerateError::Json)?;
-    output.push(b'\n');
+    let output = suite.encode().map_err(|_| GenerateError::Json)?;
     fs::write(repository_root().join(VECTOR_PATH), output).map_err(|_| GenerateError::Write)
 }
 
@@ -338,9 +309,9 @@ fn generate_case(
                 mode.name()
             )
         },
-        kem_algorithm: kem.name(),
-        mode: mode.name(),
-        content_algorithm: content.name(),
+        kem_algorithm: kem.name().to_owned(),
+        mode: mode.name().to_owned(),
+        content_algorithm: content.name().to_owned(),
         private_key_seed_hex: hex::encode(seed),
         public_key_hex: hex::encode(encapsulation.public_key),
         recipient_kid_hex: hex::encode(kid),

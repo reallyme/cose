@@ -6,25 +6,12 @@
 
 use std::path::Path;
 
-use serde::Deserialize;
+use crate::vector_contract::{Manifest, ManifestSuite};
 use sha2::{Digest, Sha256};
 
 use super::{ensure, manifest_error, AuditContext, AuditError, AuditReason, AuditResult};
 
 const EXPECTED_SUITE_COUNT: usize = 6;
-
-#[derive(Debug, Deserialize)]
-pub(super) struct Manifest {
-    suites: Vec<ManifestSuite>,
-}
-
-#[derive(Debug, Deserialize)]
-struct ManifestSuite {
-    id: String,
-    path: String,
-    case_count: usize,
-    sha256: String,
-}
 
 struct ExpectedSuite<'a> {
     id: &'static str,
@@ -104,7 +91,7 @@ pub(super) fn verify(
         ensure(suite.path == expected_suite.path, AuditReason::ManifestPath)
             .map_err(manifest_context)?;
         ensure(
-            suite.case_count == expected_suite.case_count,
+            usize::try_from(suite.case_count) == Ok(expected_suite.case_count),
             AuditReason::ManifestCaseCount,
         )
         .map_err(manifest_context)?;

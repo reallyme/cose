@@ -1,0 +1,163 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto2";
+
+package reallyme.cose.vectors.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// These projections describe the existing fixture files, independent of the
+// public SDK and of the algorithms used to verify their contents.
+enum FileMode {
+  FILE_MODE_UNSPECIFIED = 0;
+  FILE_MODE_AUDIT = 1;
+  FILE_MODE_GENERATE = 2;
+  FILE_MODE_REGENERATE = 3;
+}
+
+extend google.protobuf.MessageOptions {
+  optional FileMode vector_file = 51201;
+  optional bool json_array = 51202;
+}
+
+extend google.protobuf.FieldOptions {
+  // Fixture documentation need not be retained by the independent auditor.
+  optional bool description_only = 51201;
+  optional bool emit_null = 51202;
+}
+
+message Sign1Suite {
+  option (vector_file) = FILE_MODE_REGENERATE;
+  required string schema = 1 [(description_only) = true];
+  required string suite = 2 [(description_only) = true];
+  repeated Sign1Case cases = 3;
+}
+
+message Sign1Case {
+  required string id = 1;
+  required string operation = 2;
+  required string algorithm = 3;
+  required string kid_hex = 4;
+  required string public_key_hex = 5;
+  required string private_key_seed_hex = 6;
+  required string payload_hex = 7;
+  optional string external_aad_hex = 8;
+  optional string protected_type = 9;
+  optional CertificateChain x5chain_der_hex = 10;
+  required string cose_sign1_hex = 11;
+  optional string expected_error = 12 [(emit_null) = true];
+  optional Provenance provenance = 13;
+}
+
+// The existing JSON distinguishes an omitted chain from an empty array.
+message CertificateChain {
+  option (json_array) = true;
+  repeated string certificates = 1;
+}
+
+enum Provenance {
+  PROVENANCE_UNSPECIFIED = 0;
+  PROVENANCE_NODE_OPEN_SSL_RFC8032 = 1;
+}
+
+message KeySuite {
+  option (vector_file) = FILE_MODE_AUDIT;
+  repeated KeyCase cases = 1;
+}
+
+message KeyCase {
+  required string id = 1;
+  required string algorithm = 2;
+  required string public_key_hex = 3;
+  required string cose_key_hex = 4;
+  required string kid_hex = 5;
+  required string multikey = 6;
+}
+
+message NegativeKeySuite {
+  option (vector_file) = FILE_MODE_AUDIT;
+  repeated NegativeKeyCase cases = 1;
+}
+
+message NegativeKeyCase {
+  required string id = 1;
+  required string public_key_hex = 2;
+  required string cose_key_hex = 3;
+  required string expected_error = 4;
+}
+
+message PqSign1Suite {
+  option (vector_file) = FILE_MODE_GENERATE;
+  required string schema = 1 [(description_only) = true];
+  required string suite = 2 [(description_only) = true];
+  required string note = 3 [(description_only) = true];
+  repeated PqSign1Case cases = 4;
+}
+
+message PqSign1Case {
+  required string id = 1;
+  required string operation = 2;
+  required string algorithm = 3;
+  required string kid_hex = 4;
+  required string public_key_hex = 5;
+  required string private_key_seed_hex = 6;
+  required string payload_hex = 7;
+  required string cose_sign1_hex = 8;
+  optional string expected_error = 9 [(emit_null) = true];
+}
+
+message PqKeySuite {
+  option (vector_file) = FILE_MODE_GENERATE;
+  required string schema = 1 [(description_only) = true];
+  required string suite = 2 [(description_only) = true];
+  required string note = 3 [(description_only) = true];
+  repeated PqKeyCase cases = 4;
+}
+
+message PqKeyCase {
+  required string id = 1;
+  required string algorithm = 2;
+  required string private_key_seed_hex = 3;
+  required string public_key_hex = 4;
+  required string cose_key_hex = 5;
+  required string multikey = 6;
+}
+
+message EncryptSuite {
+  option (vector_file) = FILE_MODE_GENERATE;
+  required string schema = 1 [(description_only) = true];
+  required string suite = 2 [(description_only) = true];
+  required string note = 3 [(description_only) = true];
+  repeated EncryptCase cases = 4;
+}
+
+message EncryptCase {
+  required string id = 1;
+  required string kem_algorithm = 2;
+  required string mode = 3;
+  required string content_algorithm = 4;
+  required string private_key_seed_hex = 5;
+  required string public_key_hex = 6;
+  required string recipient_kid_hex = 7;
+  required string encapsulation_randomness_hex = 8;
+  required string iv_hex = 9;
+  required string cek_hex = 10;
+  required string plaintext_hex = 11;
+  required string external_aad_hex = 12;
+  required string supp_priv_info_hex = 13;
+  optional bool supp_priv_info_present = 14;
+  required string cose_encrypt_hex = 15;
+}
+
+message Manifest {
+  option (vector_file) = FILE_MODE_AUDIT;
+  repeated ManifestSuite suites = 1;
+}
+
+message ManifestSuite {
+  required string id = 1;
+  required string path = 2;
+  required uint64 case_count = 3;
+  required string sha256 = 4;
+}

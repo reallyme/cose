@@ -8,13 +8,15 @@ use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
+use crate::vector_contract::{
+    PqKeyCase as KeyCase, PqKeySuite, PqSign1Case as Sign1Case, PqSign1Suite,
+};
 use ciborium::value::Value;
 use ml_dsa::{KeyExport, Keypair, MlDsa44, MlDsa65, MlDsa87, MlDsaParams, Seed, SigningKey};
 use reallyme_cose::{
     cose_key_from_public_bytes, cose_key_to_multikey, cose_key_to_vec, cose_sign1,
     derive_kid_from_cose_key_public, Algorithm,
 };
-use serde::Serialize;
 use thiserror::Error;
 
 const SIGN1_PATH: &str = "vectors/cose-sign1-pq.json";
@@ -51,37 +53,6 @@ pub(super) enum GenerateError {
     Sign1Shape,
 }
 
-#[derive(Serialize)]
-struct Suite<T> {
-    schema: &'static str,
-    suite: &'static str,
-    note: &'static str,
-    cases: Vec<T>,
-}
-
-#[derive(Serialize)]
-struct Sign1Case {
-    id: String,
-    operation: &'static str,
-    algorithm: &'static str,
-    kid_hex: String,
-    public_key_hex: String,
-    private_key_seed_hex: String,
-    payload_hex: String,
-    cose_sign1_hex: String,
-    expected_error: Option<&'static str>,
-}
-
-#[derive(Serialize)]
-struct KeyCase {
-    id: String,
-    algorithm: &'static str,
-    private_key_seed_hex: String,
-    public_key_hex: String,
-    cose_key_hex: String,
-    multikey: String,
-}
-
 pub(super) fn regenerate() -> Result<(), GenerateError> {
     let mut sign1_cases = Vec::with_capacity(7);
     let mut key_cases = Vec::with_capacity(6);
@@ -112,24 +83,23 @@ pub(super) fn regenerate() -> Result<(), GenerateError> {
     add_ml_kem(Algorithm::MlKem768, "ML-KEM-768", 0x76, &mut key_cases)?;
     add_ml_kem(Algorithm::MlKem1024, "ML-KEM-1024", 0xa1, &mut key_cases)?;
 
-    write_suite(
-        SIGN1_PATH,
-        &Suite {
-            schema: "reallyme.cose.conformance.cose_sign1_pq.v1",
-            suite: "cose-sign1-pq",
-            note: "Deterministic ML-DSA COSE_Sign1 fixtures with independent COSE-layer parsing and direct primitive verification by the vector auditor.",
-            cases: sign1_cases,
-        },
-    )?;
-    write_suite(
-        KEY_PATH,
-        &Suite {
-            schema: "reallyme.cose.conformance.cose_key_pq.v1",
-            suite: "cose-key-pq",
-            note: "ReallyMe AKP COSE_Key and Multikey fixtures for ML-DSA and the pre-IANA ReallyMe ML-KEM COSE profile.",
-            cases: key_cases,
-        },
-    )
+    let sign1 = PqSign1Suite {
+        schema: "reallyme.cose.conformance.cose_sign1_pq.v1".to_owned(),
+        suite: "cose-sign1-pq".to_owned(),
+        note: "Deterministic ML-DSA COSE_Sign1 fixtures with independent COSE-layer parsing and direct primitive verification by the vector auditor.".to_owned(),
+        cases: sign1_cases,
+    };
+    let keys = PqKeySuite {
+        schema: "reallyme.cose.conformance.cose_key_pq.v1".to_owned(),
+        suite: "cose-key-pq".to_owned(),
+        note: "ReallyMe AKP COSE_Key and Multikey fixtures for ML-DSA and the pre-IANA ReallyMe ML-KEM COSE profile.".to_owned(),
+        cases: key_cases,
+    };
+    let sign1_bytes = sign1.encode().map_err(|_| GenerateError::Json)?;
+    let key_bytes = keys.encode().map_err(|_| GenerateError::Json)?;
+    let root = repository_root();
+    fs::write(root.join(SIGN1_PATH), sign1_bytes).map_err(|_| GenerateError::Write)?;
+    fs::write(root.join(KEY_PATH), key_bytes).map_err(|_| GenerateError::Write)
 }
 
 fn add_ml_dsa<P: MlDsaParams>(
@@ -156,8 +126,8 @@ fn add_ml_dsa<P: MlDsaParams>(
 
     sign1_cases.push(Sign1Case {
         id: format!("cose-sign1-{}-attached", name.to_ascii_lowercase()),
-        operation: "verify_attached",
-        algorithm: name,
+        operation: "verify_attached".to_owned(),
+        algorithm: name.to_owned(),
         kid_hex: kid_hex.clone(),
         public_key_hex: public_key_hex.clone(),
         private_key_seed_hex: private_key_seed_hex.clone(),
@@ -212,14 +182,14 @@ fn add_ml_dsa_negative_cases(
         let (mutated, effective_payload) = mutate_sign1(sign1, payload, mutation)?;
         cases.push(Sign1Case {
             id: format!("cose-sign1-{}-{suffix}", name.to_ascii_lowercase()),
-            operation: "verify_attached",
-            algorithm: name,
+            operation: "verify_attached".to_owned(),
+            algorithm: name.to_owned(),
             kid_hex: kid_hex.to_owned(),
             public_key_hex: public_key_hex.to_owned(),
             private_key_seed_hex: private_key_seed_hex.to_owned(),
             payload_hex: hex::encode(effective_payload),
             cose_sign1_hex: hex::encode(mutated),
-            expected_error: Some(expected_error),
+            expected_error: Some(expected_error.to_owned()),
         });
     }
     Ok(())
@@ -317,7 +287,7 @@ fn key_case(
     let key = cose_key_from_public_bytes(algorithm, public).map_err(|_| GenerateError::Cose)?;
     Ok(KeyCase {
         id: format!("cose-key-{}-public", name.to_ascii_lowercase()),
-        algorithm: name,
+        algorithm: name.to_owned(),
         private_key_seed_hex: hex::encode(seed),
         public_key_hex: hex::encode(public),
         cose_key_hex: hex::encode(cose_key_to_vec(&key).map_err(|_| GenerateError::Cose)?),
@@ -325,12 +295,6 @@ fn key_case(
             .map_err(|_| GenerateError::Cose)?
             .to_string(),
     })
-}
-
-fn write_suite(path: &str, suite: &impl Serialize) -> Result<(), GenerateError> {
-    let mut output = serde_json::to_vec_pretty(suite).map_err(|_| GenerateError::Json)?;
-    output.push(b'\n');
-    fs::write(repository_root().join(path), output).map_err(|_| GenerateError::Write)
 }
 
 fn patterned<const N: usize>(marker: u8) -> [u8; N] {

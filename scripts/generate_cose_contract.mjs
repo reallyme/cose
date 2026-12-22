@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { vectorContracts, vectorPaths } from "./generate_vector_contracts.mjs";
 import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
 import { createHash } from "node:crypto";
 import { errorPaths, mobileErrors } from "./generate_mobile_errors.mjs";
@@ -18,6 +19,7 @@ import {equalityExtensions} from "./schema_contract.mjs";
 const inventoryPath = "gen/projections/cose.json";
 export const generatedPaths = [
   inventoryPath,
+  ...vectorPaths,
   ...abiPaths,
   ...errorPaths,
   ...sdkPaths,
@@ -49,8 +51,8 @@ export function filesUnder(root,path) {
     entry.isDirectory()?filesUnder(root,join(path,entry.name)):[join(path,entry.name)]);
 }
 
-// Only staged, freshly generated files enter the inventory. The policy job
-// can check drift without executing a generator from the candidate branch.
+// This inventory binds the public cose.proto projections only. Both the SDK
+// and independent fixture codecs are regenerated and compared by checkFreshness.
 function writeProjectionInventory(root) {
   const scripts = [
     "generate_cose_contract", "generate_mobile_errors", "generate_native_abi", "generate_native_projections",
@@ -77,6 +79,7 @@ function writeProjectionInventory(root) {
 function generateInPlace(root) {
   checkGeneratorVersions(root);
   run("buf",["lint"],root);
+  run("buf", ["lint", "tools/proto"], root);
   run("buf",["generate","--path","crates/proto/proto/reallyme"],root);
   const schema=readFileSync(join(root,schemaPath),"utf8");
   // These are schema-derived compatibility projections, not edits to Buffa
@@ -94,7 +97,11 @@ ${generateErrorAliases(schema).proto}
 ${equalityExtensions(schema)}
 `;
   const files=nativeContractFiles(root,schema);
-  const descriptor=JSON.parse(run("buf",["build","--as-file-descriptor-set","--exclude-imports","--exclude-source-info","-o","-#format=json"],root));
+  const describe = (...paths) => JSON.parse(run("buf", [
+    "build", ...paths, "--as-file-descriptor-set", "--exclude-imports", "--exclude-source-info", "-o", "-#format=json",
+  ], root));
+  const descriptor = describe();
+  for (const [path, source] of vectorContracts(describe("tools/proto"))) files.set(join(root, path), source);
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
   const abi=nativeAbi(schema);
   for(const [path,source] of abi.files) files.set(join(root,path),source);
@@ -116,7 +123,7 @@ ${equalityExtensions(schema)}
 function inStaging(root,callback) {
   const temporary=mkdtempSync(join(tmpdir(),"cose-contract-freshness-"));
   try {
-    for(const path of ["buf.yaml","buf.gen.yaml","rust-toolchain.toml","crates/proto/proto"]) {
+    for(const path of ["buf.yaml","buf.gen.yaml","rust-toolchain.toml","crates/proto/proto","tools/proto"]) {
       mkdirSync(dirname(join(temporary,path)),{recursive:true});
       cpSync(join(root,path),join(temporary,path),{recursive:true});
     }
