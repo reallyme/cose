@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError
 import io
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ import sys
 import tarfile
 import tempfile
 import unittest
+
+from check_repository_privacy import snapshot
 
 SOURCE = Path(__file__).resolve().parent
 POLICY = (SOURCE.parent / ".gitignore").read_bytes()
@@ -58,6 +61,15 @@ class PrivacyTests(unittest.TestCase):
         commit = self.git("hash-object", "-t", "commit", "-w", "--stdin", data=raw).strip()
         self.git("update-ref", "HEAD", commit.decode())
         return commit
+
+    def test_snapshot_preserves_the_inspected_paths_and_policy(self) -> None:
+        reference = snapshot(self.root)
+        self.assertEqual(reference.paths, (b".gitignore",))
+        self.assertEqual(reference.policies[b".gitignore"], (self.root / ".gitignore").read_bytes())
+        with self.assertRaises(FrozenInstanceError):
+            reference.paths = ()
+        with self.assertRaises(TypeError):
+            reference.policies[b".gitignore"] = b""
 
     def test_clean_index_and_negation_are_allowed(self) -> None:
         self.write("public.scratch")

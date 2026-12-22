@@ -12,6 +12,7 @@ An index snapshot prevents an unstaged ignore edit from hiding a force-add.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import gzip
 import hashlib
 import os
@@ -23,6 +24,7 @@ import tarfile
 import tempfile
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 
 MAX_COMMAND_BYTES = 64 * 1024 * 1024
 MAX_POLICY_BYTES = 1024 * 1024
@@ -111,10 +113,10 @@ def checked_path(path: bytes) -> str:
     return os.fsdecode(path)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Snapshot:
-    paths: list[bytes]
-    policies: dict[bytes, bytes]
+    paths: tuple[bytes, ...]
+    policies: MappingProxyType[bytes, bytes]
 
 
 def snapshot(repository: Path, tree: str | None = None,
@@ -159,7 +161,7 @@ def snapshot(repository: Path, tree: str | None = None,
         # scanning the superproject's gitlink rather than its actual contents.
         if mode == b"160000":
             raise PrivacyError(Reason.PATH)
-    return Snapshot(paths, policies)
+    return Snapshot(tuple(paths), MappingProxyType(policies))
 
 
 def mandatory_names(policy: Snapshot) -> frozenset[str]:
@@ -182,7 +184,7 @@ def mandatory_names(policy: Snapshot) -> frozenset[str]:
     return frozenset(names)
 
 
-def ignored_paths(policy: Snapshot, paths: list[bytes], mandatory: frozenset[str]) -> set[bytes]:
+def ignored_paths(policy: Snapshot, paths: Sequence[bytes], mandatory: frozenset[str]) -> set[bytes]:
     if not paths:
         return set()
     blocked = {path for path in paths if any(
@@ -217,7 +219,7 @@ def check_snapshot(current: Snapshot, reference: Snapshot) -> None:
         raise PrivacyError(Reason.VIOLATION)
 
 
-def check_working_ignores(repository: Path, paths: list[bytes]) -> None:
+def check_working_ignores(repository: Path, paths: Sequence[bytes]) -> None:
     if not paths:
         return
     result = command(["git", "-c", "core.excludesFile=/dev/null", "-C", str(repository), "check-ignore", "--no-index", "-z", "--stdin"],
@@ -264,7 +266,7 @@ def check_trees(repository: Path, trees: list[bytes], reference: Snapshot) -> No
     all_paths: set[bytes] = set()
     for policies, paths in groups.items():
         all_paths.update(paths)
-        if ignored_paths(Snapshot([], dict(policies)), list(paths), mandatory):
+        if ignored_paths(Snapshot((), MappingProxyType(dict(policies))), list(paths), mandatory):
             raise PrivacyError(Reason.VIOLATION)
     if ignored_paths(reference, list(all_paths), mandatory):
         raise PrivacyError(Reason.VIOLATION)
@@ -325,7 +327,8 @@ def check_archive(archive: Path, prefix: str, reference: Snapshot, repository: P
         raise PrivacyError(Reason.ARCHIVE) from error
     if len(package_roots) != 1 or not mapped:
         raise PrivacyError(Reason.ARCHIVE)
-    if ignored_paths(reference, mapped, mandatory) or ignored_paths(Snapshot(mapped, archive_policies), mapped, mandatory):
+    packaged = Snapshot(tuple(mapped), MappingProxyType(archive_policies))
+    if ignored_paths(reference, packaged.paths, mandatory) or ignored_paths(packaged, packaged.paths, mandatory):
         raise PrivacyError(Reason.VIOLATION)
     if repository is not None:
         check_working_ignores(repository, mapped)
