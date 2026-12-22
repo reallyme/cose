@@ -55,7 +55,7 @@ export function filesUnder(root,path) {
 
 // This inventory binds the public cose.proto projections only. Both the SDK
 // and independent tool codecs are regenerated and compared by checkFreshness.
-function writeProjectionInventory(root) {
+export function projectionInventory(root, readSource) {
   const scripts = [
     "generate_cose_contract", "generate_mobile_errors", "generate_native_abi", "generate_native_projections",
     "generate_native_records", "generate_sdk_sign1", "native_adapter_bindings",
@@ -69,13 +69,19 @@ function writeProjectionInventory(root) {
     ...abiPaths, ...sdkPaths, ...errorPaths, "crates/proto/src/contract_extensions.rs",
     ...filesUnder(root, "crates/cose/src/generated_contract"),
   ];
-  const entries = paths => paths.sort().map(path => {
+  const entries = paths => paths.sort().map(path => [
+    path, createHash("sha256").update(readSource(path)).digest("hex"),
+  ]);
+  return JSON.stringify({ version: 1, inputs: entries(inputs), outputs: entries(outputs) }, null, 2) + "\n";
+}
+
+function writeProjectionInventory(root) {
+  const data = projectionInventory(root, path => {
     const source = path.startsWith("scripts/") ? new URL("../" + path, import.meta.url) : join(root, path);
-    return [path, createHash("sha256").update(readFileSync(source)).digest("hex")];
+    return readFileSync(source);
   });
-  const data = { version: 1, inputs: entries(inputs), outputs: entries(outputs) };
   mkdirSync(dirname(join(root, inventoryPath)), { recursive: true });
-  writeFileSync(join(root, inventoryPath), JSON.stringify(data, null, 2) + "\n");
+  writeFileSync(join(root, inventoryPath), data);
 }
 
 function generateInPlace(root) {

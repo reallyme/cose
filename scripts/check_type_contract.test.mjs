@@ -240,6 +240,25 @@ test("policy-only Buffa validation rejects tampered projection inventory digests
   }, false), /projection inventory digest mismatch/u);
 });
 
+test("policy-only Buffa validation rejects omitted inputs, omitted outputs and duplicate entries", () => {
+  const name = "gen/projections/cose.json";
+  for (const field of ["inputs", "outputs"]) {
+    for (const duplicate of [false, true]) {
+      const inventory = JSON.parse(readFileSync(name, "utf8"));
+      const entries = inventory[field];
+      if (duplicate) entries.push(entries[0]);
+      else entries.splice(0, 1);
+      const altered = JSON.stringify(inventory, null, 2) + "\n";
+      assert.throws(() => assertGuardedBuffaContract({
+        root: process.cwd(),
+        readText: path => path === name ? altered : readFileSync(path, "utf8"),
+        fail: message => assert.fail(message),
+        assertWorkflowRunStep: () => {},
+      }, false), /incomplete file set/u);
+    }
+  }
+});
+
 test("type contract enforces signature/callback includes and where-clause impl methods", () => {
   const sigModule = "crates/cose/src/policy/validate.rs";
   assert.throws(
