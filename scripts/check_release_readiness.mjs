@@ -714,6 +714,9 @@ assertContains("crates/proto/Cargo.toml", `name = "${expectedProtoPackageName}"`
 assertContains("crates/proto/Cargo.toml", `version = "${expectedVersion}"`);
 assertContains("crates/proto/Cargo.toml", "publish = true");
 assertContains("crates/proto/src/generated.rs", "COSE_PROTO_PACKAGE");
+if (generatedFreshnessMode) {
+  runCommands([["node", ["--test", "scripts/generate_descriptor_reader.test.mjs"]]]);
+}
 assertGuardedBuffaContract({root,readText,fail,assertWorkflowRunStep,installBufRun:verifiedBufInstallCommand},generatedFreshnessMode);
 assertContains("crates/cose/src/wire.rs", "reallyme_cose_proto::generated::proto::reallyme::cose::v1");
 assertContains("crates/cose/src/wire.rs", "DecodeOptions::new()");

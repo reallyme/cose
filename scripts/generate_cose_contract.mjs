@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { readDescriptor } from "./generate_descriptor_reader.mjs";
 import { hookState, hookStatePath } from "./generate_hook_state.mjs";
 import { vectorContracts, vectorPaths } from "./generate_vector_contracts.mjs";
 import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
@@ -105,7 +106,7 @@ ${generateErrorAliases(schema).proto}
 ${equalityExtensions(schema)}
 `;
   const files=nativeContractFiles(root,schema);
-  const describe = (...paths) => JSON.parse(run("buf", [
+  const describe = (...paths) => readDescriptor(run("buf", [
     "build", ...paths, "--as-file-descriptor-set", "--exclude-imports", "--exclude-source-info", "-o", "-#format=json",
   ], root));
   const descriptor = describe();
