@@ -207,9 +207,11 @@ test("receipt accessors borrow the projected owner and preserve authenticated pr
   assert.match(receipt,/fn verification_context\(&self\) -> &\[u8; 32\] \{ &self.context \}/u);
   assert.match(receipt,/fn selected_certificate_sha256\(&self\) -> Option<&\[u8; 32\]> \{ self.certificate_digest.as_deref\(\) \}/u);
   assert.match(receipt,/fn unprotected_headers\(&self\) -> &\[u8\] \{ &self.unprotected \}/u);
+  const unknown = schema.replace('"accessor":{"name":"verification_context"', '"unused":{"name":"verification_context"');
+  assert.notEqual(unknown,schema);
+  assert.throws(()=>nativeProjections(unknown), /invalid RustProjection record/u);
   for(const changed of [
     schema.replace('"accessor":{"name":"verification_context"', '"accessor":{"name":"policy"'),
-    schema.replace('"accessor":{"name":"verification_context"', '"unused":{"name":"verification_context"'),
     schema.replace('"accessor":{"name":"verification_context"', '"accessor":{"name":"invalid-name"'),
     schema.replace('"visibility":"internal","accessor":', '"visibility":"public","accessor":'),
   ]) {

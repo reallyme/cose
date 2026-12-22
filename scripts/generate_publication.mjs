@@ -9,7 +9,7 @@ const namespace = "reallyme.cose.publication.v1";
 const option = (value, name) => value.options?.[`[${namespace}.${name}]`] === true;
 
 const scalar = new Map([
-  ["TYPE_STRING", "text"], ["TYPE_BOOL", "boolean"], ["TYPE_UINT64", "safeId"],
+  ["TYPE_STRING", "text"], ["TYPE_BOOL", "boolean"], ["TYPE_UINT64", "safeId"], ["TYPE_UINT32", "uint32"],
 ]);
 
 // These are the native JSON formats emitted by external commands. In
@@ -48,6 +48,12 @@ export function publicationReader(document) {
       const present = `Object.hasOwn(value, "${key}")`;
       return optional ? `(!${present} || ${check})` : `${present} && ${check}`;
     });
+    // These records are owned by the generator. Extra keys usually indicate
+    // a misspelled annotation and must not silently change a projection.
+    if (message.name.startsWith("Rust") || message.name.startsWith("Projection")) {
+      const allowed = [...keys].map(key => `"${key}"`).join(", ");
+      fields.unshift(`Object.keys(value).every(key => [${allowed}].includes(key))`);
+    }
     validators.set(name, `const ${name} = value => object(value) &&\n  ${fields.join(" &&\n  ")};`);
     return name;
   }
@@ -60,6 +66,7 @@ export function publicationReader(document) {
   return value;
 }`);
   }
+  visit(messages.get("." + namespace + ".ProjectionInventory"), []);
   if (validators.size !== file.messageType.length) throw new TypeError("unreachable publication schema");
   const definitions = Array.from(validators.values()).join("\n\n");
   const header = readFileSync(new URL(import.meta.url), "utf8").split(/\r?\n/u).slice(0, 3).join("\n");
@@ -69,9 +76,27 @@ export function publicationReader(document) {
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = value => typeof value === "string";
 const boolean = value => typeof value === "boolean";
+const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 const safeId = value => Number.isSafeInteger(value) && value >= 0;
 
 ${definitions}
+
+function digestPairs(entries) {
+  if (entries.length === 0) throw new TypeError("empty projection inventory");
+  return Array.from(entries, ({ path, sha256 }, i) => {
+    if (!/^[a-zA-Z0-9_.+@/-]+$/u.test(path) || path.split("/").some(part => !part || part === "." || part === "..") ||
+        (i > 0 && path <= entries[i - 1].path) || !/^[a-f0-9]{64}$/u.test(sha256)) {
+      throw new TypeError("invalid projection digest");
+    }
+    return [path, sha256];
+  });
+}
+
+export function encodeProjectionInventory(value) {
+  if (!isProjectionInventory(value) || value.version !== 1) throw new TypeError("invalid projection inventory");
+  const { version, inputs, outputs } = value;
+  return JSON.stringify({ version, inputs: digestPairs(inputs), outputs: digestPairs(outputs) }, null, 2) + "\\n";
+}
 
 ${readers.join("\n\n")}
 `;

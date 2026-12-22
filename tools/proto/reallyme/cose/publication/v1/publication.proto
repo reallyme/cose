@@ -92,3 +92,49 @@ message SwiftProduct {
 message SwiftProductType {
   optional google.protobuf.ListValue library = 1;
 }
+
+// The version 1 inventory represents each digest as a [path, sha256] tuple.
+message ProjectionInventory {
+  uint32 version = 1;
+  repeated ProjectionDigest inputs = 2;
+  repeated ProjectionDigest outputs = 3;
+}
+
+message ProjectionDigest {
+  string path = 1;
+  string sha256 = 2;
+}
+
+message RustProjection {
+  option (input) = true;
+  string binding = 1;
+  string message = 2;
+  repeated RustField fields = 3;
+  optional bool borrowed = 4;
+  optional bool non_exhaustive = 5 [json_name = "non_exhaustive"];
+  optional bool copy = 6;
+  optional bool accessors = 7;
+  repeated RustOmission omit = 8 [(absent_list) = true];
+}
+
+message RustField {
+  string name = 1;
+  string visibility = 2;
+  optional string port = 3;
+  optional string source = 4;
+  optional string view = 5;
+  optional string representation = 6;
+  optional uint32 width = 7;
+  repeated string sources = 8 [(absent_list) = true];
+  optional RustAccessor accessor = 9;
+}
+
+message RustAccessor {
+  string name = 1;
+  string doc = 2;
+}
+
+message RustOmission {
+  repeated string fields = 1;
+  string reason = 2;
+}

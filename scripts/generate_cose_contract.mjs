@@ -7,6 +7,7 @@ import { publicationReader, publicationPath } from "./generate_publication.mjs";
 import { hookState, hookStatePath } from "./generate_hook_state.mjs";
 import { vectorContracts, vectorPaths } from "./generate_vector_contracts.mjs";
 import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { errorPaths, mobileErrors } from "./generate_mobile_errors.mjs";
 import {spawnSync} from "node:child_process";
@@ -58,7 +59,7 @@ export function filesUnder(root,path) {
 
 // This inventory binds the public cose.proto projections only. Both the SDK
 // and independent tool codecs are regenerated and compared by checkFreshness.
-export function projectionInventory(root, readSource) {
+export function projectionInventory(root, readSource, encode = createRequire(import.meta.url)("./gen/publication.mjs").encodeProjectionInventory) {
   const scripts = [
     "generate_cose_contract", "generate_mobile_errors", "generate_native_abi", "generate_native_projections",
     "generate_native_records", "generate_sdk_sign1", "native_adapter_bindings",
@@ -72,17 +73,17 @@ export function projectionInventory(root, readSource) {
     ...abiPaths, ...sdkPaths, ...errorPaths, "crates/proto/src/contract_extensions.rs",
     ...filesUnder(root, "crates/cose/src/generated_contract"),
   ];
-  const entries = paths => paths.sort().map(path => [
-    path, createHash("sha256").update(readSource(path)).digest("hex"),
-  ]);
-  return JSON.stringify({ version: 1, inputs: entries(inputs), outputs: entries(outputs) }, null, 2) + "\n";
+  const entries = paths => paths.sort().map(path => ({
+    path, sha256: createHash("sha256").update(readSource(path)).digest("hex"),
+  }));
+  return encode({ version: 1, inputs: entries(inputs), outputs: entries(outputs) });
 }
 
-function writeProjectionInventory(root) {
+function writeProjectionInventory(root, encode) {
   const data = projectionInventory(root, path => {
     const source = path.startsWith("scripts/") ? new URL("../" + path, import.meta.url) : join(root, path);
     return readFileSync(source);
-  });
+  }, encode);
   mkdirSync(dirname(join(root, inventoryPath)), { recursive: true });
   writeFileSync(join(root, inventoryPath), data);
 }
@@ -107,7 +108,6 @@ pub const COSE_PROTO_PACKAGE: &str = <CoseOperationRequest as buffa::MessageName
 ${generateErrorAliases(schema).proto}
 ${equalityExtensions(schema)}
 `;
-  const files=nativeContractFiles(root,schema);
   const describe = (...paths) => readDescriptor(run("buf", [
     "build", ...paths, "--as-file-descriptor-set", "--exclude-imports", "--exclude-source-info", "-o", "-#format=json",
   ], root));
@@ -115,9 +115,15 @@ ${equalityExtensions(schema)}
   const tools = describe("tools/proto").file;
   const hooks = tools.filter(file => file.package === "reallyme.cose.hooks.v1");
   if (hooks.length !== 1) throw new TypeError("expected one hook installation schema");
-  files.set(join(root, hookStatePath), hookState(hooks[0]));
   const publication = tools.filter(file => file.package === "reallyme.cose.publication.v1");
-  files.set(join(root, publicationPath), publicationReader({ file: publication }));
+  // Bootstrap from the staged descriptors so clean regeneration never
+  // consumes an existing checkout's reader or inventory encoder.
+  const binding = join(root, publicationPath);
+  mkdirSync(dirname(binding), { recursive: true });
+  writeFileSync(binding, publicationReader({ file: publication }));
+  const { decodeRustProjection, encodeProjectionInventory } = createRequire(import.meta.url)(binding);
+  const files = nativeContractFiles(root, schema, decodeRustProjection);
+  files.set(join(root, hookStatePath), hookState(hooks[0]));
   const vectors = tools.filter(file => file !== hooks[0] && file !== publication[0]);
   for (const [path, source] of vectorContracts({ file: vectors })) files.set(join(root, path), source);
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
@@ -135,7 +141,7 @@ ${equalityExtensions(schema)}
   for(const [path,source] of files) {mkdirSync(dirname(path),{recursive:true});writeFileSync(path,source);}
   const rust=generatedPaths.flatMap(path=>path.endsWith(".rs")?[path]:filesUnder(root,path)).filter(path=>path.endsWith(".rs"));
   run("rustfmt",["--edition","2021","--config","skip_children=true",...rust],root);
-  writeProjectionInventory(root);
+  writeProjectionInventory(root, encodeProjectionInventory);
 }
 
 function inStaging(root,callback) {

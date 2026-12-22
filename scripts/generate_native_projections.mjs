@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { createRequire } from "node:module";
+
 // Derive access from the projected storage type. A byte owner can only
 // yield a shared borrow, including when its authenticated field is optional.
 function accessor(entry, field, type) {
@@ -29,12 +31,12 @@ function accessor(entry, field, type) {
 // Buffa owns the portable messages. These declarations retain the existing
 // borrowed signatures and protected receipt fields without a second field list
 // in Rust. Every source field must be projected or explicitly supplied elsewhere.
-export function nativeProjections(schema) {
+export function nativeProjections(schema, decode = createRequire(import.meta.url)("./gen/publication.mjs").decodeRustProjection) {
   const messages = new Map([...schema.matchAll(/message (\w+) \{([\s\S]*?)\n\}/gu)].map(([, name, body]) => [name, new Map([...body.matchAll(/^\s*(?:(optional|repeated) )?(\w+) (\w+) = \d+;/gmu)].map(([, cardinality, type, field]) => [field, {cardinality, type}]))]));
   const types = new Map([...schema.matchAll(/\/\/ Rust (?:closed enum|closed value|payload enum|byte limits): (\w+)\n(?:message|enum) (\w+) /gu)].map(([, native, wire]) => [wire, native]));
   const projections = [];
   for (const [, json] of schema.matchAll(/^\/\/ Rust projection: (.+)$/gmu)) {
-    const projection = JSON.parse(json);
+    const projection = decode(json);
     if (!/^[a-z0-9_/]+\.rs#\w+$/u.test(projection.binding) || !messages.has(projection.message)) throw new TypeError("invalid native projection binding");
     const [path, name] = projection.binding.split("#");
     const used = new Set();

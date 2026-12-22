@@ -7,6 +7,7 @@ import {spawnSync} from "node:child_process";
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
+import { decodeRustProjection, encodeProjectionInventory } from "./gen/publication.mjs";
 import test from "node:test";
 import {checkFreshness,generate,generatedPaths,filesUnder} from "./generate_cose_contract.mjs";
 import {nativeAdapterBindings} from "./native_adapter_bindings.mjs";
@@ -180,4 +181,27 @@ test("publication evidence checks nested workflow IDs, Cargo visibility and Swif
   ] }));
   assert.equal(swift(["FFI", null]).targets[0].dependencies[0].target[0], "FFI");
   assert.throws(() => swift("FFI"), TypeError);
+});
+
+test("projection inventories preserve ordered path and digest pairs", () => {
+  const sha256 = "a".repeat(64);
+  const item = { path: "src/a.proto", sha256 };
+  const record = { version: 1, inputs: [item], outputs: [{ ...item, path: "gen/a.rs" }] };
+  assert.equal(encodeProjectionInventory(record), JSON.stringify({
+    version: 1, inputs: [[item.path, sha256]], outputs: [["gen/a.rs", sha256]],
+  }, null, 2) + "\n");
+  for (const inputs of [[], [item, item], [item, { ...item, path: "a" }], [{ ...item, path: "../a" }],
+    [{ ...item, sha256: "0" }], [{ ...item, extra: 1 }], [null], Array(1)]) {
+    assert.throws(() => encodeProjectionInventory({ ...record, inputs }), TypeError);
+  }
+  assert.throws(() => encodeProjectionInventory({ ...record, version: 2 }), TypeError);
+});
+
+test("native projections reject unknown annotations and malformed field metadata", () => {
+  const field = { name: "id", visibility: "internal" };
+  const value = { binding: "types.rs#Id", message: "Id", fields: [field] };
+  assert.deepEqual(decodeRustProjection(JSON.stringify(value)), value);
+  for (const extra of [{ width: -1 }, { width: 2 ** 32 }, { accessor: {} }, { sources: [1] }, { typo: true }]) {
+    assert.throws(() => decodeRustProjection(JSON.stringify({ ...value, fields: [{ ...field, ...extra }] })), TypeError);
+  }
 });

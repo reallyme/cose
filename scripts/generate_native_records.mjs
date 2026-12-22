@@ -56,9 +56,9 @@ export function generateErrorAliases(schema) {
   };
 }
 
-export function nativeContractFiles(root, schema) {
+export function nativeContractFiles(root, schema, decodeProjection) {
   const directory=resolve(root,"crates/cose/src/generated_contract");
-  const files=generateNativeRecords(schema);
+  const files=generateNativeRecords(schema, decodeProjection);
   for (const [name, source] of transportFiles(schema)) {
     if (files.has(name)) throw new TypeError("duplicate transport output");
     files.set(name, source);
@@ -78,7 +78,7 @@ export function nativeContractFiles(root, schema) {
 
 // Buffa emits every enum. This companion only projects native records and
 // assembles modules. The orchestrator copies adapter syntax and applies rustfmt.
-function generateNativeRecords(schema) {
+function generateNativeRecords(schema, decodeProjection) {
   const files = new Map();
   const modules = ["mod alias_checks;", "mod error_aliases;", "mod constants;", '#[cfg(feature="wire")]\npub use constants::CONSTANTS;', "pub use constants::values;"];
   for (const adapter of nativeAdapterBindings(schema)) {
@@ -86,7 +86,7 @@ function generateNativeRecords(schema) {
   }
   generateClosedValues(schema, files, modules);
   generateByteLimits(schema,files,modules);
-  for (const projection of nativeProjections(schema)) {
+  for (const projection of nativeProjections(schema, decodeProjection)) {
     if(files.has(`${projection.module}.rs`)) throw new TypeError("duplicate native declaration");
     files.set(`${projection.module}.rs`, header + projection.source);
     modules.push(moduleExports(projection.module, projection.name, false));
