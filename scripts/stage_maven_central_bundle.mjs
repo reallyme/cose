@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeArtifact } from "./gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, realpathSync, rmSync } from "node:fs";
@@ -68,7 +69,7 @@ function readArtifact(id) {
   const metadata = run("gh", ["api", "--hostname", "github.com", `repos/${repository}/actions/artifacts/${id}`],
     "could not read the retained preflight artifact metadata");
   try {
-    return JSON.parse(metadata);
+    return decodeArtifact(metadata);
   } catch {
     fail("GitHub returned invalid preflight artifact metadata");
   }

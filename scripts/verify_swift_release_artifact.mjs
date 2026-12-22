@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeSwiftPackage } from "./gen/publication.mjs";
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -81,7 +82,7 @@ let metadata;
 const releaseEnvironment = { ...process.env };
 delete releaseEnvironment.REALLYME_COSE_SWIFTPM_USE_LOCAL;
 try {
-  metadata = JSON.parse(execFileSync("swift", ["package", "--package-path", dirname(resolve(manifestPath)), "dump-package"], {
+  metadata = decodeSwiftPackage(execFileSync("swift", ["package", "--package-path", dirname(resolve(manifestPath)), "dump-package"], {
     encoding: "utf8",
     maxBuffer: 1_048_576,
     stdio: ["ignore", "pipe", "ignore"],

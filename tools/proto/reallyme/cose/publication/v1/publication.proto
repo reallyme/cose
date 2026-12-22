@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.cose.publication.v1;
+
+import "google/protobuf/descriptor.proto";
+import "google/protobuf/struct.proto";
+
+// Project only the fields consumed by the release checks. External tools may
+// add unrelated fields, but cannot omit or coerce required evidence.
+extend google.protobuf.MessageOptions {
+  bool input = 52301;
+}
+
+extend google.protobuf.FieldOptions {
+  bool nullable = 52303;
+  bool absent_list = 52304;
+}
+
+// Cargo uses null for unrestricted publication and [] for private packages.
+message CargoMetadata {
+  option (input) = true;
+  repeated CargoPackage packages = 1;
+  string target_directory = 2 [json_name = "target_directory"];
+}
+
+message CargoPackage {
+  string name = 1;
+  string version = 2;
+  repeated string publish = 3 [(nullable) = true];
+  repeated CargoDependency dependencies = 4;
+  string manifest_path = 5 [json_name = "manifest_path"];
+}
+
+message CargoDependency {
+  string name = 1;
+  string req = 2;
+  string source = 3 [(nullable) = true];
+  optional string package = 4 [(nullable) = true];
+  optional string kind = 5 [(nullable) = true];
+  optional string path = 6;
+}
+
+// GitHub Actions describes one retained preflight artifact per response.
+message Artifact {
+  option (input) = true;
+  string name = 1;
+  uint64 id = 2;
+  uint64 size_in_bytes = 3 [json_name = "size_in_bytes"];
+  bool expired = 4;
+  string digest = 5;
+  WorkflowRun workflow_run = 6 [json_name = "workflow_run"];
+}
+
+message WorkflowRun {
+  uint64 id = 1;
+  string head_sha = 2 [json_name = "head_sha"];
+  string head_branch = 3 [json_name = "head_branch"];
+}
+
+// SwiftPM uses variable-length tuples for dependency and product kinds.
+// The release verifier checks the selected binary and facade by name.
+message SwiftPackage {
+  option (input) = true;
+  repeated SwiftTarget targets = 1;
+  repeated SwiftProduct products = 2;
+}
+
+message SwiftTarget {
+  string name = 1;
+  string type = 2;
+  optional string url = 3 [(nullable) = true];
+  optional string path = 4 [(nullable) = true];
+  optional string checksum = 5 [(nullable) = true];
+  repeated SwiftDependency dependencies = 6 [(absent_list) = true];
+}
+
+message SwiftDependency {
+  optional google.protobuf.ListValue by_name = 1;
+  optional google.protobuf.ListValue target = 2;
+}
+
+message SwiftProduct {
+  string name = 1;
+  SwiftProductType type = 2;
+  repeated string targets = 3;
+}
+
+message SwiftProductType {
+  optional google.protobuf.ListValue library = 1;
+}

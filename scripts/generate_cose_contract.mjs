@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { readDescriptor } from "./generate_descriptor_reader.mjs";
+import { publicationReader, publicationPath } from "./generate_publication.mjs";
 import { hookState, hookStatePath } from "./generate_hook_state.mjs";
 import { vectorContracts, vectorPaths } from "./generate_vector_contracts.mjs";
 import { abiPaths, nativeAbi } from "./generate_native_abi.mjs";
@@ -23,6 +24,7 @@ export const generatedPaths = [
   inventoryPath,
   ...vectorPaths,
   hookStatePath,
+  publicationPath,
   ...abiPaths,
   ...errorPaths,
   ...sdkPaths,
@@ -114,7 +116,9 @@ ${equalityExtensions(schema)}
   const hooks = tools.filter(file => file.package === "reallyme.cose.hooks.v1");
   if (hooks.length !== 1) throw new TypeError("expected one hook installation schema");
   files.set(join(root, hookStatePath), hookState(hooks[0]));
-  const vectors = tools.filter(file => file !== hooks[0]);
+  const publication = tools.filter(file => file.package === "reallyme.cose.publication.v1");
+  files.set(join(root, publicationPath), publicationReader({ file: publication }));
+  const vectors = tools.filter(file => file !== hooks[0] && file !== publication[0]);
   for (const [path, source] of vectorContracts({ file: vectors })) files.set(join(root, path), source);
   for(const [path,source] of mobileErrors(descriptor)) files.set(join(root,path),source);
   const abi=nativeAbi(schema);

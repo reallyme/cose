@@ -148,3 +148,36 @@ test("vector projections follow the fixture schema and cannot drift independentl
   assert.throws(() => generate(root), /unsupported vector field type/u);
   assert.deepEqual(snapshot(root), generated);
 }));
+
+test("publication tooling reproduces its reader and rejects edited output and unsupported schema changes", () => fixture(root => {
+  generate(root);
+  const output = join(root, "scripts/gen/publication.mjs");
+  const expected = readFileSync(output, "utf8");
+  assert.equal(expected, readFileSync(new URL("./gen/publication.mjs", import.meta.url), "utf8"));
+  writeFileSync(output, expected + "\n// drift\n");
+  assert.throws(() => checkFreshness(root), /stale generated contract: scripts\/gen\/publication/u);
+  const schema = join(root, "tools/proto/reallyme/cose/publication/v1/publication.proto");
+  writeFileSync(schema, readFileSync(schema, "utf8").replace("string digest", "bytes digest"));
+  assert.throws(() => generate(root), /unsupported publication field/u);
+  assert.equal(readFileSync(output, "utf8"), expected + "\n// drift\n");
+}));
+
+test("publication evidence checks nested workflow IDs, Cargo visibility and Swift dependency tuples", async () => {
+  const { decodeArtifact, decodeCargoMetadata, decodeSwiftPackage } = await import("./gen/publication.mjs");
+  const artifact = { name: "release", id: 1, size_in_bytes: 5, expired: false, digest: "digest",
+    workflow_run: { id: 2, head_sha: "commit", head_branch: "main" } };
+  assert.equal(decodeArtifact(JSON.stringify(artifact)).workflow_run.id, 2);
+  for (const id of ["2", 1.5, -1, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => decodeArtifact(JSON.stringify({ ...artifact, workflow_run: { ...artifact.workflow_run, id } })), TypeError);
+  }
+  const pkg = { name: "sample", version: "1.0.0", dependencies: [], manifest_path: "Cargo.toml" };
+  const cargo = publish => decodeCargoMetadata(JSON.stringify({ packages: [{ ...pkg, publish }], target_directory: "target" }));
+  assert.deepEqual(cargo([]).packages[0].publish, []);
+  assert.equal(cargo(null).packages[0].publish, null);
+  for (const invalid of [undefined, true, [false]]) assert.throws(() => cargo(invalid), TypeError);
+  const swift = target => decodeSwiftPackage(JSON.stringify({ products: [], targets: [
+    { name: "SDK", type: "regular", dependencies: [{ target }] },
+  ] }));
+  assert.equal(swift(["FFI", null]).targets[0].dependencies[0].target[0], "FFI");
+  assert.throws(() => swift("FFI"), TypeError);
+});
