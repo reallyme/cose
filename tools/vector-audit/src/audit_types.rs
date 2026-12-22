@@ -230,12 +230,12 @@ enum AuditReason {
 
 type AuditResult<T> = Result<T, AuditError>;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct Sign1Suite {
     cases: Vec<Sign1Case>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct Sign1Case {
     id: String,
     operation: String,
@@ -252,23 +252,23 @@ struct Sign1Case {
     provenance: Option<Provenance>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, serde::Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 enum Provenance {
     NodeOpenSslRfc8032,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct KeySuite {
     cases: Vec<KeyCase>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct NegativeKeySuite {
     cases: Vec<NegativeKeyCase>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct NegativeKeyCase {
     id: String,
     public_key_hex: String,
@@ -276,7 +276,7 @@ struct NegativeKeyCase {
     expected_error: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 struct KeyCase {
     id: String,
     algorithm: String,

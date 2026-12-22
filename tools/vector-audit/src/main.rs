@@ -18,7 +18,6 @@ use std::process::ExitCode;
 
 use ciborium::value::Value;
 use ciborium::{de::from_reader, ser::into_writer};
-use serde::Deserialize;
 use thiserror::Error;
 
 mod ml_kem_encrypt;

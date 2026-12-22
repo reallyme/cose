@@ -95,7 +95,7 @@ fn repo_root() -> AuditResult<PathBuf> {
     }
 }
 
-fn read_json<T: for<'de> Deserialize<'de>>(
+fn read_json<T: for<'de> serde::Deserialize<'de>>(
     repo_root: &Path,
     path: &str,
     context: AuditContext,
