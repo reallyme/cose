@@ -6,7 +6,8 @@
 const namespace = "reallyme.cose.vectors.v1";
 const audit = "tools/vector-audit/src/vector_contract.rs";
 const goldens = "tools/vector-goldens/src/vector_contract.rs";
-export const vectorPaths = [audit, goldens];
+const python = "scripts/gen/rsa_vectors.py";
+export const vectorPaths = [audit, goldens, python];
 
 function option(item, name) {
   return item.options?.[`[${namespace}.${name}]`];
@@ -80,12 +81,17 @@ function contracts(file, writing) {
   for (const message of messages.values()) {
     const mode = option(message, "vector_file")?.replace(/^FILE_MODE_/u, "");
     if (mode === undefined) continue;
+    if (mode === "PYTHON") {
+      visit(message.name, mode);
+      continue;
+    }
     if (!["AUDIT", "GENERATE", "REGENERATE"].includes(mode)) throw new TypeError("unknown vector file mode");
     if (writing && mode === "AUDIT") continue;
     visit(message.name, writing ? mode : "AUDIT");
   }
 
   for (const [name, mode] of modes) {
+    if (mode === "PYTHON") continue;
     const traits = [];
     if (mode !== "GENERATE") traits.push("serde::Deserialize");
     if (writing) traits.push("serde::Serialize");
@@ -149,5 +155,71 @@ export function vectorContracts(descriptor) {
   if (descriptor.file.length !== 1 || file.package !== namespace || file.service) {
     throw new TypeError("invalid vector descriptor");
   }
-  return new Map([[audit, contracts(file, false)], [goldens, contracts(file, true)]]);
+  return new Map([[audit, contracts(file, false)], [goldens, contracts(file, true)], [python, pythonWriter(file)]]);
+}
+
+// The Python fixture writer consumes the same proto2 presence and null
+// annotations without importing the implementations under test.
+function pythonWriter(file) {
+  const types = new Map([
+    ["TYPE_STRING", item => `isinstance(${item}, str)`],
+    ["TYPE_INT32", item => `(type(${item}) is int and -2147483648 <= ${item} <= 2147483647)`],
+    ["TYPE_UINT32", item => `(type(${item}) is int and 0 <= ${item} <= 0xffffffff)`],
+  ]);
+  const messages = new Map(file.messageType.map(message => [message.name, message]));
+  const definitions = new Map();
+  function emit(name) {
+    if (definitions.has(name)) return;
+    const message = messages.get(name);
+    if (!message || !/^[A-Z][A-Za-z0-9]*$/u.test(name) || !message.field.length) {
+      throw new TypeError("invalid fixture type");
+    }
+    // Only acyclic envelopes can be emitted as bounded validation predicates.
+    definitions.set(name, null);
+    const checks = message.field.map(field => {
+      if (!/^[a-z][a-z0-9_]*$/u.test(field.name) || field.defaultValue !== undefined ||
+          Boolean(option(field, "emit_null")) !== (field.label === "LABEL_OPTIONAL")) {
+        throw new TypeError("unsupported fixture field");
+      }
+      const key = `value["${field.name}"]`;
+      const repeated = field.label === "LABEL_REPEATED";
+      let check = types.get(field.type);
+      if (field.type === "TYPE_MESSAGE") {
+        const nested = reference(field);
+        if (definitions.get(nested) === null) throw new TypeError("recursive fixture type");
+        emit(nested);
+        check = item => `_valid_${nested}(${item})`;
+      }
+      if (!check) throw new TypeError("unsupported fixture type");
+      let condition = repeated
+        ? `(isinstance(${key}, list) and all(${check("item")} for item in ${key}))`
+        : check(key);
+      if (field.label === "LABEL_OPTIONAL") condition = `(${key} is None or ${condition})`;
+      return `"${field.name}" in value and ${condition}`;
+    });
+    definitions.set(name, `def _valid_${name}(value: object) -> bool:
+    return (
+        isinstance(value, dict)
+        and len(value) == ${checks.length}
+        and ${checks.join("\n        and ")}
+    )`);
+  }
+  const roots = file.messageType.filter(message => option(message, "vector_file") === "FILE_MODE_PYTHON");
+  if (roots.length !== 1 || roots[0].name !== "RsaVectors") throw new TypeError("missing RSA fixture contract");
+  emit(roots[0].name);
+  return `# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Generated from vectors.proto by generate_vector_contracts.mjs.
+import json
+
+
+${[...definitions.values()].join("\n\n\n")}
+
+
+def encode_rsa_vectors(value: object) -> str:
+    if not _valid_RsaVectors(value):
+        raise ValueError("invalid RSA fixture")
+    return json.dumps(value, allow_nan=False, indent=2) + "\\n"
+`;
 }

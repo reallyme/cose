@@ -205,3 +205,23 @@ test("native projections reject unknown annotations and malformed field metadata
     assert.throws(() => decodeRustProjection(JSON.stringify({ ...value, fields: [{ ...field, ...extra }] })), TypeError);
   }
 });
+
+test("RSA fixture serialization preserves released bytes and rejects shape drift", () => {
+  const result = spawnSync("python3", ["-B", "-c", `
+import json
+from pathlib import Path
+from scripts.gen.rsa_vectors import encode_rsa_vectors
+
+source = Path("crates/cose/tests/fixtures/rsa.json").read_bytes()
+record = json.loads(source)
+if encode_rsa_vectors(record).encode() != source:
+    raise AssertionError("fixture changed")
+for change in ({"registration": True}, {"wrong_mgf_signature": 0}, {"unused": ""}):
+    try:
+        encode_rsa_vectors({**record, "cases": [{**record["cases"][0], **change}]})
+    except ValueError:
+        continue
+    raise AssertionError("invalid case accepted")
+`], { cwd: new URL("../", import.meta.url), encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+});

@@ -14,6 +14,7 @@ enum FileMode {
   FILE_MODE_AUDIT = 1;
   FILE_MODE_GENERATE = 2;
   FILE_MODE_REGENERATE = 3;
+  FILE_MODE_PYTHON = 4;
 }
 
 extend google.protobuf.MessageOptions {
@@ -160,4 +161,43 @@ message ManifestSuite {
   required string path = 2;
   required uint64 case_count = 3;
   required string sha256 = 4;
+}
+
+message RsaVectors {
+  option (vector_file) = FILE_MODE_PYTHON;
+  required string schema = 1;
+  required string source = 2;
+  repeated string standards = 3;
+  required string public_spki = 4;
+  required string public_pkcs1 = 5;
+  required string wrong_public_spki = 6;
+  required string weak_public_spki = 7;
+  required string below_minimum_public_spki = 8;
+  required string payload = 9;
+  required string aad = 10;
+  required string body_protected = 11;
+  required string counter_target = 12;
+  repeated RsaCase cases = 13;
+  required uint32 max_payload_bytes = 14;
+  required string max_signature = 15;
+}
+
+message RsaCase {
+  required string id = 1;
+  required int32 registration = 2;
+  required string protected = 3;
+  required string signature = 4;
+  required string sign1_structure = 5;
+  required string sign1 = 6;
+  required string sign1_detached = 7;
+  required string empty_aad_sign1 = 8;
+  required string empty_payload_detached = 9;
+  required string sign = 10;
+  required string sign_structure = 11;
+  required string counter = 12;
+  required string counter_structure = 13;
+  required string counter0 = 14;
+  required string counter0_structure = 15;
+  optional string wrong_mgf_signature = 16 [(emit_null) = true];
+  optional string wrong_salt_signature = 17 [(emit_null) = true];
 }

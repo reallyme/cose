@@ -9,11 +9,12 @@ of COSE's Rust builders. Temporary test private keys are never committed.
 """
 
 import argparse
-import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+
+from gen.rsa_vectors import encode_rsa_vectors
 
 
 def head(major, number):
@@ -144,7 +145,7 @@ def main():
     finally:
         os.umask(previous)
     target = Path(__file__).resolve().parent.parent / "crates/cose/tests/fixtures/rsa.json"
-    target.write_text(json.dumps(vectors, indent=2) + "\n", encoding="utf-8")
+    target.write_text(encode_rsa_vectors(vectors), encoding="utf-8")
 
 
 if __name__ == "__main__":
