@@ -57,7 +57,7 @@ dependencies {
         version { strictly("[4.37.1,5.0.0)") }
     }
     constraints {
-        implementation("me.really:codec") { version { strictly("[0.5.1,0.6.0)") } }
+        implementation("me.really:codec") { version { strictly("[0.5.2,0.6.0)") } }
     }
     implementation("me.really:crypto") { version { strictly("[0.6.0,0.7.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {

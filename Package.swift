@@ -31,7 +31,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0"),
         .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.6.0")),
-        .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.5.1")),
+        .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.5.2")),
     ],
     targets: [
         nativeArtifact,

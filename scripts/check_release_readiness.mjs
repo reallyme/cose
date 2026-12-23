@@ -302,7 +302,7 @@ assertContains("crates/cose/src/wire.rs", "fn decode_json(bytes: &[u8]) -> CoseW
 assertContains("crates/cose/Cargo.toml", '"dep:serde_json"');
 assertContains(
   "Cargo.toml",
-  'reallyme-codec = { version = "^0.5.1", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
+  'reallyme-codec = { version = "^0.5.2", default-features = false, features = ["base64url", "cbor", "der", "multikey"] }',
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
@@ -1110,7 +1110,7 @@ assertCargoMetadataPolicy({
       dependencies: [
         {
           name: "reallyme-codec",
-          requirement: "^0.5.1",
+          requirement: "^0.5.2",
           source: "registry",
           defaultFeatures: false,
         },
