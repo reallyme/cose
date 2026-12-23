@@ -12,11 +12,11 @@ import { resolve, sep } from "node:path";
 // Verify the immutable official package before executing its runner. Local
 // checker/module digests remain review tripwires; the package runner supplies
 // the core and enforces proof that every applicable source policy was invoked.
-const RELEASE_READINESS_COMMIT = "fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74";
+const RELEASE_READINESS_COMMIT = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
 const RELEASE_READINESS_CORE_SHA256 =
   "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";
 const LOCAL_CHECKER_SHA256 =
-  "85779ed47bc4e9f760bbae566b1baa54d2c6d4cee203c960e310fd139ee15a35";
+  "2ec307a38d93bd0790b89c70b00d4853185c6d1559db72a51897f3b4e12701b5";
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;
 const RELEASE_READINESS_RUNNER_SHA256 =

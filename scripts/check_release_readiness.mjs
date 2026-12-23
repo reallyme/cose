@@ -11,7 +11,7 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
 const expectedReleaseReadinessVersion = "0.10.0";
-const expectedReleaseReadinessRevision = "fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74";
+const expectedReleaseReadinessRevision = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== expectedReleaseReadinessVersion || !releaseReadinessCoreUrl) {
   console.error(`Run the COSE checker through the pinned Release Readiness ${expectedReleaseReadinessVersion} runner.`);
