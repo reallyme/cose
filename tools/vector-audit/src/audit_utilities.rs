@@ -102,6 +102,3 @@ fn audit_multikey(multikey: &str, codec: u64, public: &[u8]) -> AuditResult<()> 
         AuditReason::MultikeyBytes,
     )
 }
-
-#[cfg(test)]
-mod verify_signature_tests;

@@ -3,6 +3,38 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! COSE_Sign1 signing and verification.
+//!
+//! # Example
+//! ```
+//! # #[cfg(feature = "cose-crypto")]
+//! use reallyme_cose::{cose_sign1, cose_verify1_with_policy, Algorithm, CoseError, CosePolicy, CoseSignatureAlgorithm};
+//! # #[cfg(feature = "cose-crypto")]
+//! use reallyme_crypto::dispatch::generate_keypair;
+//!
+//! # #[cfg(feature = "cose-crypto")]
+//! fn sign_and_verify() -> Result<(), CoseError> {
+//!     let (public_key, private_key) = generate_keypair(Algorithm::Ed25519)
+//!         .map_err(|_| CoseError::Crypto)?;
+//!     let kid = b"example-key";
+//!
+//!     let cose_bytes = cose_sign1(Algorithm::Ed25519, b"payload", &private_key, Some(kid))?;
+//!     let policy = CosePolicy::new()
+//!         .with_require_kid(true)
+//!         .allow_algorithm(Algorithm::Ed25519)?;
+//!
+//!     let verified = cose_verify1_with_policy(&cose_bytes, &policy, |algorithm, requested_kid| {
+//!         (algorithm == CoseSignatureAlgorithm::Ed25519 && requested_kid == kid).then(|| public_key.clone())
+//!     })?;
+//!     assert_eq!(verified.payload.as_slice(), b"payload");
+//!     assert_eq!(verified.alg, Algorithm::Ed25519);
+//!     assert_eq!(verified.kid.as_slice(), kid);
+//!     Ok(())
+//! }
+//! # #[cfg(feature = "cose-crypto")]
+//! # fn main() -> Result<(), CoseError> { sign_and_verify() }
+//! # #[cfg(not(feature = "cose-crypto"))]
+//! # fn main() {}
+//! ```
 
 mod build_sign1_signature_structure;
 pub use build_sign1_signature_structure::build_sign1_signature_structure;

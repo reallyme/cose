@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: bbc691f2c24b5356796f7f6dde605376b3c783ce
+          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
           path: .release-readiness
           persist-credentials: false
 
@@ -79,6 +79,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+
+      - name: Install locked release-readiness dependencies
+        run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -119,7 +122,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: bbc691f2c24b5356796f7f6dde605376b3c783ce
+          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
           path: .release-readiness
           persist-credentials: false
 
@@ -127,6 +130,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+
+      - name: Install locked release-readiness dependencies
+        run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins

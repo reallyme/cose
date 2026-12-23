@@ -11,6 +11,8 @@ import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.util.HexFormat
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 internal fun main(args: Array<String>) {
     val bytes = HexFormat.of()
@@ -24,14 +26,14 @@ internal fun main(args: Array<String>) {
         bytes.parseHex("a5010203262001215820") + key.copyOfRange(1, 33) +
             bytes.parseHex("225820") + key.copyOfRange(33, 65)
     val inspected = CosePublicKey.inspect(cose)
-    check(inspected.algorithm == CoseKeySignatureAlgorithm.ES256)
-    check(inspected.signatureRegistration == 201)
-    check(CoseKeySignatureAlgorithm.entries.none { it.number in setOf(0, 200, 210, 220, Int.MAX_VALUE) })
+    assertTrue(inspected.algorithm == CoseKeySignatureAlgorithm.ES256)
+    assertTrue(inspected.signatureRegistration == 201)
+    assertTrue(CoseKeySignatureAlgorithm.entries.none { it.number in setOf(0, 200, 210, 220, Int.MAX_VALUE) })
     val duplicate = cose.copyOf().also { it[0] = 0xa6.toByte() } + byteArrayOf(1, 2)
     for (invalid in listOf(duplicate, ByteArray(4097), byteArrayOf())) {
-        check(runCatching { CosePublicKey.inspect(invalid) }.exceptionOrNull() is CoseException)
+        assertTrue(runCatching { CosePublicKey.inspect(invalid) }.exceptionOrNull() is CoseException)
     }
-    check(CoseSign1.deriveKeyId(key).contentEquals(fixture.getValue("derived_kid")))
+    assertTrue(CoseSign1.deriveKeyId(key).contentEquals(fixture.getValue("derived_kid")))
     val payload = fixture.getValue("payload")
     val kid = fixture.getValue("kid")
     val envelope = fixture.getValue("envelope")
@@ -42,19 +44,19 @@ internal fun main(args: Array<String>) {
             override val publicKeyX963 = key
 
             override fun sign(message: ByteArray): ByteArray {
-                check(message.contentEquals(fixture.getValue("sig_structure")))
+                assertTrue(message.contentEquals(fixture.getValue("sig_structure")))
                 return fixture.getValue("high_s_signature_der").copyOf()
             }
         }
-    check(CoseSign1.sign(payload, kid, signer).contentEquals(envelope))
-    check(CosePreparedSign1::class.java.constructors.none { !it.isSynthetic })
+    assertTrue(CoseSign1.sign(payload, kid, signer).contentEquals(envelope))
+    assertTrue(CosePreparedSign1::class.java.constructors.none { !it.isSynthetic })
     val enrolled = key.copyOf()
     val snapshot = CoseSign1.prepare(payload, kid, enrolled)
     enrolled.fill(0)
     snapshot.use { prepared ->
         prepared.bytesToSign.fill(0)
-        check(prepared.bytesToSign.contentEquals(fixture.getValue("sig_structure")))
-        check(prepared.finish(fixture.getValue("high_s_signature_der")).contentEquals(envelope))
+        assertTrue(prepared.bytesToSign.contentEquals(fixture.getValue("sig_structure")))
+        assertTrue(prepared.finish(fixture.getValue("high_s_signature_der")).contentEquals(envelope))
     }
     snapshot.close()
     expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { snapshot.bytesToSign }
@@ -62,17 +64,17 @@ internal fun main(args: Array<String>) {
     expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) {
         CoseSign1.verify(fixture.getValue("tampered_envelope"), key, kid)
     }
-    check(CoseSign1.verify(envelope, key, kid).contentEquals(payload))
+    assertTrue(CoseSign1.verify(envelope, key, kid).contentEquals(payload))
     expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verify(highS, key, kid) }
     expect(CoseErrorReason.COMMON_INVALID_FORMAT) { CoseSign1.verify(tagged, key, kid) }
-    check(CoseSign1.verify(highS, key, kid, requireLowS = false).contentEquals(payload))
-    check(CoseSign1.verify(tagged, key, kid, requireUntagged = false).contentEquals(payload))
+    assertTrue(CoseSign1.verify(highS, key, kid, requireLowS = false).contentEquals(payload))
+    assertTrue(CoseSign1.verify(tagged, key, kid, requireUntagged = false).contentEquals(payload))
     expect(CoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED) {
         CoseSign1.prepare(payload, kid, key, options = CoseSign1Options(x5chain = List(9) { ByteArray(1) }))
     }
     expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verifyWithMetadata(highS, key, kid) }
     expect(CoseErrorReason.COMMON_INVALID_FORMAT) { CoseSign1.verifyWithMetadata(tagged, key, kid) }
-    check(CoseSign1.verifyWithMetadata(envelope, key, kid).payload.contentEquals(payload))
+    assertTrue(CoseSign1.verifyWithMetadata(envelope, key, kid).payload.contentEquals(payload))
     expect(CoseErrorReason.COMMON_INVALID_FORMAT) {
         val malformed = CoseSign1Type.MediaType("text/\uD800")
         CoseSign1.prepare(payload, kid, key, options = CoseSign1Options(type = malformed))
@@ -105,7 +107,7 @@ internal fun main(args: Array<String>) {
         val content = ByteArray(length) { it.toByte() }
         val aad = byteArrayOf(length.toByte())
         val signed = CoseSign1.sign(content, kid, jcaSigner, aad)
-        check(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid, aad).contentEquals(content))
+        assertTrue(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid, aad).contentEquals(content))
         expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid) }
     }
     val type = CoseSign1Type.ContentFormat(61u)
@@ -115,15 +117,15 @@ internal fun main(args: Array<String>) {
     val verified =
         CoseSign1
             .verifyWithMetadata(detached, jcaSigner.publicKeyX963, kid, detachedPayload = payload, expectedType = type)
-    check(verified.payload == null && verified.type == type)
-    check(
+    assertTrue(verified.payload == null && verified.type == type)
+    assertTrue(
         verified.x5chain.size == chain.size &&
             verified.x5chain.zip(chain).all { (actual, expected) -> actual.contentEquals(expected) },
     )
     val secret = coordinate((pair.private as ECPrivateKey).s.toByteArray())
     try {
         val signed = CoseSign1.signWithCrypto(payload, kid, jcaSigner.publicKeyX963, secret)
-        check(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid).contentEquals(payload))
+        assertTrue(CoseSign1.verify(signed, jcaSigner.publicKeyX963, kid).contentEquals(payload))
         expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.signWithCrypto(payload, kid, key, secret) }
         expect(CoseErrorReason.COMMON_INVALID_PARAMETER) { CoseSign1.signWithCrypto(payload, kid, key, ByteArray(0)) }
     } finally {
@@ -150,8 +152,8 @@ private fun withMLDSAVectors(fixture: String) {
         val kid = field("kid_hex")
         val payload = field("payload_hex")
         val envelope = field("cose_sign1_hex")
-        check(CoseSign1.deriveMLDSAKeyId(algorithm, key).contentEquals(kid))
-        check(CoseSign1.verifyMLDSA(envelope, key, kid, algorithm).contentEquals(payload))
+        assertTrue(CoseSign1.deriveMLDSAKeyId(algorithm, key).contentEquals(kid))
+        assertTrue(CoseSign1.verifyMLDSA(envelope, key, kid, algorithm).contentEquals(payload))
         val signer =
             object : CoseMLDSASigner {
                 override val publicKey = key
@@ -159,12 +161,12 @@ private fun withMLDSAVectors(fixture: String) {
                 override fun sign(message: ByteArray): ByteArray =
                     envelope.copyOfRange(envelope.size - signatureBytes, envelope.size)
             }
-        check(CoseSign1.signMLDSA(payload, kid, algorithm, signer).contentEquals(envelope))
+        assertTrue(CoseSign1.signMLDSA(payload, kid, algorithm, signer).contentEquals(envelope))
         val registration = CoseSign1Algorithm.valueOf(algorithm.name)
         val seed = field("private_key_seed_hex")
         try {
             val platformEnvelope = CoseSign1.signWithCrypto(payload, kid, key, seed, registration)
-            check(CoseSign1.verifyMLDSA(platformEnvelope, key, kid, algorithm).contentEquals(payload))
+            assertTrue(CoseSign1.verifyMLDSA(platformEnvelope, key, kid, algorithm).contentEquals(payload))
         } finally {
             seed.fill(0)
         }
@@ -178,7 +180,7 @@ private fun withMLDSAVectors(fixture: String) {
             }
         expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE) { CoseSign1.signMLDSA(payload, kid, algorithm, wrongSigner) }
         CoseSign1.prepare(payload, kid, key, registration).use { prepared ->
-            check(prepared.finish(signature).contentEquals(envelope))
+            assertTrue(prepared.finish(signature).contentEquals(envelope))
             expect(CoseErrorReason.SIGN1_INVALID_SIGNATURE_ENCODING) {
                 prepared.finish(signature.copyOf(signature.size - 1))
             }
@@ -208,8 +210,8 @@ private fun coordinate(bytes: ByteArray): ByteArray {
 private fun expect(reason: CoseErrorReason, call: () -> Unit) {
     try {
         call()
-        error("Expected a typed COSE error")
+        fail("Expected a typed COSE error")
     } catch (error: CoseException) {
-        check(error.reason == reason && error.reasonNumber == reason.number)
+        assertTrue(error.reason == reason && error.reasonNumber == reason.number)
     }
 }

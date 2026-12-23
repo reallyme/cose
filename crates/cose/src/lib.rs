@@ -3,58 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! COSE operations are defined by protobuf and generated with Buffa.
-//!
-//! # Example
-//!
-//! ```
-//! # #[cfg(feature = "cose-crypto")]
-//! use reallyme_cose::{cose_sign1, cose_verify1_with_policy, Algorithm, CoseError, CosePolicy, CoseSignatureAlgorithm};
-//! # #[cfg(feature = "cose-crypto")]
-//! use reallyme_crypto::dispatch::generate_keypair;
-//!
-//! # #[cfg(feature = "cose-crypto")]
-//! fn sign_and_verify() -> Result<(), CoseError> {
-//!     let (public_key, private_key) = generate_keypair(Algorithm::Ed25519)
-//!         .map_err(|_| CoseError::Crypto)?;
-//!     let kid = b"example-key";
-//!
-//!     let cose_bytes = cose_sign1(Algorithm::Ed25519, b"payload", &private_key, Some(kid))?;
-//!     let policy = CosePolicy::new()
-//!         .with_require_kid(true)
-//!         .allow_algorithm(Algorithm::Ed25519)?;
-//!
-//!     let verified = cose_verify1_with_policy(&cose_bytes, &policy, |algorithm, requested_kid| {
-//!         (algorithm == CoseSignatureAlgorithm::Ed25519 && requested_kid == kid).then(|| public_key.clone())
-//!     })?;
-//!     assert_eq!(verified.payload.as_slice(), b"payload");
-//!     assert_eq!(verified.alg, Algorithm::Ed25519);
-//!     assert_eq!(verified.kid.as_slice(), kid);
-//!     Ok(())
-//! }
-//! # #[cfg(feature = "cose-crypto")]
-//! # fn main() -> Result<(), CoseError> { sign_and_verify() }
-//! # #[cfg(not(feature = "cose-crypto"))]
-//! # fn main() {}
-//! ```
 
-#[cfg(all(feature = "wire", not(any(feature = "native", feature = "wasm"))))]
-compile_error!(
-    "reallyme-cose `wire` requires a runtime lane: enable feature `native` for Rust crypto or `wasm` for wasm32-unknown-unknown"
-);
-#[cfg(all(
-    feature = "cose-crypto",
-    not(any(feature = "native", feature = "wasm"))
-))]
-compile_error!("reallyme-cose `cose-crypto` requires the `native` or `wasm` runtime lane");
-
-/// Crypto algorithm selector used by the COSE public API.
-///
-/// Consumers should import this re-export instead of depending directly on
-/// `reallyme-crypto`; that keeps the algorithm type identical to the one used
-/// by `reallyme-cose`.
+/// Use this re-export to keep the algorithm type identical to the COSE backend.
 pub use reallyme_crypto::core::Algorithm;
 
-/// COSE algorithm mapping helpers.
 pub mod algorithm;
 pub use algorithm::CoseSignatureAlgorithm;
 /// Typed COSE errors.
@@ -70,16 +22,14 @@ mod failure_tests;
 mod generated_contract;
 #[cfg(all(feature = "wire", feature = "cose-crypto"))]
 mod messages;
+mod runtime;
 
-/// Explicit signed-container, certificate, peer-key and opaque-signing contracts.
 #[cfg(feature = "cose-crypto")]
 pub mod containers;
 /// Explicit ISO/IEC 18013-5:2021 signature verification profile.
 #[cfg(feature = "cose-crypto")]
 pub mod iso18013;
-/// Resource limits shared by COSE byte-boundary APIs.
 pub mod limits;
-/// Detached COSE_Mac0 authentication with explicitly bound HMAC keys.
 #[cfg(feature = "cose-crypto")]
 pub mod mac0;
 mod zeroize_coset;
@@ -122,7 +72,6 @@ pub use sign1::{
     VerifiedDetachedCoseSign1, X5ChainHeaderPlacement, MAX_COSE_TYPE_TEXT_BYTES,
 };
 
-/// COSE semantic policy enforcement.
 pub mod policy;
 pub use policy::CosePolicy;
 
@@ -136,7 +85,6 @@ pub use key::{
     derive_kid_from_cose_key_public, CoseEc2PointEncoding, CoseKey,
 };
 
-/// COSE_Key and Multikey conversion helpers.
 pub mod multikey;
 pub use multikey::{cose_key_to_multikey, multikey_to_cose_key};
 
@@ -145,6 +93,5 @@ mod operation_contract;
 
 #[cfg(feature = "wire")]
 pub mod api;
-/// Protobuf-ready request, result, and error adapters.
 #[cfg(feature = "wire")]
 pub mod wire;

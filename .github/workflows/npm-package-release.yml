@@ -77,9 +77,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: bbc691f2c24b5356796f7f6dde605376b3c783ce
+          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
           path: .release-readiness
           persist-credentials: false
+
+      - name: Install locked release-readiness dependencies
+        run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
@@ -126,9 +129,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: bbc691f2c24b5356796f7f6dde605376b3c783ce
+          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
           path: .release-readiness
           persist-credentials: false
+      - name: Install locked release-readiness dependencies
+        run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
       - name: Verify publication privacy

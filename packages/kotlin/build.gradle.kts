@@ -51,6 +51,7 @@ configurations.named(packagedJarTest.runtimeOnlyConfigurationName) {
 
 dependencies {
     // The harness compiles against the API and runs against the packaged JAR.
+    add(packagedJarTest.implementationConfigurationName, kotlin("test"))
     add(packagedJarTest.compileOnlyConfigurationName, sourceSets.main.get().output)
     implementation("com.google.protobuf:protobuf-javalite") {
         version { strictly("[4.37.1,5.0.0)") }

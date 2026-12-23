@@ -10,8 +10,8 @@ import { assertCompleteOperationContract } from "./check_operation_contract.mjs"
 
 import { assertOperationContractRouting } from "./release-readiness/operation-contract-routing.mjs";
 
-const expectedReleaseReadinessVersion = "0.9.24";
-const expectedReleaseReadinessRevision = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
+const expectedReleaseReadinessVersion = "0.10.0";
+const expectedReleaseReadinessRevision = "63277c04fdd26e291052ab21604d0adc7dec1160";
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (process.env.RELEASE_READINESS_ENFORCED_VERSION !== expectedReleaseReadinessVersion || !releaseReadinessCoreUrl) {
   console.error(`Run the COSE checker through the pinned Release Readiness ${expectedReleaseReadinessVersion} runner.`);
@@ -88,7 +88,6 @@ assertRustReleasePolicy({
 assertRustSourcePolicy({
   roots: ["."],
   generatedPrefixes: ["crates/proto/src/generated", "crates/cose/src/generated_contract"],
-  moduleHardLines: 150,
 });
 // The policy job is Linux-only. Require the platform jobs that actually
 // compile and exercise the SDKs instead of substituting host-only checks.
@@ -307,7 +306,7 @@ assertContains(
 );
 assertNotContains("Cargo.toml", 'path = "../codec');
 assertContains("crates/proto/Cargo.toml", '"buffa/json"');
-assertContains("crates/cose/src/lib.rs", 'reallyme-cose `wire` requires a runtime lane');
+assertContains("crates/cose/src/runtime.rs", 'reallyme-cose `wire` requires a runtime lane');
 assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.5", features = ["json", "zeroize"] }');
 assertContains("Cargo.toml", 'rust-version = "1.100"');
 assertContains("rust-toolchain.toml", `channel = "${expectedDevelopmentRustToolchain}"`);

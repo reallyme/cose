@@ -45,3 +45,6 @@ include!("audit_utilities.rs");
 
 #[cfg(test)]
 mod fixture_tests;
+
+#[cfg(test)]
+mod verify_signature_tests;
