@@ -34,7 +34,7 @@ jobs:
       android_artifact_id: ${{ steps.candidate.outputs.android_artifact_id }}
     name: Verify release source and evidence
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       actions: read
       contents: read
@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
+          ref: fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
           path: .release-readiness
           persist-credentials: false
 
@@ -77,6 +77,9 @@ jobs:
 
       - name: Install locked release-readiness dependencies
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare trusted release verification
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
 
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
@@ -134,7 +137,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
+          ref: fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
           path: .release-readiness
           persist-credentials: false
 
@@ -151,6 +154,9 @@ jobs:
 
       - name: Install locked release-readiness dependencies
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare trusted release verification
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
 
       - name: Check Swift Build toolchain
         run: |

@@ -28,7 +28,7 @@ jobs:
   verify-release-sha:
     name: Verify reviewed release SHA
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       actions: read
       contents: read
@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
+          ref: fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
           path: .release-readiness
           persist-credentials: false
 
@@ -82,6 +82,9 @@ jobs:
 
       - name: Install locked release-readiness dependencies
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare trusted release verification
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -121,7 +124,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
+          ref: fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
           path: .release-readiness
           persist-credentials: false
 
@@ -186,7 +189,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 63277c04fdd26e291052ab21604d0adc7dec1160
+          ref: fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
           path: .release-readiness
           persist-credentials: false
 
@@ -208,6 +211,9 @@ jobs:
 
       - name: Install locked release-readiness dependencies
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare trusted release verification
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74
 
       - name: Select Xcode 26.6 for Swift release
         run: |
