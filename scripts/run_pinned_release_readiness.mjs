@@ -12,17 +12,17 @@ import { resolve, sep } from "node:path";
 // Verify the immutable official package before executing its runner. Local
 // checker/module digests remain review tripwires; the package runner supplies
 // the core and enforces proof that every applicable source policy was invoked.
-const RELEASE_READINESS_COMMIT = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
+const RELEASE_READINESS_COMMIT = "b7bc41f74617317ea398a028d59b75fcbf16932d";
 const RELEASE_READINESS_CORE_SHA256 =
   "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";
 const LOCAL_CHECKER_SHA256 =
-  "7fee828469d7ff5e7373b7fef4ab5ddb51ed64cb50d8ac9eea9b80fd1d55e018";
+  "bd74515b045d2b82989ba1826047fc61e808e9e7a52fd1f905f2836bc5206d64";
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;
 const RELEASE_READINESS_RUNNER_SHA256 =
   "3b2bbaa0220553f67e5035988e38e01d10cf66ff97bacbbf49b95f43f015a53f";
 const RELEASE_READINESS_PACKAGE_SHA256 =
-  "9760e403d9b776d018a07aba3189a4c164b486bf75cfe1abe0bab8c3d9e0b9b7";
+  "71a5f3bafeb57230b7e8ce1f351f00bf229b3e97553e481a5de4c6bfa74beb98";
 const RELEASE_READINESS_SUPPORT_FILES = [
   ["scripts/android-publication.mjs", "539660a91b7b9150a9d85cafff35c5bbefd97a57541d2343f55f1d1243e3be7b"],
   ["scripts/android-runtime.mjs", "5e80d5dee4a1ac225dfe155dd6d5477e1c52bc18be103f7b6fef181a0d4cb3c9"],
@@ -80,7 +80,7 @@ const RELEASE_READINESS_SUPPORT_FILES = [
   ["scripts/dependency-updates.mjs", "eb5f4dc38aef38112f7b17a2996df1eb2b489916e4f1f03b452bd1f50fa57203"],
   ["scripts/dependency-versions.mjs", "e9e152632ac631cf944943ee343a4b201653ca319e95a2714d9a0673905c9c44"],
   ["scripts/descriptor-set.mjs", "4e99ba282a4ce64c058bed7cd2907fddb9f4acabef2d2fbcb87d11178be74a53"],
-  ["scripts/diagnostics.mjs", "b0d76ddc45712404a1d257d39f355e7e3183261afe125cdd0bae8433f21a5396"],
+  ["scripts/diagnostics.mjs", "07ee81514a3a4e1a9d23eaffcdba29d1e48b89069e410486d8c1809cf7ff7d29"],
   ["scripts/documentation-policy.mjs", "4fa4bd08e01bca59e9ef3c80e331c371b56ab769195be84366f5a71a6c548859"],
   ["scripts/ecosystem-regression.mjs", "fdff16cd917f9cf5585ef70db556191ba2acc04e44d46dcf7665866cbf8e615f"],
   ["scripts/gradle-inventory.mjs", "b4b85e273791e9a6298b9d66ffd3016b4e74356e5308e47fc3d172ef66d7bfdc"],
@@ -90,7 +90,7 @@ const RELEASE_READINESS_SUPPORT_FILES = [
   ["scripts/javascript-module-scope.mjs", "5435615126b4dc235184a62b4aa773c6d4f35786021b5dbb1fa499cb7af153db"],
   ["scripts/javascript-output-probe.mjs", "27b75f56aabcbbd225fef141153519c16de27abb6d917bd3462415d9a3195126"],
   ["scripts/javascript-projections.mjs", "9ff3a973592dd82cc8467448be4e581f7310b8996e5a6abe04c203abb5ffa61f"],
-  ["scripts/javascript-roles.mjs", "110c7c6aff41fdcb8866ad2348ad76269a83c33169547dc2eeed189d3200565e"],
+  ["scripts/javascript-roles.mjs", "374bd71e0af3b28e76c2341600f54b17d8193858ea550f2e444585afc4ea43d8"],
   ["scripts/javascript-rust-literals.mjs", "c5ff5520983908a54f0d4432ff2c64c598f430119c1e112765a5af9c6efd8efe"],
   ["scripts/javascript-rust-output.mjs", "51aa23d6c990bae17a101c060cd94b069230ed3b103e49e6e0a5356a8df75605"],
   ["scripts/javascript-source-output.mjs", "5ce78572fbfb3cf8d595ed26d39af6bfbf778dca0f1a9b426428fb216894a6ea"],
@@ -100,24 +100,24 @@ const RELEASE_READINESS_SUPPORT_FILES = [
   ["scripts/npm-declarations.mjs", "a3c49d541ba1666682fa7ccbe81dcbff3ff2a360d148f083b2dbaf2f44111a66"],
   ["scripts/package-verification.mjs", "4a1aa8b9ca5b0e0e641cc37f4cb4daa69b87c8c2e92683589bd845f135043dc5"],
   ["scripts/panic-safety.mjs", "e4a1c8956deaad27b58fc2ac2bcb37d6e0642e2ed528c601fcfc411a1c5512b4"],
-  ["scripts/protobuf-bindings.mjs", "39bcb63357802d7cd4d1b40cc0d0ac1b508c9bdf31bb65ac1e8d5de435af2561"],
+  ["scripts/protobuf-bindings.mjs", "ffc133c9db444786cfc43ca7875e9c7161de2694046d932f1e5cd9fb56e6ad2c"],
   ["scripts/protobuf-buffa.mjs", "e5a143cf5f95a2accbdc9a7761b062398f4a2a05475041b1c81b4cc67f007f4e"],
   ["scripts/protobuf-cose-sdk.mjs", "7ee955d83d34d1c676d2b5d39a91fe04feef51ba01b2f9e9ba87fbb589168355"],
   ["scripts/protobuf-cose.mjs", "bd62808089cdc7afb420f2bd14d2fde06fe26712ef7b1f5b9e7d8d9857a4f73c"],
-  ["scripts/protobuf-declarations.mjs", "f13991c703addb48e946198c7ea2bb25ab630bf104af82883e96c2eea4729b14"],
+  ["scripts/protobuf-declarations.mjs", "a6211c008b135aa25eaacebda9a1f72ef9f7400fc1f475c9d17357ee8006f122"],
   ["scripts/protobuf-framework.mjs", "6569c221c21a80ca3dbf80dd3d9511b0a0692eafb6954b3f9e01d016301ccef6"],
   ["scripts/protobuf-jose-rust.mjs", "9ca828b2bb1ad676dd4b6d16a269fdccec20e0df275f062f2a40e2e8b83f0198"],
   ["scripts/protobuf-jose-sdk.mjs", "b8e7d950e93b28a445a4c83fff28a3e5690438f2808e8bf3baf419f7742b07c5"],
   ["scripts/protobuf-json.mjs", "ca4d306d1bfa22b0d7a5b0c2e3681efef315fbbef0fdeaa0ff64ee853f1ce98d"],
   ["scripts/protobuf-kotlin-tests.mjs", "2f665a1a37e19e79a81d99cd330949b7796ee4c97afdbe9e815c5b5912961ed4"],
   ["scripts/protobuf-lex.mjs", "c135f29e4ce303afed80ffc6169eb847bdd18a9ecda87b39a4912c72f2c63267"],
-  ["scripts/protobuf-ownership.mjs", "7da3c642015ccd9b30fd60ee13a8d1a92e3e8a9b7104d891a419a6ed4575805f"],
+  ["scripts/protobuf-ownership.mjs", "9a472e5eb9461da627d641e9eb605aebdfc85303556678c860f63ee656fa9bd8"],
   ["scripts/protobuf-package-surface.mjs", "e058446077ebec9b25677ca334211af01e1dff6ed50e7e5c0da5355ec296dfb3"],
   ["scripts/protobuf-projections.mjs", "4fc75148215648bd0186949e28718663950a2e11df4af1df9900f9890599a937"],
   ["scripts/protobuf-python.py", "7a3e659a5e4f4a5e0f4ae2aafb184caa7d20c5694d563de99f36d95167eadb7d"],
-  ["scripts/protobuf-runtime.mjs", "26de8b4e179b6124e28223a9e2e01f06b02db3ad3ccf726f01570450522f736c"],
+  ["scripts/protobuf-runtime.mjs", "3ac7f93f949fbee03661f020f741430e6fa807f6a3827ff73ff36a307796d649"],
   ["scripts/protobuf-rust.mjs", "3952f78585234e86ba0f07e9825959d349456390f87780ae7c1d13955330a78c"],
-  ["scripts/protobuf-source.mjs", "7ac6d93b5e6fe8af1911d1a872c0ef68d7503b5c4a85efe628f3370d4067b875"],
+  ["scripts/protobuf-source.mjs", "1c58fbecf8e25c95e8791e1949705090ed62511aaab1da70a11b4a026c623831"],
   ["scripts/protobuf-typescript.mjs", "04a2e27ab45cb2f52a816b0c71500af2b75b1c6a04527503dcf5b0e668679042"],
   ["scripts/protobuf_python_calls.py", "6700a40a19d56717967bef38a8769954788aae7be09178c28f273bc5ea204ac6"],
   ["scripts/protobuf_python_commands.py", "f56e282a38f0fdaf289481fdbb84fb3db843a205e290c56f3442351956c23df9"],
@@ -136,12 +136,14 @@ const RELEASE_READINESS_SUPPORT_FILES = [
   ["scripts/repository-privacy.mjs", "878906732964991aa2f06332446137accc6f697b5211e34abbc60fe8e3b8d843"],
   ["scripts/resource-guarantees.mjs", "29096b63abf2435557db37de05255fe63c705137cd70a1c7a0679fc31e427367"],
   ["scripts/rust-build-evidence.mjs", "7890eee93d5ca57d12b08c9598b87ca87b414a0adb67e429625ac0e9fde86f1a"],
+  ["scripts/rust-cargo-visibility.mjs", "1968c59b7f67783894d268c4affe6b06cde2fbb24e84eb557a29c1adca11320a"],
   ["scripts/rust-exports.mjs", "5ca8425bd498cd299d3807c01b19510f1e0aac4d484703ed20558dc048d45ffd"],
-  ["scripts/rust-fixtures.mjs", "4dbfda59d6ab3eb40a9928e5a5d6d965452a0f271987d16a7cb9099ae322143e"],
+  ["scripts/rust-fixtures.mjs", "3a158ae6a8380bb08ab850bd3a8799337680499cd997711373c7a1d58cef221f"],
+  ["scripts/rust-service-roles.mjs", "9ddd812310285d08b4ff79cb7bf0f314b9291762dfb7d73c12e7241be2596ded"],
   ["scripts/rust-signatures.mjs", "b735428d1289e6ba2074ca32d80e73c6a44d6aa1aec4652f73bf0ad583a39a95"],
   ["scripts/rust-string-data.mjs", "0cebceb7003316c5f8d22a59458ff2ff99a0efa4267fabed8b68505716b9af86"],
-  ["scripts/rust-targets.mjs", "dc92ceb4f4580d9a6c769a84cc420336d6e7a1e89cfeac7c0984a157b7774d49"],
-  ["scripts/rust-visibility.mjs", "5cdb9ff5aa97bc84ab6ff85d0dd60f6e15f19f93955bfec61321bab724918fd0"],
+  ["scripts/rust-targets.mjs", "cc985b0a224b91f81f51df1e2131d1696d13fe187865b24f3ea5ee5dc1e32ac0"],
+  ["scripts/rust-visibility.mjs", "e7725d6e61077dc305f9bea5dab8abd984d93f4c7cdd8f5af90c8e3e0a403d52"],
   ["scripts/rustdoc-api.mjs", "0c7221ef4186a88046277862aa4e0dbba13fdd24d1ce326e1ae947ea89a26477"],
   ["scripts/secondary-dependencies.mjs", "1fb452544cd7d38569b7c7cee65527a696a3d367e5591b9b4fba451f11943cd1"],
   ["scripts/secondary-inputs.mjs", "c42d85223ea3c56f1886d8efe5af2499b50c9789ece31acd766abef3bdd3f326"],

@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: c493a43b743d8a6439a7eb5a2776cab0fafb6410
+          ref: b7bc41f74617317ea398a028d59b75fcbf16932d
           path: .release-readiness
           persist-credentials: false
 
@@ -47,7 +47,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@c493a43b743d8a6439a7eb5a2776cab0fafb6410
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
 
       - name: Authenticate release-readiness package
         run: node scripts/run_pinned_release_readiness.mjs --check-pins

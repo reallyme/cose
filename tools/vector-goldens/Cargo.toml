@@ -21,7 +21,7 @@ reallyme-cose = { version = "^0.6.1", path = "../../crates/cose" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha3-kmac = { version = "0.3.0", default-features = false }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 zeroize = "1.9.2"
 
 [workspace]

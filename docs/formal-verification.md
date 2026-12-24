@@ -14,11 +14,11 @@ and slice buffers. This model does not prove resistance to compiler elimination;
 production builds retain the real barrier.
 
 The [formal-verification workflow](../.github/workflows/formal-verification.yml)
-runs on manual dispatch. It pins Kani 0.68.0 and verifies the release-bundle
+runs on manual dispatch. It pins Kani 0.69.0 and verifies the release-bundle
 digest. To run locally:
 
 ```sh
-cargo install --locked kani-verifier --version '=0.68.0'
+cargo install --locked kani-verifier --version '=0.69.0'
 cargo kani setup
 cargo fetch --locked
 CARGO_NET_OFFLINE=true cargo kani --package reallyme-cose --lib --no-default-features --features native \
