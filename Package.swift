@@ -6,8 +6,8 @@ import PackageDescription
 
 let packageVersion = "0.6.1"
 // Release preparation binds the candidate binary version and checksum together.
-let ffiArtifactVersion = "0.5.4"
-let ffiArtifactChecksum = "3a17fd06be5d365172f3bec556a3d21337484f02bcbfdf32280b51903e350872"
+let ffiArtifactVersion = "0.6.1"
+let ffiArtifactChecksum = "c57e419010503854a6e8412a164bb1a81c6a2ed84f15fc172d3dcad5926c93f5"
 let ffiArtifactLocalPathOverride = ""
 let localBuildPath =
     Context.environment["REALLYME_COSE_SWIFTPM_USE_LOCAL"] == "1" ? "build/swift/ReallyMeCoseFFI.xcframework" : ""
