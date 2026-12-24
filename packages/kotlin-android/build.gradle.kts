@@ -12,7 +12,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.6.0"
+version = "0.6.1"
 
 dependencyLocking { lockAllConfigurations() }
 
@@ -63,7 +63,7 @@ dependencies {
     constraints {
         implementation("me.really:codec-android") { version { strictly("[0.5.2,0.6.0)") } }
     }
-    implementation("me.really:crypto-android") { version { strictly("[0.6.0,0.7.0)") } }
+    implementation("me.really:crypto-android") { version { strictly("[0.6.1,0.7.0)") } }
     api("org.jetbrains.kotlin:kotlin-stdlib") {
         version {
             strictly("[2.4.21,3.0.0)")

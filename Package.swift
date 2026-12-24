@@ -4,7 +4,7 @@
 
 import PackageDescription
 
-let packageVersion = "0.6.0"
+let packageVersion = "0.6.1"
 // Release preparation binds the candidate binary version and checksum together.
 let ffiArtifactVersion = "0.5.4"
 let ffiArtifactChecksum = "3a17fd06be5d365172f3bec556a3d21337484f02bcbfdf32280b51903e350872"
@@ -30,7 +30,7 @@ let package = Package(
     products: [.library(name: "ReallyMeCose", targets: ["ReallyMeCose"])],
     dependencies: [
         .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0"),
-        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.6.0")),
+        .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.6.1")),
         .package(url: "https://github.com/reallyme/codec", .upToNextMinor(from: "0.5.2")),
     ],
     targets: [

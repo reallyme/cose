@@ -45,7 +45,7 @@ ProtoJSON entrypoints. The explicit `wire` feature remains available for existin
 feature recipes:
 
 ```toml
-reallyme-cose = { version = "0.6.0", features = ["wire"] }
+reallyme-cose = { version = "0.6.1", features = ["wire"] }
 ```
 
 When default features are disabled, pair `wire` with an explicit runtime lane,
@@ -140,7 +140,7 @@ This example generates its key pair with `reallyme-crypto`, so add that direct
 dependency alongside `reallyme-cose`:
 
 ```toml
-reallyme-crypto = { version = "^0.6.0", default-features = false, features = ["native", "dispatch", "ed25519"] }
+reallyme-crypto = { version = "^0.6.1", default-features = false, features = ["native", "dispatch", "ed25519"] }
 ```
 
 ```rust
@@ -814,7 +814,7 @@ against the generated names, such as `CoseErrorReason.SIGN1_INVALID_SIGNATURE`.
 SwiftPM requires iOS 16 or macOS 13 for the published Crypto SDK.
 Use `me.really:cose` with JDK 21 on ARM64 or x86-64 macOS or Linux
 with glibc 2.34 or later. For Android host unit tests, add the desktop JAR with
-`testRuntimeOnly("me.really:cose:0.6.0")` to supply JNI without adding desktop
+`testRuntimeOnly("me.really:cose:0.6.1")` to supply JNI without adding desktop
 libraries to the APK. Host tests supply their own `CoseES256Signer`.
 
 Signing supports external AAD and opt-in COSE tag 18. Verification requires
@@ -949,7 +949,7 @@ The [formal verification guide](https://github.com/reallyme/cose/blob/main/docs/
 documents the Kani checks, their input bounds, and how to run them locally.
 
 Release readiness requires crates.io dependencies for the published ReallyMe
-foundational crates: `reallyme-crypto` `^0.6.0` and `reallyme-codec` `^0.5.1`.
+foundational crates: `reallyme-crypto` `^0.6.1` and `reallyme-codec` `^0.5.2`.
 Local `../crypto` or `../codec` path dependencies are not accepted for release.
 
 The package preflight verifies the requested release commit and crate version,

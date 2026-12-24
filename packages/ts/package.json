@@ -1,6 +1,6 @@
 {
   "name": "@reallyme/cose",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "COSE for TypeScript through the ReallyMe Rust/WebAssembly protobuf contract.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -55,7 +55,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
     "@reallyme/codec": "^0.5.2",
-    "@reallyme/crypto": "^0.6.0"
+    "@reallyme/crypto": "^0.6.1"
   },
   "devDependencies": {
     "@bufbuild/protoc-gen-es": "2.17.0",
