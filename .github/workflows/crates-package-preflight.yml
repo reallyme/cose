@@ -75,7 +75,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7d4e4975c0dca55cbbdd5dd65a95d7ac2c739c02
 
       - name: Enforce package release policy
         run: node .release-readiness/scripts/run-consumer-check.mjs --release-packages
@@ -147,7 +147,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7d4e4975c0dca55cbbdd5dd65a95d7ac2c739c02
 
       - name: Install cargo-audit
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
