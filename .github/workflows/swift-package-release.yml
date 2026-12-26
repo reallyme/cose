@@ -84,7 +84,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7d4e4975c0dca55cbbdd5dd65a95d7ac2c739c02
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -213,7 +213,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7d4e4975c0dca55cbbdd5dd65a95d7ac2c739c02
 
       - name: Select Xcode 26.6 for Swift release
         run: |
